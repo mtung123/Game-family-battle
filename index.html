@@ -231,6 +231,10 @@ header .wallet,header button{flex:0 0 auto}.is-low #select #ostage{flex:0 1 auto
 .rank{list-style:none;margin:0;padding:0;display:grid;gap:3px;counter-reset:r;text-align:left}.rank li{counter-increment:r;display:flex;align-items:center;gap:8px;padding:2px 8px;border-radius:8px}.rank li::before{content:counter(r);font:400 20px/1 Bangers,sans-serif;width:1em}.rank li.me{background:#ffd23f66}.rank i{width:12px;height:12px;border-radius:50%;border:2px solid var(--ink)}.rank b{flex:1}.rank span{font-size:13px}
 .is-low .rank{grid-template-columns:1fr 1fr}.seats .stp span{white-space:nowrap}
 .is-por .seats .stp{gap:5px;font-size:12px}.is-por .seats .stp button{width:34px;height:34px}.is-por .seats{padding:7px 8px}
+.seats{overflow:auto;justify-content:flex-start}.seats button{white-space:nowrap}
+.is-low #slots.ffa{display:flex;flex-direction:column;gap:7px}.is-low #slots.ffa .slot{flex:0 0 auto;grid-template-columns:44px 1fr;padding:5px 8px}.is-low #slots.ffa .slot canvas{height:58px;grid-row:1}.is-low #slots.ffa .info{display:none}.is-low #slots.ffa .seats{flex:1 1 0;min-height:0;gap:5px;padding:6px 9px}
+.is-low .seats .rm span{font-size:0}.is-low .seats .rm button{padding:4px 9px;font-size:13px}.is-low .seats .stp button{width:40px;height:34px}.is-low .seats .chips b{font-size:12px;padding:0 6px}
+:is(.is-low,.is-por) .seats .rm span{display:none}:is(.is-low,.is-por) .seats .rm button{flex:1;min-height:36px;font-size:13px}.is-por .seats .chips b{font-size:12px;padding:0 6px}.is-por #slots.ffa .slot{align-content:center}
 
 </style>
 <script>
@@ -1976,7 +1980,7 @@ function face(c,i,big){const w=big?260:150,h=big?320:150,q=big?1:1.7;c.width=w*q
 const bars=c=>[['Tốc độ',c.spd],['Sức mạnh',c.pow],['Lì đòn',c.def]].map(([l,v])=>`<span class="st">${l}<i style="--v:${v*11}%"></i></span>`).join('');
 function selectUI(){
   const lv=S.mode==='level',two=S.mode==='two',net=S.mode==='net',ffa=S.mode==='ffa';if(lv&&!owns(S.sel[0]))S.sel[0]=0;S.lv=Math.min(S.lv,P.lv+1,20);if(lv)S.sel[1]=LEVELS[S.lv-1];
-  $('stitle').textContent=net?'Phòng '+NET.code:ffa?'Loạn đấu':lv?'Vượt ải':two?'Hai người chơi':'Đấu tự do';showCoins();
+  $('stitle').textContent=net?'Phòng '+NET.code:ffa?(NET?'Loạn đấu, phòng '+NET.code:'Loạn đấu'):lv?'Vượt ải':two?'Hai người chơi':'Đấu tự do';showCoins();
   $('slots').classList.toggle('ffa',ffa);$('slots').innerHTML=(net||ffa?[0]:[0,1]).map(p=>{const i=S.sel[p],c=CHARS[i],who=p?(two?'Người chơi 2':lv?'Ải '+S.lv+(i===BOSS?': Trùm cuối':''):i===BOSS?'Trùm cuối':'Đối thủ (máy)'):two?'Người chơi 1':'Bạn';return`<div class="slot ${S.act===p?'on':''}" data-slot="${p}"><canvas></canvas><div><label for="nm${p}">${who}</label><input id="nm${p}" aria-label="Tên ${who}" maxlength="14" autocomplete="off" value="${esc(nameAt(p))}"></div><div class="info"><b>${c.boss?'3 tuyệt chiêu, hóa khổng lồ':c.mv}</b>${c.q?`<small>${c.q}</small>`:''}${bars(c)}</div></div>`}).join('')+(net?oppHTML():ffa?seatHTML():'');
   document.querySelectorAll('.slot canvas').forEach((c,p)=>face(c,net&&p?NET.pick.i:S.sel[p],1));
   const map=lv&&S.act===1,list=map?LEVELS:[...CHARS.keys()].filter(i=>i!==BOSS||!lv),free=!lv;
