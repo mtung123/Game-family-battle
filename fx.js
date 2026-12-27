@@ -1,0 +1,90 @@
+// Biến thể tuyệt chiêu và vũ khí dài. Dùng chung cho bản 2D và 3D, hai bản chỉ khác cách vẽ.
+// Tuyệt chiêu có ba đoạn: tụ lực (f.t từ -CH tới 0), chiêu riêng của võ sĩ (f.t > 0), rồi màn bồi (f.et > 0).
+// Mọi hình đều tính từ f.t, f.et, f.sv, f.ex nên hai máy đấu qua mạng thấy giống nhau.
+const CH=26,ENAME=['Vòng Xoáy!','Mưa Sao!','Nhảy Dậm!','Cột Sáng!'];
+const PALS=[['#ff4f7b','#ffd23f','#ffffff'],['#38c6ff','#a6ff7a','#ffffff'],['#b070ff','#ff8fd8','#fff3b0'],['#ff8a3d','#ffe36e','#ff4b3e'],['#36e0a8','#4aa8ff','#f4ff9a'],['#ff5ad0','#7f8cff','#8ffcff'],['#ffd23f','#5fd07a','#ff7ab0'],['#6f7bff','#38e0ff','#ffd0f0']];
+const palIx=f=>(f.i+(f.sv||0)*3)%8,pal=f=>PALS[palIx(f)];
+const THM={water:'water',feather:'feather',bag:'lotus',silk:'lotus',quake:'quake',rainbow:'star',vsign:'star',beam:'star',arrow:'star'},theme=f=>f.c.boss?'bubble':f.c.k==='katana'?'star':THM[f.c.prop]||f.c.prop||'star';
+const clamp01=v=>Math.max(0,Math.min(1,v));
+// ---------- Màn bồi: trả về true khi xong ----------
+const near=(f,o,x,r,h)=>Math.abs(o.x-x)<r&&o.y<h;
+const bump=(f,o,x,n)=>hit(f,o,{dmg:n,push:1.5,stun:20,dir:o.x>=f.x?1:-1,sp:1});
+const fin=(f,o,x,n)=>hit(f,o,{dmg:n,push:8,kd:1,lift:9,dir:o.x>=x?1:-1,sp:1,fin:1});
+const boom=(f,x,y)=>{const P=pal(f);sfx('big');if(!calm&&!quiet)G.shake=10;puff(x,y,12,P[0]);puff(x,y,10,P[1]);puff(x,y,6,'star')};
+const ENC=[
+ (f,o,e)=>{if(e===1)sfx('spec');if(e===20&&near(f,o,f.x,118,150))bump(f,o,f.x,2.5);if(e===28)f.ex=o.x;if(e===50){boom(f,f.ex,GY-80);if(near(f,o,f.ex,92,150))fin(f,o,f.ex,6)}return e>72},
+ (f,o,e)=>{if(e===1)sfx('spec');if((e===26||e===38)&&near(f,o,f.ex,112,150))bump(f,o,f.ex,1.8);if(e>8&&e<54&&e%8===0)sfx('swing');if(e===66){boom(f,f.ex,GY-40);if(near(f,o,f.ex,92,150))fin(f,o,f.ex,6)}return e>84},
+ (f,o,e)=>{if(e===1){f.vy=11.5;f.y=.1;f.vx=Math.sign(f.ex-f.x)*Math.min(5.5,Math.max(0,Math.abs(f.ex-f.x)-70)/34);sfx('jump')}
+  if(e>8&&e<100&&f.y<=0){f.et=e=100;f.vx=0;boom(f,f.x,GY-10)}
+  if(e<100&&f.y>0&&e>8){const s=Math.sign(f.ex-f.x);f.vx=s*Math.min(Math.abs(f.vx),5.5)}
+  if(e>=100&&e<124&&!f.done&&Math.abs(o.x-f.x)<(e-100)*11+34&&o.y<42&&fin(f,o,f.x,8))f.done=1;return e>138},
+ (f,o,e)=>{const s=f.face,D=Math.max(130,Math.min(430,Math.abs(f.ex-f.x)));if(e===1)sfx('spec');for(let i=0;i<5;i++)if(e===12+i*11){const x=f.x+s*(56+(D-56)*i/4);if(i<4){sfx('hit');puff(x,GY-10,4,pal(f)[1]);if(i&&near(f,o,x,48,150))bump(f,o,x,2)}else{boom(f,x,GY-70);if(near(f,o,x,84,170))fin(f,o,x,6.5)}}return e>84}];
+// Chạy một nhịp của tuyệt chiêu
+function special(f,o){
+  if(f.et){f.t=900;f.et++;f.vx*=f.y>0?1:.6;return ENC[f.sv](f,o,f.et-1)}
+  if(f.t<=0){f.vx*=.6;f.face=o.x>=f.x?1:-1;if(f.t===-CH+1||f.t===-9)sfx('swing');if(f.t===0&&!calm&&!quiet)G.shake=5;return false}
+  if(f.y<=0&&!['dash','spin','rise'].includes(f.c.k))f.vx*=.6;
+  if(SPECIAL[f.c.k](f,o,f.t)){f.et=1;f.done=0;f.ex=o.x;f.face=o.x>=f.x?1:-1;pop(ENAME[f.sv],f.x,GY-282*f.c.h,pal(f)[1])}return false}
+function startSp(f){f.sv=((f.sv??(f.i%4))+1)%4;set(f,'sp');f.t=-CH;f.et=0;f.inv=CH+(f.c.k==='rise'?16:0)}
+// đạn của chiêu gốc cũng đổi đường bay theo biến thể
+function twist(f,p){p.q=palIx(f);const free=!p.rain&&!p.ground&&!p.bn&&!p.flat;if(f.sv===1&&free)p.wv=1;if(f.sv===2){p.s*=1.4;p.r*=1.15;if(free)p.vx*=.88}if(f.sv===3&&free){p.vy-=3;p.g=.15}return p}
+// ---------- Hình của tuyệt chiêu, đơn vị luật chơi, y tính từ sàn lên, z sâu vào trong là âm ----------
+function spFx(f){if(f.st!=='sp')return null;const P=pal(f),L=[],e=f.et,t=f.t,h=f.c.h,X=f.x,Y=f.y,S=(x,y,z,s,c)=>L.push({k:'dot',x,y,z,s,c}),R=(x,y,r,c,w,a)=>L.push({k:'ring',x,y,r,c,w,a}),I=(n,x,y,z,s,r)=>L.push({k:'prop',n,x,y,z,s,r}),B=(x,w,H,c,a)=>L.push({k:'pillar',x,w,h:H,c,a}),th=theme(f);
+  const burst=(x,y,q)=>{if(q<0||q>1)return;R(x,6,30+q*190,P[0],12*(1-q)+2,1-q);R(x,6,18+q*130,P[1],9*(1-q)+2,1-q);for(let i=0;i<16;i++){const a=i*.3927+.2,r=20+q*(120+i%3*34);S(x+Math.cos(a)*r,y+Math.sin(a)*r*.9-q*q*50,(i%4-1.5)*22*q,(1-q)*8+1.5,P[i%3])}};
+  if(t<=0&&!e){const q=clamp01((t+CH)/CH);R(X,4,96*(1-q)+34,P[0],7,.9);R(X,4,58*(1-q)+22,P[1],5,.9);B(X,34+q*26,250*q,P[0],.22+.2*q);
+    for(let i=0;i<14;i++){const a=i*.45+t*.24,r=(118-i*3)*(1-q)+26;S(X+Math.cos(a)*r,Y+14+((i*17+(t+CH)*5)%190)*h,Math.sin(a)*r,3.5+i%3,P[i%3])}return L}
+  if(!e){for(let i=0;i<9;i++){const a=i*.698+t*.17,u=((i*23+t*3)%170);S(X+Math.cos(a)*42,Y+u*h,Math.sin(a)*42,3+i%3,P[i%3])}const q=t%24/24;R(X,4,30+q*60,P[f.sv%3],6*(1-q)+1,.8*(1-q));return L}
+  if(f.sv===0){ // vật quay quanh người rồi lao tới
+    if(e<50){const u=clamp01((e-28)/22),r=lerp(24,100,Math.min(1,e/24))*(1-u*.8),cx=lerp(X,f.ex,u),cy=lerp(100*h,84,u)+Math.sin(u*Math.PI)*90;if(e>26)R(f.ex,4,70-(e*3%36),P[0],6,.9);
+      for(let i=0;i<8;i++){const a=i*Math.PI/4+e*.24,x=cx+Math.cos(a)*r,z=Math.sin(a)*r*.75,y=cy+Math.sin(a*2)*16;I(th,x,y,z,.85,a);for(let j=1;j<4;j++){const b=a-j*.2;S(cx+Math.cos(b)*r,cy+Math.sin(b*2)*16,Math.sin(b)*r*.75,6-j*1.4,P[(i+j)%3])}}}
+    burst(f.ex,84,(e-50)/22)}
+  else if(f.sv===1){ // mưa rơi trong cột sáng
+    if(e<68){R(f.ex,4,100-(e*2%40),P[0],6,.9);R(f.ex,4,60,P[1],4,.7);B(f.ex,150,430,P[0],.13);B(f.ex,64,430,P[1],.14)}
+    for(let i=0;i<13;i++){const u=(e-6-i*3.6)/15;if(u<0||u>1.5)continue;const x=f.ex+[-96,40,-20,88,-62,10,64,-84,30,-44,100,-8,54][i],y=430*(1-u);if(u<=1){I(th,x,y+14,(i%3-1)*26,.9,e*.12+i);for(let j=1;j<4;j++)S(x,y+20+j*22,(i%3-1)*26,6-j*1.3,P[(i+j)%3])}else for(let j=0;j<3;j++)S(x+(j-1)*(u-1)*70,10+(u-1)*50,(i%3-1)*26,5*(1.5-u)*2,P[j])}
+    const g=(e-50)/16;if(g>=0&&g<=1)I(th,f.ex,430*(1-g)+40,0,2.7,e*.08);burst(f.ex,50,(e-66)/18)}
+  else if(f.sv===2){ // nhảy lên rồi dậm, vòng sóng lan hai phía
+    if(e<100)for(let i=0;i<18;i++){const a=i*.7+e*.3;S(X+Math.cos(a)*(20+i*2.4),Math.max(4,Y-i*9+40),Math.sin(a)*(20+i*2.4),7-i*.3,P[i%3])}
+    else{const q=e-100;for(let i=0;i<4;i++){const u=(q-i*5)/26;if(u>0&&u<1)R(X,5+i*3,u*290,P[i%3],15*(1-u)+2,1-u*u)}for(let i=0;i<18;i++){const s=i%2?1:-1,u=clamp01(q/30),x=X+s*(20+i*14)*Math.min(1,u*1.6);S(x,Math.sin(clamp01(u*1.4-i*.02)*Math.PI)*(70+i%4*24),(i%5-2)*18,8*(1-u)+.5,P[i%3])}if(q<22)for(const s of[-1,1])I(th,X+s*q*11,30+Math.sin(q/22*Math.PI)*60,0,1.3,q*.3*s)}}
+  else{ // cột sáng bước dần tới đối thủ
+    const D=Math.max(130,Math.min(430,Math.abs(f.ex-X)));for(let i=0;i<5;i++){const x=X+f.face*(56+(D-56)*i/4),u=(e-12-i*11)/24,big=i===4;if(u<0){if(u>-.5)R(x,4,big?64:40,P[i%3],4,.8);continue}if(u>1)continue;B(x,(big?96:52)*(1-u*u*.8),big?460:330,P[i%3],.62*(1-u));B(x,(big?44:22)*(1-u),big?460:330,'#ffffff',.7*(1-u));I(th,x,40+u*(big?230:170),0,big?2:1.1,u*5);for(let j=0;j<4;j++)S(x+Math.cos(j*1.6+u*4)*34,((j*60+u*260)%260),Math.sin(j*1.6+u*4)*34,6*(1-u)+1,P[(i+j)%3])}
+    burst(X+f.face*D,90,(e-56)/24)}
+  return L}
+function spPose(f){const e=f.et,t=f.t,s=Math.sin(tick*.5)*4;
+  if(!e)return[[{...POSE.up,aF:[150+s,24],aB:[206-s,-24],l:-4,lF:[26,-30],lB:[-26,-22]},POSE.cover,{l:22,aF:[-30,96],aB:[-44,92],lF:[40,-56],lB:[-20,-40]},{l:-8,aF:[104+s,0],aB:[-104-s,0],lF:[28,-22],lB:[-28,-16]}][f.sv],.35,0];
+  if(f.sv===0)return[e<28?{...POSE.up,aF:[120+Math.sin(e*.3)*40,10],aB:[-120+Math.sin(e*.3)*40,-10]}:e<56?POSE.cast:POSE.idle,.4,0];
+  if(f.sv===1)return[e<64?{...POSE.up,l:-10,aF:[170+s,2],aB:[188-s,-2]}:e<74?{l:18,aF:[60,-4],aB:[50,0],lF:[34,-30],lB:[-30,-10]}:POSE.idle,.4,0];
+  if(f.sv===2)return[e<100?(f.vy>0?{...POSE.up,lF:[40,-80],lB:[10,-70]}:{l:26,aF:[150,20],aB:[170,10],lF:[70,-90],lB:[50,-100]}):e<126?{...POSE.duck,aF:[40,10],aB:[30,14]}:POSE.idle,.5,0];
+  return[e<62?((e/11|0)%2?POSE.p1:POSE.p2):POSE.idle,.4,0]}
+// ---------- Vũ khí ----------
+const WEP=[['Đao','dao','foam'],['Kiếm','kiem','foam2'],['Gậy','gay','balloon'],['Dây thừng','coil','coil2']],WCOL=['#ffb347','#7fe9ff','#9dff8a','#ff9fd0'];
+// kiểu động tác: C bổ xuống, S quét ngang, R hất lên, T đâm tới, P xoay người, L tung thòng lọng
+const WT=['CSR','SRT','CSP','CSL'];
+const WMV={w00:{s:9,a:4,r:14,dmg:5.6,reach:100,push:4,stun:22,y:.7},w01:{s:9,a:4,r:14,dmg:5.6,reach:100,push:4,stun:22,y:.55},w02:{s:10,a:4,r:20,dmg:9,reach:100,push:9,kd:1,lift:8,y:.75},
+ w10:{s:6,a:3,r:12,dmg:4,reach:104,push:3.2,stun:20,y:.6},w11:{s:6,a:3,r:12,dmg:4,reach:104,push:3.2,stun:20,y:.75},w12:{s:8,a:4,r:18,dmg:7.5,reach:118,push:9,kd:1,lift:6,y:.6},
+ w20:{s:8,a:4,r:13,dmg:4.6,reach:116,push:4,stun:21,y:.75},w21:{s:8,a:4,r:13,dmg:4.6,reach:116,push:4,stun:21,y:.4},w22:{s:12,a:6,r:18,dmg:8,reach:112,push:10,kd:1,lift:7,y:.6},
+ w30:{s:10,a:4,r:16,dmg:4,reach:148,push:2.5,stun:22,y:.7},w31:{s:10,a:4,r:16,dmg:4,reach:148,push:2.5,stun:22,y:.35},w32:{s:13,a:5,r:16,dmg:4.5,reach:160,push:-9,stun:36,y:.55}};
+for(const k in WMV)if(k[2]<2)WMV[k].nx=1;
+const wtype=f=>f.mv?.[0]==='w'?WT[+f.mv[1]][+f.mv[2]]:'';
+const wname=f=>f.arm&&!(f.st==='down'||f.st==='held'||f.st==='fly'||f.st==='sit'||f.st==='kneel'||f.st==='pat')?WEP[f.wk||0][f.c.kid?2:1]:null;
+const gain=(f,n)=>{if(!f.arm)f.mt=Math.min(100,f.mt+n)};
+const WPOSE={C:[{l:-14,aF:[172,24],aB:[150,50],lF:[24,-26],lB:[-20,-16]},{l:26,xa:1.1,aF:[78,-10],aB:[60,30],lF:[42,-34],lB:[-36,-4]}],
+ S:[{l:-4,y:-34,aF:[-56,16],aB:[60,90],lF:[22,-22],lB:[-22,-14]},{l:14,y:22,xa:1.1,aF:[98,-4],aB:[-30,60],lF:[38,-28],lB:[-34,-4]}],
+ R:[{l:20,aF:[4,26],aB:[-20,70],lF:[34,-50],lB:[-20,-40]},{l:-12,xa:1.1,aF:[148,0],aB:[-40,40],lF:[28,-10],lB:[-26,-6]}],
+ T:[{l:-8,aF:[-24,110],aB:[80,20],lF:[20,-26],lB:[-24,-18]},{l:28,xa:1.25,aF:[92,-2],aB:[-60,-10],lF:[52,-44],lB:[-42,-2]}],
+ P:[{l:0,aF:[92,0],aB:[-92,0],lF:[20,-20],lB:[-20,-16]},{l:10,xa:1.1,aF:[98,-6],aB:[-70,0],lF:[32,-26],lB:[-32,-6]}],
+ L:[{l:-6,aF:[166,10],aB:[30,80],lF:[22,-22],lB:[-22,-12]},{l:16,xa:1.15,aF:[100,-4],aB:[70,30],lF:[36,-26],lB:[-34,-6]}]};
+function wpose(f){const m=MV[f.mv],T=wtype(f),t=f.t;if(T==='L'&&t>m.s+4&&f.done)return{l:-18,aF:[64,64],aB:[54,74],lF:[34,-36],lB:[-12,-40]};return t<=m.s-3?WPOSE[T][0]:t<=m.s+m.a+5?WPOSE[T][1]:POSE.idle}
+const wspin=f=>wtype(f)==='P'?Math.PI*2*clamp01((f.t-2)/13):0;
+// dây thừng: trả về đường dây từ tay và vòng thòng lọng (quanh eo, không bao giờ quanh cổ)
+function rope(f,hx,hy){const o=G.f[1-f.side],m=MV[f.mv],T=wtype(f),t=f.t,q=clamp01((t-m.s+4)/6),r=clamp01((t-m.s-m.a-2)/9),len=(m.reach*(.5+.5*f.c.h)+14)*q*(1-r),pts=[];
+  if(T==='L'){if(t<m.s-3)return{p:[[hx,hy],[hx,hy+34]],o:{x:hx+Math.cos(t*.7)*10,y:hy+44,r:34}};
+    const got=f.done&&o.st==='hurt',tx=got?o.x:hx+f.face*len,ty=got?o.y+82*o.c.h:hy-10*q;for(let i=0;i<=8;i++){const u=i/8;pts.push([lerp(hx,tx,u),lerp(hy,ty,u)-Math.sin(u*Math.PI)*(got?4:16)])}return{p:pts,o:len>6||got?{x:tx,y:ty,r:got?30*(o.c.belly?1.4:1):26}:null}}
+  const a=T==='C'?lerp(1.7,-.18,q):lerp(-1.0,-.34,q);for(let i=0;i<=11;i++){const u=i/11;pts.push([hx+f.face*Math.cos(a)*len*u,Math.max(5,hy+Math.sin(a)*len*u+Math.sin(u*9-t*.9)*13*u*(1-q*.55))])}return{p:pts,o:null}}
+const weaponBtn='<svg viewBox="0 0 24 24"><path d="M20.500 2.500l-1 5L10 17l-3-3L16.500 4.500zM5.200 13.400l5.400 5.400-1.400 1.400-1.700-1.700-3 3-2-2 3-3-1.700-1.700z"/></svg>';
+const WICO=['<path d="M4 20l3-3M6 14l4 4M8 16L17 3c4 2 5 6 3 9l-9 6z"/>','<path d="M3 21l4-4M5.500 13.500l5 5M8 16L20 4l1-1-1.500 4L10 17"/>','<path d="M3 21L21 3"/>','<path d="M12 8a5 4 0 1 0 .1 0M12 16c-2 3 3 3 1 6"/>'];
+// Bấm nút vũ khí: rút món đang chọn và hiện bốn món để đổi; bấm lần nữa để cất
+const pickT=[0,0];
+function weaponKey(pl,k){const me=S.mode==='net'?G.f[netGuest()?1:0]:G.f[pl];if(!me)return;const tog=()=>{if(S.mode==='net'){if(NET)NET.edge|=BIT.w}else me.in.w=8};
+  if(k==='w'){if(!me.arm&&me.mt<(me.c.cost||50))openPick(pl);else openPick(pl,1);tog()}else{S.wk[pl]=+k[1];store.set('wk',S.wk);if(!me.arm&&me.st!=='draw')tog();openPick(pl)}
+  if(S.mode!=='net')me.wk=S.wk[pl]}
+function openPick(pl,shut){const el=document.querySelectorAll('#pads .grp')[pl];if(!el)return;clearTimeout(pickT[pl]);el.classList.toggle('pick',!shut);el.querySelectorAll('.wp').forEach((b,i)=>b.classList.toggle('on',i===S.wk[pl]));if(!shut)pickT[pl]=setTimeout(()=>el.classList.remove('pick'),3200)}
