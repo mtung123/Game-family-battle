@@ -24,7 +24,7 @@ function unpack(s){
 function record(...e){if(netHost()&&screen==='fight'){NET.ev.push([++NET.evN,...e.map(r2)]);if(NET.ev.length>14)NET.ev.shift()}}
 function replay(ev){for(const[n,t,...a]of ev){if(n<=NET.seen)continue;NET.seen=n;
   if(t==='s'){if(Object.hasOwn(SFX,a[0]))sfx(a[0]);if(!calm&&a[0]==='big')G.shake=9;if(!calm&&a[0]==='hit')G.shake=4}
-  else if(t==='p')pop(String(a[0]).slice(0,40),+a[1],+a[2],String(a[3]));else if(t==='d')puff(+a[0],+a[1],Math.min(20,+a[2]),String(a[3]))}}
+  else if(t==='p')pop(String(a[0]).slice(0,40),+a[1],+a[2],String(a[3]),+a[4]||0);else if(t==='d')puff(+a[0],+a[1],Math.min(20,+a[2]),String(a[3]),+a[4]||0)}}
 function announce(){const k=G.phase+G.round;if(k===NET.lastPh)return;NET.lastPh=k;
   if(G.phase==='intro'){say('Hiệp '+G.round);hud(true)}else if(G.phase==='fight')say('Đánh!',700);else if(G.phase==='ko')koText();else if(G.phase==='end'){hud(true);end()}}
 
@@ -46,10 +46,10 @@ const send=p=>NET&&NET.room.presence(p).catch(()=>{});
 const cleanPick=p=>p&&Number.isInteger(p.i)&&p.i>=0&&p.i<=N?{i:p.i,nm:String(p.nm??'').slice(0,14)||CHARS[p.i].n}:null;
 const myPick=()=>({i:S.sel[0],nm:nameOf(S.sel[0])});
 function netPeers(){
-  if(!NET)return;const role=netHost()?'g':'h',all=NET.room.peers().filter(p=>!p.sameTab&&p.presence.c===NET.code&&p.presence.r===role);
+  if(!NET)return;if(NET.ffa)return peersF();const role=netHost()?'g':'h',all=NET.room.peers().filter(p=>!p.sameTab&&p.presence.c===NET.code&&p.presence.r===role);
   let o=all.find(p=>p.peer===NET.opp?.peer)||(NET.opp&&NET.m?null:all[0]);const had=NET.opp?.peer,now=Date.now();
   if(!o){if(NET.opp&&!NET.gone)NET.gone=now;return}
-  NET.gone=0;const q=o.presence,pick=cleanPick(q.pick);
+  NET.gone=0;const q=o.presence;if(netGuest()&&q.t){NET.ffa=1;S.mode='ffa';selectUI();return peersF()}const pick=cleanPick(q.pick);
   if(netGuest()){const me=NET.room.peers().find(p=>p.sameTab)?.peer;if(q.w&&me&&q.w!==me){netLeave();return netMsg('Phòng đã đủ người','Tạo phòng khác để chơi nhé.')}}
   const changed=had!==o.peer||JSON.stringify(pick)!==JSON.stringify(NET.pick);NET.opp={peer:o.peer};NET.pick=pick;
   if(netHost()){if(had!==o.peer)send({w:o.peer});const i=q.i;
@@ -62,7 +62,7 @@ function netStart(m){Object.assign(NET,{m,F:0,n:0,ack:0,got:0,q:[],gHeld:0,held:
   const a=cleanPick(m.a),b=cleanPick(m.b);audio();show('fight');pads();start(a.i,b.i,{stage:m.st});G.f[0].nm=a.nm;G.f[1].nm=b.nm;hud(true)}
 function netGo(){if(!netHost()||!NET.pick)return;const m={id:(NET.m?.id||0)+1,a:myPick(),b:NET.pick,st:S.stage};netStart(m);send({m,g:null})}
 setInterval(()=>{if(!NET)return;const now=Date.now();if(NET.gone&&now-NET.gone>4000){const m=NET.m;NET.opp=NET.pick=null;NET.gone=0;
-    if(m&&screen==='fight'&&G.phase!=='end'){netLeave();netMsg('Đối thủ đã rời trận','Tạo phòng mới để đấu tiếp nhé.')}
+    if(m&&screen==='fight'&&G.phase!=='end'){netLeave();netMsg(m.s?'Chủ phòng đã rời trận':'Đối thủ đã rời trận','Tạo phòng mới để đấu tiếp nhé.')}
     else if(netHost()){send({w:null});if(screen==='select')oppSlot()}else{netLeave();netMsg('Chủ phòng đã rời đi','Tạo phòng mới để đấu tiếp nhé.')}}
   if(!NET)return;if(screen==='fight'&&G.phase!=='end'){const slow=now-NET.at>1200;if(slow!==!!NET.slow){NET.slow=slow;say(slow?'Đang chờ đối thủ':'',slow?0:1)}}},500);
 
@@ -78,12 +78,12 @@ async function netJoin(code,role){
   }catch(e){if(k===joinN&&e?.code==='taken'&&role==='h')return netJoin(newCode(),'h');if(k===joinN){room?.leave?.();return netMsg('Chưa tới được máy chủ ghép phòng','Kiểm tra mạng của máy này, đổi giữa Wi-Fi và 4G rồi thử lại. Mã lỗi: '+(e?.code||e?.message||'?'))}if(room?.leave)room.leave().catch(()=>{});if(k===joinN)netMsg('Chưa kết nối được',ROOMHELP);return}
   if(k!==joinN){room.leave?.().catch(()=>{});return}
   S.mode='net';S.act=0;NET={room,code,role,opp:null,pick:null,m:null,gone:0,held:0,edge:0};
-  send({c:code,r:role,pick:myPick()});
+  send({c:code,r:role,pick:myPick()});if(role==='h'&&wantF)openF();
   NET.off=room.onPeers(()=>netPeers(),()=>{if(NET?.room===room){netLeave();netMsg('Mất kết nối',ROOMHELP)}});
   const me=NET;
   if(role==='g')setTimeout(()=>{if(NET===me&&!NET.opp){const s=room.state();netLeave();netMsg('Không thấy phòng '+code,'Máy này đã có mạng nhưng chưa thấy chủ phòng. Kiểm tra lại mã, và nhờ chủ phòng mở lại game rồi giữ nguyên màn hình. Mã lỗi: G'+(+s.server)+' T'+s.relay)}},60000);
   show('select');selectUI();netPeers()}
-function netLeave(){if(!NET)return;const n=NET;NET=null;n.off?.();n.room.presence({c:null,r:null,w:null,pick:null,m:null,g:null,i:null}).catch(()=>{});if(n.room.leave)n.room.leave().catch(()=>{});if(S.mode==='net')S.mode='level'}
+function netLeave(){if(!NET)return;const n=NET;NET=null;n.off?.();n.room.presence({c:null,r:null,w:null,t:null,list:null,pick:null,m:null,g:null,i:null}).catch(()=>{});if(n.room.leave)n.room.leave().catch(()=>{});if(S.mode==='net'||n.ffa)S.mode='level'}
 function netState(){const s=NET?.room.state?.();return s?'Máy chủ ghép phòng: '+(s.server?'đã nối':'chưa nối')+'. Trạm chuyển tiếp: '+(s.relay?'đã nối':'chưa nối')+'.':''}
 setInterval(()=>{const e=$('netst');if(e)e.textContent=netState()},1000);
 function oppHTML(){const p=NET?.pick;if(p){const c=CHARS[p.i];return`<div class="slot opp" data-opp="1"><canvas></canvas><div><label>Đối thủ</label><b class="big2">${esc(p.nm)}</b></div><div class="info"><b>${c.boss?'3 tuyệt chiêu, hóa khổng lồ':c.mv}</b>${c.q?`<small>${c.q}</small>`:''}${bars(c)}</div></div>`}
@@ -91,7 +91,7 @@ function oppHTML(){const p=NET?.pick;if(p){const c=CHARS[p.i];return`<div class=
 function oppSlot(){const o=document.querySelector('.slot.opp');if(!o)return;o.outerHTML=oppHTML();const c=document.querySelector('.slot.opp canvas');if(c)face(c,NET.pick.i,1);netFoot()}
 function netFoot(){$('bgo').disabled=!netHost()||!NET?.pick;$('bgo').textContent=netGuest()?'Chờ chủ phòng bắt đầu':NET?.pick?'Vào trận':'Đang chờ đối thủ'}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-net]')?.dataset.net;if(!a)return;
-  if(a==='menu')netMenu();else if(a==='new')netJoin(newCode(),'h');
+  if(a==='menu')netMenu();else if(a==='new'){wantF=0;netJoin(newCode(),'h')}
   else if(a==='join'){const v=$('code').value.replace(/\D/g,'');if(v.length===4)netJoin(v,'g');else $('code').focus()}
   else if(a==='cancel'){joinN++;$('dlg').hidden=true}
   else if(a==='copy'){const b=e.target,t=LINK+'#phong-'+NET.code;if(navigator.share&&matchMedia('(pointer:coarse)').matches){navigator.share({title:document.title,text:'Vào đấu với mình nhé, mã phòng '+NET.code,url:t}).catch(()=>{});return}(navigator.clipboard?.writeText(t)||Promise.reject()).then(()=>b.textContent='Đã chép',()=>{b.outerHTML=`<input readonly value="${t}" aria-label="Link mời">`})}});

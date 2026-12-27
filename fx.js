@@ -24,7 +24,7 @@ function special(f,o){
   if(f.et){f.t=900;f.et++;f.vx*=f.y>0?1:.6;return ENC[f.sv](f,o,f.et-1)}
   if(f.t<=0){f.vx*=.6;f.face=o.x>=f.x?1:-1;if(f.t===-CH+1||f.t===-9)sfx('swing');if(f.t===0&&!calm&&!quiet)G.shake=5;return false}
   if(f.y<=0&&!['dash','spin','rise'].includes(f.c.k))f.vx*=.6;
-  if(SPECIAL[f.c.k](f,o,f.t)){f.et=1;f.done=0;f.ex=o.x;f.face=o.x>=f.x?1:-1;pop(ENAME[f.sv],f.x,GY-282*f.c.h,pal(f)[1])}return false}
+  if(SPECIAL[f.c.k](f,o,f.t)){f.et=1;f.done=0;f.ex=o.x;f.face=o.x>=f.x?1:-1;if(!G.ffa)pop(ENAME[f.sv],f.x,GY-282*f.c.h,pal(f)[1])}return false}
 function startSp(f){f.sv=((f.sv??(f.i%4))+1)%4;set(f,'sp');f.t=-CH;f.et=0;f.inv=CH+(f.c.k==='rise'?16:0)}
 // đạn của chiêu gốc cũng đổi đường bay theo biến thể
 function twist(f,p){p.q=palIx(f);const free=!p.rain&&!p.ground&&!p.bn&&!p.flat;if(f.sv===1&&free)p.wv=1;if(f.sv===2){p.s*=1.4;p.r*=1.15;if(free)p.vx*=.88}if(f.sv===3&&free){p.vy-=3;p.g=.15}return p}
@@ -76,7 +76,7 @@ const WPOSE={C:[{l:-14,aF:[172,24],aB:[150,50],lF:[24,-26],lB:[-20,-16]},{l:26,x
 function wpose(f){const m=MV[f.mv],T=wtype(f),t=f.t;if(T==='L'&&t>m.s+4&&f.done)return{l:-18,aF:[64,64],aB:[54,74],lF:[34,-36],lB:[-12,-40]};return t<=m.s-3?WPOSE[T][0]:t<=m.s+m.a+5?WPOSE[T][1]:POSE.idle}
 const wspin=f=>wtype(f)==='P'?Math.PI*2*clamp01((f.t-2)/13):0;
 // dây thừng: trả về đường dây từ tay và vòng thòng lọng (quanh eo, không bao giờ quanh cổ)
-function rope(f,hx,hy){const o=G.f[1-f.side],m=MV[f.mv],T=wtype(f),t=f.t,q=clamp01((t-m.s+4)/6),r=clamp01((t-m.s-m.a-2)/9),len=(m.reach*(.5+.5*f.c.h)+14)*q*(1-r),pts=[];
+function rope(f,hx,hy){const o=foe(f),m=MV[f.mv],T=wtype(f),t=f.t,q=clamp01((t-m.s+4)/6),r=clamp01((t-m.s-m.a-2)/9),len=(m.reach*(.5+.5*f.c.h)+14)*q*(1-r),pts=[];
   if(T==='L'){if(t<m.s-3)return{p:[[hx,hy],[hx,hy+34]],o:{x:hx+Math.cos(t*.7)*10,y:hy+44,r:34}};
     const got=f.done&&o.st==='hurt',tx=got?o.x:hx+f.face*len,ty=got?o.y+82*o.c.h:hy-10*q;for(let i=0;i<=8;i++){const u=i/8;pts.push([lerp(hx,tx,u),lerp(hy,ty,u)-Math.sin(u*Math.PI)*(got?4:16)])}return{p:pts,o:len>6||got?{x:tx,y:ty,r:got?30*(o.c.belly?1.4:1):26}:null}}
   const a=T==='C'?lerp(1.7,-.18,q):lerp(-1.0,-.34,q);for(let i=0;i<=11;i++){const u=i/11;pts.push([hx+f.face*Math.cos(a)*len*u,Math.max(5,hy+Math.sin(a)*len*u+Math.sin(u*9-t*.9)*13*u*(1-q*.55))])}return{p:pts,o:null}}
@@ -84,7 +84,7 @@ const weaponBtn='<svg viewBox="0 0 24 24"><path d="M20.500 2.500l-1 5L10 17l-3-3
 const WICO=['<path d="M4 20l3-3M6 14l4 4M8 16L17 3c4 2 5 6 3 9l-9 6z"/>','<path d="M3 21l4-4M5.500 13.500l5 5M8 16L20 4l1-1-1.500 4L10 17"/>','<path d="M3 21L21 3"/>','<path d="M12 8a5 4 0 1 0 .1 0M12 16c-2 3 3 3 1 6"/>'];
 // Bấm nút vũ khí: rút món đang chọn và hiện bốn món để đổi; bấm lần nữa để cất
 const pickT=[0,0];
-function weaponKey(pl,k){const me=S.mode==='net'?G.f[netGuest()?1:0]:G.f[pl];if(!me)return;const tog=()=>{if(S.mode==='net'){if(NET)NET.edge|=BIT.w}else me.in.w=8};
+function weaponKey(pl,k){const me=G.ffa?meF():S.mode==='net'?G.f[netGuest()?1:0]:G.f[pl];if(!me)return;const tog=()=>{if(S.mode==='net'||NET){if(NET)NET.edge|=BIT.w}else me.in.w=8};
   if(k==='w'){if(!me.arm&&me.mt<(me.c.cost||50))openPick(pl);else openPick(pl,1);tog()}else{S.wk[pl]=+k[1];store.set('wk',S.wk);if(!me.arm&&me.st!=='draw')tog();openPick(pl,0,280)}
-  if(S.mode!=='net')me.wk=S.wk[pl]}
+  if(!NET)me.wk=S.wk[pl]}
 function openPick(pl,shut,ms=2200){const el=document.querySelectorAll('#pads .grp')[pl];if(!el)return;clearTimeout(pickT[pl]);el.classList.toggle('pick',!shut);el.querySelectorAll('.wp').forEach((b,i)=>b.classList.toggle('on',i===S.wk[pl]));if(!shut)pickT[pl]=setTimeout(()=>el.classList.remove('pick'),ms)}
