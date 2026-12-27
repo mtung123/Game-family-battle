@@ -178,7 +178,7 @@ small{font-size:13.5px;display:block}.lv{display:flex;gap:4px}.lv u{flex:1;heigh
 .is-app [data-screen=fight] #hud .nm{flex-direction:row;font-size:16px;line-height:1;height:18px}.is-app [data-screen=fight] #hud .b .nm{flex-direction:row-reverse}
 .is-app [data-screen=fight] #hud .hp{height:15px}.is-app [data-screen=fight] #hud .mt{height:8px;margin-top:2px}
 .is-app [data-screen=fight] #bpause{top:calc(var(--hb) + 12px);left:max(14px,var(--il));width:44px;height:44px;border:3px solid var(--ink);background:var(--paper);padding:8px;opacity:.85}.is-app [data-screen=fight] #bpause path{fill:var(--ink)}
-.is-wide [data-screen=fight] #cam{top:calc(var(--hb) + 8px);right:max(14px,var(--ir))}.is-app [data-screen=fight] #cam{top:calc(var(--hb) + 12px)}.is-wide [data-screen=fight] #tip{top:calc(var(--hb) + 14px)}
+.is-wide [data-screen=fight] #cam{top:calc(var(--hb) + 8px);right:max(14px,var(--ir))}.is-app [data-screen=fight] #cam{top:calc(var(--hb) + 12px)}.is-wide [data-screen=fight] #tip{top:auto;bottom:12px;max-width:46%;font-size:13.5px}
 .is-low[class] #title{flex-basis:calc(min(400px,44%) + var(--il))}
 .is-app[class] #title{padding-top:calc(var(--it) - 50px)}.is-app #title h1{padding-left:calc(var(--hl) - var(--il) - 12px);min-height:46px}.is-app #title p{display:none}
 .is-low[class] [data-screen=select] #select{grid-template-columns:calc(var(--il) + max(196px,25%)) minmax(0,1fr)}
@@ -192,3 +192,5 @@ small{font-size:13.5px;display:block}.lv{display:flex;gap:4px}.lv u{flex:1;heigh
 .is-por .touch .two .wps{left:auto;right:0}
 /* trang không phóng to theo ngón tay; cuộn vẫn được */
 html,body,#app{touch-action:pan-x pan-y}
+/* giữ nút Chiêu: vạch chạy đầy là tuyệt chiêu ra */
+.key[data-k=s]{position:relative;overflow:hidden}.key[data-k=s]::after{content:"";position:absolute;left:0;bottom:0;height:6px;width:100%;background:#ffd23f;transform:scaleX(0);transform-origin:left}.key[data-k=s].dn::after{transform:none;transition:transform .23s linear}

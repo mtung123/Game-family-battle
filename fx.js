@@ -85,6 +85,6 @@ const WICO=['<path d="M4 20l3-3M6 14l4 4M8 16L17 3c4 2 5 6 3 9l-9 6z"/>','<path 
 // Bấm nút vũ khí: rút món đang chọn và hiện bốn món để đổi; bấm lần nữa để cất
 const pickT=[0,0];
 function weaponKey(pl,k){const me=S.mode==='net'?G.f[netGuest()?1:0]:G.f[pl];if(!me)return;const tog=()=>{if(S.mode==='net'){if(NET)NET.edge|=BIT.w}else me.in.w=8};
-  if(k==='w'){if(!me.arm&&me.mt<(me.c.cost||50))openPick(pl);else openPick(pl,1);tog()}else{S.wk[pl]=+k[1];store.set('wk',S.wk);if(!me.arm&&me.st!=='draw')tog();openPick(pl)}
+  if(k==='w'){if(!me.arm&&me.mt<(me.c.cost||50))openPick(pl);else openPick(pl,1);tog()}else{S.wk[pl]=+k[1];store.set('wk',S.wk);if(!me.arm&&me.st!=='draw')tog();openPick(pl,0,280)}
   if(S.mode!=='net')me.wk=S.wk[pl]}
-function openPick(pl,shut){const el=document.querySelectorAll('#pads .grp')[pl];if(!el)return;clearTimeout(pickT[pl]);el.classList.toggle('pick',!shut);el.querySelectorAll('.wp').forEach((b,i)=>b.classList.toggle('on',i===S.wk[pl]));if(!shut)pickT[pl]=setTimeout(()=>el.classList.remove('pick'),3200)}
+function openPick(pl,shut,ms=2200){const el=document.querySelectorAll('#pads .grp')[pl];if(!el)return;clearTimeout(pickT[pl]);el.classList.toggle('pick',!shut);el.querySelectorAll('.wp').forEach((b,i)=>b.classList.toggle('on',i===S.wk[pl]));if(!shut)pickT[pl]=setTimeout(()=>el.classList.remove('pick'),ms)}

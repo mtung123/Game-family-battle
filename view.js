@@ -103,20 +103,32 @@ function drawF(f,o){
   if(f.st==='frozen'){const m=fx(b+'ice',mesh(()=>new T.BoxGeometry(1,1,1,1,1,1),()=>new T.MeshStandardMaterial({color:'#8fe3ff',transparent:true,opacity:.45,roughness:.05,metalness:.1,emissive:'#3fb8e8',emissiveIntensity:.25,depthWrite:false})));m.position.set(x,y+H*.55,0);m.scale.set(1.05*h,H*1.12,.95*h);const E=(sx,sz)=>stroke(solid,[x+sx*.52*h,y,sz*.47*h],[x+sx*.52*h,y+H*1.1,sz*.47*h],.012,'#ffffff');E(1,1);E(-1,1);E(1,-1);E(-1,-1)}
   if(f.st==='dizzy')for(let i=0;i<4;i++){const a=tick*.1+i*1.57;const m=put(b+'dz'+i,'star',x+Math.cos(a)*.34,y+H+.12+Math.sin(a*2)*.04,Math.sin(a)*.34,.75);m.rotation.y=a*2}
   f.top=f.y>0&&(f.st==='held'||f.st==='fly')?y+.6:y+(f.st==='down'&&f.y<30?.55:f.st==='sit'?H*.68:f.st==='block'?H*.84:H*.97)+.1;f.X=x}
+// ---------- Dây võ đài ----------
+// Võ sĩ dừng ở x = ±4.58 m; dây ở ±5 m, sâu ±2.9 m. Mặt dây nằm giữa máy quay và võ sĩ thì ẩn đi.
+const RX=5,RZ=2.9,RC=['#e8313a','#f6f6f6','#2f6fe0'],ringG=new T.Group(),sides=[],posts=[],bows=[0,0];scene.add(ringG);
+for(const[ax,s]of[[0,1],[0,-1],[1,1],[1,-1]]){const g=new T.Group(),ms=[];RC.forEach((c,i)=>{const mk=b=>new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:9},(_,k)=>{const q=k/4-1,sag=.42+i*.36-.03*(1-q*q),o=b*(1-q*q);return ax?V(s*(RX+o),sag,q*RZ):V(q*RX,sag,s*RZ)})),24,.026,7),geo=mk(0);if(ax)geo.morphAttributes.position=[mk(.38).attributes.position];
+    const m=new T.MeshStandardMaterial({color:c,roughness:.55,transparent:true}),q=new T.Mesh(geo,m);q.castShadow=true;q.frustumCulled=false;g.add(q);ms.push(q)});ringG.add(g);sides.push({ax,s,ms,o:1})}
+for(const x of[-1,1])for(const z of[-1,1]){const g=new T.Group(),a=(geo,c,y)=>{const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:c,roughness:.5}));m.position.y=y;m.castShadow=m.receiveShadow=true;g.add(m)};a(new T.CylinderGeometry(.075,.085,1.36,16),x*z>0?'#e8313a':'#2f6fe0',.68);a(new T.SphereGeometry(.1,16,12),'#ffd23f',1.4);a(new T.CylinderGeometry(.17,.2,.07,20),'#2b1630',.035);g.position.set(x*RX,0,z*RZ);ringG.add(g);posts.push(g)}
+function ropes(){const p=cam.position;for(const q of sides){const out=q.ax?q.s*p.x-RX:q.s*p.z-RZ;q.o=lerp(q.o,out>-.3?0:1,.18);
+    if(q.ax){const i=q.s>0?1:0;bows[i]=lerp(bows[i],G.f.some(f=>f.y<130&&(q.s>0?f.x>W-50:f.x<50))?1:0,.2)}
+    for(const m of q.ms){m.visible=q.o>.04;m.material.opacity=q.o;m.material.depthWrite=q.o>.9;m.castShadow=q.o>.5;if(q.ax)m.morphTargetInfluences[0]=bows[q.s>0?1:0]}}
+  // cột che ngay trước mặt thì ẩn
+  const cx=p.x-C.x-C.px,cz=p.z-C.pz,l=Math.hypot(cx,cz)||1;for(const g of posts){const x=g.position.x-C.x-C.px,z=g.position.z-C.pz,al=(x*cx+z*cz)/l,off=Math.abs(x*cz-z*cx)/l;g.visible=!(al>.6&&al<l+.4&&off<1.1)}}
 // ---------- Máy quay ----------
-const C={yaw:0,pit:0,dist:0,x:0,y:1.1,lift:0,z:1,to:null,used:store.get('cam3',0)};
+const C={yaw:0,pit:0,dist:0,x:0,y:1.1,lift:0,z:1,px:0,py:0,pz:0,to:null,used:store.get('cam4',0)};
 const norm=a=>((a+Math.PI)%TAU+TAU)%TAU-Math.PI;
-function camera(asp){
+function camera(asp,sf){
   const[a,b]=G.f,demo=G.demo,port=asp<1.05,vf=port?54:asp>2?34:38;cam.fov=vf;cam.aspect=asp;
   if(demo)C.yaw+=calm?0:.0028;else if(C.to!==null){C.yaw=lerp(C.yaw,C.to,.16);if(Math.abs(C.yaw-C.to)<.01)C.yaw=C.to,C.to=null}
   const ease=G.phase==='intro'&&G.round===1&&!calm?1-Math.min(1,G.pt/58):0,yaw=C.yaw+ease*ease*1.5,sn=Math.abs(Math.sin(yaw)),cs=Math.abs(Math.cos(yaw));
   const x0=wx(a.x),x1=wx(b.x),sep=cheering()?(port?4.2:3.6):Math.abs(x1-x0),tv=Math.tan(vf*D2/2),th=tv*asp,pad=touch&&!port&&!demo,tall=Math.max(a.c.h,b.c.h);
-  const need=Math.max((sep*cs+(port?1.75:pad?3.5:2.3))/2/th,(port?2.5:pad?2.45:2.35)*Math.max(1,tall)/2/tv)+sep*sn*.5+.3,k=G.phase==='ko'&&G.slow>0?.8:1,chg=G.f.some(f=>f.st==='sp'&&f.t<=0),thr=G.f.some(f=>f.st==='held'&&f.y>0||f.st==='fly'&&f.y>50);
+  const need=Math.max((pad?Math.min((sep*cs+1.15)/sf,(sep*cs+3.5)*1.6):sep*cs+(port?1.75:2.3))/2/th,(port?2.5:pad?2.45:2.35)*Math.max(1,tall)/2/tv)+sep*sn*.5+.3,k=G.phase==='ko'&&G.slow>0?.8:1,chg=G.f.some(f=>f.st==='sp'&&f.t<=0),thr=G.f.some(f=>f.st==='held'&&f.y>0||f.st==='fly'&&f.y>50);
   const nd=thr?Math.max(need,3.5/2/tv):need*k*(chg?.86:1);C.dist=C.dist?lerp(C.dist,nd,thr?.16:.09):nd;C.x=lerp(C.x,cheering()?0:(x0+x1)/2,demo?.1:.14);
   C.z=lerp(C.z,demo?1:Math.min(1.5,ZOOM.v),.35);const base=thr&&!port?1.32:(port?1.18:pad?.8:asp>2?1.0:1.12)*Math.max(1,tall*.95),topY=Math.max(...G.f.map(f=>f.y+(f.st==='fly'||f.st==='held'?60:f.c.h*178)))/U+.35+(G.f.some(f=>f.st==='sp'&&f.c.prop==='vsign'&&f.y>10)?.6:0),dz=C.dist/C.z,over=topY-(base+dz*tv*(port?.62+clamp((C.z-1)*.5,0,.22):.86));C.lift=lerp(C.lift,Math.max(0,over),.22);
-  const pit=clamp(.1+.3*sn*sn+C.pit+ease*.1,-.02,.95),ty=base+C.lift,d=dz;
-  cam.position.set(C.x+Math.sin(yaw)*Math.cos(pit)*d,Math.max(.35,ty+Math.sin(pit)*d),Math.cos(yaw)*Math.cos(pit)*d);
-  const sh=G.shake>.5?(G.shake*=.86,(Math.random()-.5)*G.shake*.011):0;cam.position.x+=sh;cam.position.y+=sh*.7;cam.lookAt(C.x+sh,ty,0);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+  const pit=clamp(.1+.3*sn*sn+C.pit+ease*.1,-.02,1.38),ty=base+C.lift,d=dz;
+  C.m=2*d*tv;cam.position.set(C.x+C.px+Math.sin(yaw)*Math.cos(pit)*d,Math.max(.35,ty+C.py+Math.sin(pit)*d),C.pz+Math.cos(yaw)*Math.cos(pit)*d);
+  const sh=G.shake>.5?(G.shake*=.86,(Math.random()-.5)*G.shake*.011):0;cam.position.x+=sh;cam.position.y+=sh*.7;cam.lookAt(C.x+C.px+sh,ty+C.py,C.pz);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+  ropes();
   // vật lớn nằm giữa máy quay và võ sĩ thì ẩn đi
   const cx=cam.position.x-C.x,cz=cam.position.z,l=Math.hypot(cx,cz)||1;for(const p of world.props){const px=p.position.x-C.x,pz=p.position.z,al=(px*cx+pz*cz)/l,off=Math.abs(px*cz-pz*cx)/l,r=p.userData.r;p.visible=!(al>0&&al<l+r*.6&&off<r+.5+al*th*0||Math.hypot(px-cx,pz-cz)<r+.8)}
   fill.position.copy(cam.position).add(va.set(0,2,0));fill.target.position.set(C.x,1,0);
@@ -132,7 +144,7 @@ function draw(g,w,h,dpr,tp=0){
   frame++;setWorld(STAGES[G.stage].id);if(!want)want=dpr;if(!quietTune)tune(performance.now());
   if(w!==pw||h!==ph||want!==pr){pw=w;ph=h;pr=want;R.setPixelRatio(want);R.setSize(w,h,false)}
   sun.color.set(world.light[0]);if(!calm)for(const f of world.ticks)f(tick);
-  const[a,b]=G.f;for(const f of G.f)f.x+=f.ox||0;tp?cam.setViewOffset(w,h-tp,0,-tp,w,h):cam.clearViewOffset();camera(w/(h-tp));for(const p of cast.values())p.root.visible=false;drawF(a,b);drawF(b,a);drawFans();for(const f of G.f)f.x-=f.ox||0;
+  const[a,b]=G.f;for(const f of G.f)f.x+=f.ox||0;const[sl,sr]=safe(),sx=C.sx=lerp(C.sx||0,(sl+sr-w)/2,.12);tp||Math.abs(sx)>.5?cam.setViewOffset(w,h-tp,-sx,-tp,w,h):cam.clearViewOffset();camera(w/(h-tp),(sr-sl)/w);for(const p of cast.values())p.root.visible=false;drawF(a,b);drawF(b,a);drawFans();for(const f of G.f)f.x-=f.ox||0;
   const n={};for(const p of G.proj){const i=n[p.k]=(n[p.k]||0)+1,m=put('p'+p.k+i,p.k,wx(p.x),wy(p.y),0,p.s*(p.ground&&p.k==='quake'?1.2:1));if(p.k==='quake')m.position.y=0;
     const dir=Math.sign(p.vx||1);if(/^n\d/.test(p.k)){m.rotation.y=clamp(C.yaw,-9,9);m.rotation.z=Math.sin(p.rot)*.3}else{m.rotation.order='YXZ';if(p.rain)m.rotation.set(p.rot*2,p.rot*3,p.rot);else{m.rotation.y=dir<0?Math.PI:0;m.rotation.z=-Math.abs(p.rot);if(p.k==='kiss')m.rotation.set(0,dir*-.35,Math.sin(p.life*.35)*.12);if(p.k==='lixi')m.rotation.set(p.rot*.6,p.rot*1.4,p.rot*.5);if(p.k==='lotus')m.rotation.set(-.5,p.rot*3,0);if(p.k==='book')m.rotation.set(p.rot*.5,p.rot*2,p.rot)}}
     if(p.q!=null)for(let i=1;i<6;i++)dot(i%2?dots:halos,wx(p.x-p.vx*i*1.5),Math.max(.03,wy(p.y-p.vy*i*1.5)+Math.sin(tick*.5+i*2)*.06),Math.cos(tick*.4+i*2)*.07,(.085-i*.012)*Math.min(1.7,p.s),PALS[p.q][i%3]);
@@ -150,17 +162,19 @@ function draw(g,w,h,dpr,tp=0){
     for(const f of G.f)if(comfort(f)){const[x,y]=proj(f.X,f.top+.05,0,w,h);balloon(g,clamp(x,80,w-80),Math.max(top,y),z,'Cố lên, cố lên!')}}
   const v=veil();if(v){g.fillStyle=`rgba(43,22,48,${v})`;g.fillRect(0,0,w,h)}}
 let quietTune=false;
-// ---------- Xoay máy quay: kéo trên sàn đấu, hai nút xoay, phím Q E ----------
-const st=document.getElementById('stage'),drag=new Map();let tapT=0;
+// ---------- Xoay máy quay: cử chỉ trên sàn đấu (turn.js), hai nút xoay, phím Q E ----------
 // bốn góc: trước, chéo phải, sau, chéo trái (góc ngang lệch một chút để hai võ sĩ không che nhau)
 const quarter=s=>{const n=Math.round((C.to??C.yaw)/(Math.PI/2))+s,m=((n%4)+4)%4;C.to=n*Math.PI/2+(m===1?-.36:m===3?.36:0);seen()};
-function seen(){if(!C.used){C.used=1;store.set('cam3',1)}document.getElementById('tip').hidden=true}
-st.addEventListener('pointerdown',e=>{if(e.target.closest('button')||drag.size)return;drag.set(e.pointerId,{x:ptX(e),y:ptY(e),mv:0})});
-addEventListener('pointermove',e=>{const d=drag.get(e.pointerId);if(!d)return;if(ZOOM.on){d.mv=1;d.x=ptX(e);d.y=ptY(e);return}const dx=ptX(e)-d.x,dy=ptY(e)-d.y;if(!d.mv&&Math.hypot(dx,dy)<7)return;d.mv=1;d.x=ptX(e);d.y=ptY(e);C.to=null;C.yaw-=dx*(e.pointerType==='touch'?.0095:.007);C.pit=clamp(C.pit+dy*.004,-.16,.7);if(screen==='fight')seen()});
-for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{const d=drag.get(e.pointerId);if(!d)return;drag.delete(e.pointerId);if(!d.mv&&t==='pointerup'){if(e.timeStamp-tapT<320){C.to=Math.round(C.yaw/TAU)*TAU;C.pit=0;tapT=0}else tapT=e.timeStamp}});
+function seen(){if(!C.used){C.used=1;store.set('cam4',1)}document.getElementById('tip').hidden=true}
+VIEW.rot=a=>{if(screen!=='fight')return;C.to=null;C.yaw+=a;seen()};
+VIEW.tilt=dy=>{if(screen!=='fight')return;C.pit=clamp(C.pit+dy*.0065,-.16,1.25);seen()};
+VIEW.pan=(dx,dy)=>{if(screen!=='fight')return;const m=(C.m||5)/(ph||400);C.px=clamp(C.px-dx*m*Math.cos(C.yaw),-3.6,3.6);C.pz=clamp(C.pz+dx*m*Math.sin(C.yaw),-2.6,2.6);C.py=clamp(C.py+dy*m,-.5,2.4);seen()};
+// chuột chỉ có một con trỏ nên kéo là xoay
+VIEW.drag=(dx,dy)=>{C.to=null;C.yaw-=dx*.007;C.pit=clamp(C.pit+dy*.004,-.16,1.25);if(screen==='fight')seen()};
+VIEW.reset=()=>{C.to=Math.round(C.yaw/TAU)*TAU;C.pit=0;C.px=C.py=C.pz=0};
 document.getElementById('cl').addEventListener('click',()=>quarter(-1));document.getElementById('cr').addEventListener('click',()=>quarter(1));
 addEventListener('keydown',e=>{if(screen!=='fight'||e.repeat||!document.getElementById('dlg').hidden)return;if(e.code==='KeyQ')quarter(-1);if(e.code==='KeyE')quarter(1)});
-window.View={draw,fans,front(){C.to=null;C.yaw=0;C.pit=0;C.dist=0;C.x=0},C,R,scene,cam,tuneOff(){quietTune=true},
+window.View={draw,fans,front(){C.to=null;C.yaw=0;C.pit=0;C.dist=0;C.x=0;C.px=C.py=C.pz=0},C,R,scene,cam,tuneOff(){quietTune=true},
   // đứng phía đối diện thì trái phải trên màn hình đảo lại, nên nút bấm cũng đảo theo
   back(was){const c=Math.cos(C.to??C.yaw);return was?c<.12:c<-.12},
   start(demo){C.dist=0;C.x=0;C.lift=0;if(demo)C.pit=0;else{C.yaw=0;C.to=null;C.pit=0}document.getElementById('tip').hidden=demo||!!C.used;if(!demo&&!C.used)setTimeout(()=>document.getElementById('tip').hidden=true,7000)}};

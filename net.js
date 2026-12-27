@@ -3,21 +3,21 @@
 // Mọi thứ đi qua "presence" của phòng, nên người chỉ có quyền xem cũng chơi được.
 const LINK=location.href.split('#')[0];
 let NET=null,roomP=null;
-const BIT={l:1,r:2,d:4,u:8,p:16,k:32,s:64,n:128,w:256},EDGE=376;
+const BIT={l:1,r:2,d:4,u:8,p:16,k:32,s:64,n:128,w:256,g:2048},EDGE=2424;
 const FK=['x','y','vx','vy','face','hp','gh','mt','guard','st','t','mv','inv','combo','stun','lie','done','wins','walk','flash','run','pd','ld','sT','grown','turn','pn','kn','wn','arm','wk','sv','et','ex'];
 const PK=['k','x','y','vx','vy','g','r','dmg','push','kd','life','rot','s','spin','ground','rain','lift','bn','q','wv'];
 const r2=v=>typeof v==='number'?Math.round(v*100)/100:v??null;
 const netHost=()=>NET?.role==='h',netGuest=()=>NET?.role==='g';
 const later=(p,ms)=>Promise.race([p,new Promise((_,n)=>setTimeout(()=>n(new Error('timeout')),ms))]);
 function netPress(k,on){if(on)NET.edge|=BIT[k]&EDGE;if('lrdn'.includes(k))NET.held=on?NET.held|BIT[k]:NET.held&~BIT[k]}
-function feed(n,m){for(const k of['l','r','d','n'])n[k]=m&BIT[k]?1:0;for(const k of['u','p','k','s'])if(m&BIT[k])n[k]=8;if(m&256)n.w=8;n.wk=m>>9&3}
+function feed(n,m){for(const k of['l','r','d','n'])n[k]=m&BIT[k]?1:0;for(const k of['u','p','k','s','g'])if(m&BIT[k])n[k]=8;if(m&256)n.w=8;n.wk=m>>9&3}
 
 function pack(){return{n:NET.F,id:NET.m.id,ack:NET.ack,ph:G.phase,pt:G.pt,rd:G.round,tm:G.time,sp:G.stop,sl:G.slow,
-  f:G.f.map(f=>[...FK.map(k=>r2(f[k])),['l','r','d','u','p','k','s','n','w'].map(k=>+f.in[k]||0),r2(f.c.h)]),
+  f:G.f.map(f=>[...FK.map(k=>r2(f[k])),['l','r','d','u','p','k','s','n','w','g'].map(k=>+f.in[k]||0),r2(f.c.h)]),
   p:G.proj.slice(-10).map(p=>[p.own.side,...PK.map(k=>r2(p[k]))]),ev:NET.ev}}
 function unpack(s){
   G.phase=s.ph;G.pt=s.pt;G.round=s.rd;G.time=s.tm;G.stop=s.sp;G.slow=s.sl;
-  s.f.forEach((a,i)=>{const f=G.f[i];FK.forEach((k,j)=>f[k]=a[j]);['l','r','d','u','p','k','s','n','w'].forEach((k,j)=>f.in[k]=a[FK.length][j]);f.c.h=+a[FK.length+1]||1});
+  s.f.forEach((a,i)=>{const f=G.f[i];FK.forEach((k,j)=>f[k]=a[j]);['l','r','d','u','p','k','s','n','w','g'].forEach((k,j)=>f.in[k]=a[FK.length][j]);f.c.h=+a[FK.length+1]||1});
   G.proj=s.p.map(a=>{const p={own:G.f[a[0]]};PK.forEach((k,j)=>p[k]=a[j+1]);return p});
   if(s.ph==='ko'||s.ph==='end'||s.ph==='show'){const[a,b]=G.f;G.w=s.ph!=='ko'?(a.wins===b.wins?null:a.wins>b.wins?a:b):a.hp===b.hp?null:a.hp>b.hp?a:b}}
 // Hiệu ứng xảy ra bên chủ phòng được ghi số thứ tự để khách phát lại đúng một lần
@@ -53,7 +53,7 @@ function netPeers(){
   if(netGuest()){const me=NET.room.peers().find(p=>p.sameTab)?.peer;if(q.w&&me&&q.w!==me){netLeave();return netMsg('Phòng đã đủ người','Tạo phòng khác để chơi nhé.')}}
   const changed=had!==o.peer||JSON.stringify(pick)!==JSON.stringify(NET.pick);NET.opp={peer:o.peer};NET.pick=pick;
   if(netHost()){if(had!==o.peer)send({w:o.peer});const i=q.i;
-    if(NET.m&&i&&i.id===NET.m.id&&Array.isArray(i.h)&&Number.isInteger(i.n)){i.h.forEach((b,j)=>{const n=i.n-i.h.length+1+j;if(n>NET.got&&Number.isInteger(b)){NET.got=n;NET.q.push([n,b&2047])}})}}
+    if(NET.m&&i&&i.id===NET.m.id&&Array.isArray(i.h)&&Number.isInteger(i.n)){i.h.forEach((b,j)=>{const n=i.n-i.h.length+1+j;if(n>NET.got&&Number.isInteger(b)){NET.got=n;NET.q.push([n,b&4095])}})}}
   else{const m=q.m;if(m&&m.id!==NET.m?.id&&cleanPick(m.a)&&cleanPick(m.b)&&STAGES[m.st])netStart(m);
     const g=q.g;if(NET.m&&g&&g.id===NET.m.id&&g.n>NET.F){NET.F=g.n;NET.snap=g;NET.at=now}}
   if(netHost()&&q.i)NET.at=now;
