@@ -190,3 +190,5 @@ small{font-size:13.5px;display:block}.lv{display:flex;gap:4px}.lv u{flex:1;heigh
 .wps{display:none;position:absolute;right:0;bottom:calc(100% + 8px);gap:5px;padding:5px;border-radius:14px;background:#2b1630c0;z-index:3}.pick .wps{display:flex}.two .pad:first-child .wps{right:auto;left:-60px}
 .wps .wp{width:46px;height:50px!important;border-radius:11px;opacity:1;background:var(--paper);align-content:center;gap:1px;border-width:2px}.wps .wp svg{width:24px;height:24px;fill:none;stroke:var(--ink);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}.wps .wp b{font:700 11px/1 "Be Vietnam Pro",sans-serif}.wps .wp.on{background:var(--sun)}
 .is-por .touch .two .wps{left:auto;right:0}
+/* trang không phóng to theo ngón tay; cuộn vẫn được */
+html,body,#app{touch-action:pan-x pan-y}

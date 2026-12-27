@@ -75,17 +75,19 @@ async function netJoin(code,role){
   try{roomP=roomP||window.claude?.use?.('room');const lobby=await later(Promise.resolve(roomP),20000);if(!lobby)throw 0;
     try{room=await later(lobby.join(code,role),12000)}catch(e){if(e?.code!=='not_permitted')throw e;room=lobby} // không cho phòng riêng thì dùng phòng chung, lọc theo mã
     if(!room.connected())await later(new Promise((y,n)=>{room.onConnection(c=>c&&y(),n)}),10000)
-  }catch(e){if(k===joinN&&e?.code==='taken'&&role==='h')return netJoin(newCode(),'h');if(room?.leave)room.leave().catch(()=>{});if(k===joinN)netMsg('Chưa kết nối được',ROOMHELP);return}
+  }catch(e){if(k===joinN&&e?.code==='taken'&&role==='h')return netJoin(newCode(),'h');if(k===joinN){room?.leave?.();return netMsg('Chưa tới được máy chủ ghép phòng','Kiểm tra mạng của máy này, đổi giữa Wi-Fi và 4G rồi thử lại. Mã lỗi: '+(e?.code||e?.message||'?'))}if(room?.leave)room.leave().catch(()=>{});if(k===joinN)netMsg('Chưa kết nối được',ROOMHELP);return}
   if(k!==joinN){room.leave?.().catch(()=>{});return}
   S.mode='net';S.act=0;NET={room,code,role,opp:null,pick:null,m:null,gone:0,held:0,edge:0};
   send({c:code,r:role,pick:myPick()});
   NET.off=room.onPeers(()=>netPeers(),()=>{if(NET?.room===room){netLeave();netMsg('Mất kết nối',ROOMHELP)}});
   const me=NET;
-  if(role==='g')setTimeout(()=>{if(NET===me&&!NET.opp){const b=room.why()==='blocked';netLeave();netMsg(b?'Hai máy chưa nối được với nhau':'Không thấy phòng '+code,b?ROOMHELP:'Kiểm tra lại mã, và nhờ chủ phòng mở lại game rồi giữ nguyên màn hình.')}},60000);
+  if(role==='g')setTimeout(()=>{if(NET===me&&!NET.opp){const s=room.state();netLeave();netMsg('Không thấy phòng '+code,'Máy này đã có mạng nhưng chưa thấy chủ phòng. Kiểm tra lại mã, và nhờ chủ phòng mở lại game rồi giữ nguyên màn hình. Mã lỗi: G'+(+s.server)+' T'+s.relay)}},60000);
   show('select');selectUI();netPeers()}
 function netLeave(){if(!NET)return;const n=NET;NET=null;n.off?.();n.room.presence({c:null,r:null,w:null,pick:null,m:null,g:null,i:null}).catch(()=>{});if(n.room.leave)n.room.leave().catch(()=>{});if(S.mode==='net')S.mode='level'}
+function netState(){const s=NET?.room.state?.();return s?'Máy chủ ghép phòng: '+(s.server?'đã nối':'chưa nối')+'. Trạm chuyển tiếp: '+(s.relay?'đã nối':'chưa nối')+'.':''}
+setInterval(()=>{const e=$('netst');if(e)e.textContent=netState()},1000);
 function oppHTML(){const p=NET?.pick;if(p){const c=CHARS[p.i];return`<div class="slot opp" data-opp="1"><canvas></canvas><div><label>Đối thủ</label><b class="big2">${esc(p.nm)}</b></div><div class="info"><b>${c.boss?'3 tuyệt chiêu, hóa khổng lồ':c.mv}</b>${c.q?`<small>${c.q}</small>`:''}${bars(c)}</div></div>`}
-  return`<div class="slot opp wait" data-opp="1"><label>${netHost()?'Gửi mã này cho đối thủ':'Đang tìm chủ phòng, nhờ chủ phòng giữ game đang mở'}</label><b class="code">${NET?.code||''}</b>${netHost()?'<button data-net="copy">Gửi link mời</button>':''}</div>`}
+  return`<div class="slot opp wait" data-opp="1"><label>${netHost()?'Gửi mã này cho đối thủ':'Đang tìm chủ phòng, nhờ chủ phòng giữ game đang mở'}</label><b class="code">${NET?.code||''}</b>${netHost()?'<button data-net="copy">Gửi link mời</button>':''}<small id="netst">${netState()}</small></div>`}
 function oppSlot(){const o=document.querySelector('.slot.opp');if(!o)return;o.outerHTML=oppHTML();const c=document.querySelector('.slot.opp canvas');if(c)face(c,NET.pick.i,1);netFoot()}
 function netFoot(){$('bgo').disabled=!netHost()||!NET?.pick;$('bgo').textContent=netGuest()?'Chờ chủ phòng bắt đầu':NET?.pick?'Vào trận':'Đang chờ đối thủ'}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-net]')?.dataset.net;if(!a)return;

@@ -104,7 +104,7 @@ function drawF(f,o){
   if(f.st==='dizzy')for(let i=0;i<4;i++){const a=tick*.1+i*1.57;const m=put(b+'dz'+i,'star',x+Math.cos(a)*.34,y+H+.12+Math.sin(a*2)*.04,Math.sin(a)*.34,.75);m.rotation.y=a*2}
   f.top=f.y>0&&(f.st==='held'||f.st==='fly')?y+.6:y+(f.st==='down'&&f.y<30?.55:f.st==='sit'?H*.68:f.st==='block'?H*.84:H*.97)+.1;f.X=x}
 // ---------- Máy quay ----------
-const C={yaw:0,pit:0,dist:0,x:0,y:1.1,lift:0,to:null,used:store.get('cam3',0)};
+const C={yaw:0,pit:0,dist:0,x:0,y:1.1,lift:0,z:1,to:null,used:store.get('cam3',0)};
 const norm=a=>((a+Math.PI)%TAU+TAU)%TAU-Math.PI;
 function camera(asp){
   const[a,b]=G.f,demo=G.demo,port=asp<1.05,vf=port?54:asp>2?34:38;cam.fov=vf;cam.aspect=asp;
@@ -113,8 +113,8 @@ function camera(asp){
   const x0=wx(a.x),x1=wx(b.x),sep=cheering()?(port?4.2:3.6):Math.abs(x1-x0),tv=Math.tan(vf*D2/2),th=tv*asp,pad=touch&&!port&&!demo,tall=Math.max(a.c.h,b.c.h);
   const need=Math.max((sep*cs+(port?1.75:pad?3.5:2.3))/2/th,(port?2.5:pad?2.45:2.35)*Math.max(1,tall)/2/tv)+sep*sn*.5+.3,k=G.phase==='ko'&&G.slow>0?.8:1,chg=G.f.some(f=>f.st==='sp'&&f.t<=0),thr=G.f.some(f=>f.st==='held'&&f.y>0||f.st==='fly'&&f.y>50);
   const nd=thr?Math.max(need,3.5/2/tv):need*k*(chg?.86:1);C.dist=C.dist?lerp(C.dist,nd,thr?.16:.09):nd;C.x=lerp(C.x,cheering()?0:(x0+x1)/2,demo?.1:.14);
-  const base=thr&&!port?1.32:(port?1.18:pad?.8:asp>2?1.0:1.12)*Math.max(1,tall*.95),topY=Math.max(...G.f.map(f=>f.y+(f.st==='fly'||f.st==='held'?60:f.c.h*178)))/U+.35+(G.f.some(f=>f.st==='sp'&&f.c.prop==='vsign'&&f.y>10)?.6:0),over=topY-(base+C.dist*tv*(port?.62:.86));C.lift=lerp(C.lift,Math.max(0,over),.22);
-  const pit=clamp(.1+.3*sn*sn+C.pit+ease*.1,-.02,.95),ty=base+C.lift,d=C.dist;
+  C.z=lerp(C.z,demo?1:Math.min(1.5,ZOOM.v),.35);const base=thr&&!port?1.32:(port?1.18:pad?.8:asp>2?1.0:1.12)*Math.max(1,tall*.95),topY=Math.max(...G.f.map(f=>f.y+(f.st==='fly'||f.st==='held'?60:f.c.h*178)))/U+.35+(G.f.some(f=>f.st==='sp'&&f.c.prop==='vsign'&&f.y>10)?.6:0),dz=C.dist/C.z,over=topY-(base+dz*tv*(port?.62+clamp((C.z-1)*.5,0,.22):.86));C.lift=lerp(C.lift,Math.max(0,over),.22);
+  const pit=clamp(.1+.3*sn*sn+C.pit+ease*.1,-.02,.95),ty=base+C.lift,d=dz;
   cam.position.set(C.x+Math.sin(yaw)*Math.cos(pit)*d,Math.max(.35,ty+Math.sin(pit)*d),Math.cos(yaw)*Math.cos(pit)*d);
   const sh=G.shake>.5?(G.shake*=.86,(Math.random()-.5)*G.shake*.011):0;cam.position.x+=sh;cam.position.y+=sh*.7;cam.lookAt(C.x+sh,ty,0);cam.updateProjectionMatrix();cam.updateMatrixWorld();
   // vật lớn nằm giữa máy quay và võ sĩ thì ẩn đi
@@ -156,7 +156,7 @@ const st=document.getElementById('stage'),drag=new Map();let tapT=0;
 const quarter=s=>{const n=Math.round((C.to??C.yaw)/(Math.PI/2))+s,m=((n%4)+4)%4;C.to=n*Math.PI/2+(m===1?-.36:m===3?.36:0);seen()};
 function seen(){if(!C.used){C.used=1;store.set('cam3',1)}document.getElementById('tip').hidden=true}
 st.addEventListener('pointerdown',e=>{if(e.target.closest('button')||drag.size)return;drag.set(e.pointerId,{x:ptX(e),y:ptY(e),mv:0})});
-addEventListener('pointermove',e=>{const d=drag.get(e.pointerId);if(!d)return;const dx=ptX(e)-d.x,dy=ptY(e)-d.y;if(!d.mv&&Math.hypot(dx,dy)<7)return;d.mv=1;d.x=ptX(e);d.y=ptY(e);C.to=null;C.yaw-=dx*(e.pointerType==='touch'?.0095:.007);C.pit=clamp(C.pit+dy*.004,-.16,.7);if(screen==='fight')seen()});
+addEventListener('pointermove',e=>{const d=drag.get(e.pointerId);if(!d)return;if(ZOOM.on){d.mv=1;d.x=ptX(e);d.y=ptY(e);return}const dx=ptX(e)-d.x,dy=ptY(e)-d.y;if(!d.mv&&Math.hypot(dx,dy)<7)return;d.mv=1;d.x=ptX(e);d.y=ptY(e);C.to=null;C.yaw-=dx*(e.pointerType==='touch'?.0095:.007);C.pit=clamp(C.pit+dy*.004,-.16,.7);if(screen==='fight')seen()});
 for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{const d=drag.get(e.pointerId);if(!d)return;drag.delete(e.pointerId);if(!d.mv&&t==='pointerup'){if(e.timeStamp-tapT<320){C.to=Math.round(C.yaw/TAU)*TAU;C.pit=0;tapT=0}else tapT=e.timeStamp}});
 document.getElementById('cl').addEventListener('click',()=>quarter(-1));document.getElementById('cr').addEventListener('click',()=>quarter(1));
 addEventListener('keydown',e=>{if(screen!=='fight'||e.repeat||!document.getElementById('dlg').hidden)return;if(e.code==='KeyQ')quarter(-1);if(e.code==='KeyE')quarter(1)});

@@ -19,3 +19,18 @@ function turn(){TURN.want=!TURN.on;try{localStorage.setItem('dccn-turn',TURN.wan
 const ptX=e=>TURN.on?e.clientY:e.clientX,ptY=e=>TURN.on?innerWidth-e.clientX:e.clientY;
 function boxOf(el){const r=el.getBoundingClientRect();return TURN.on?{left:r.top,right:r.bottom,top:innerWidth-r.right,bottom:innerWidth-r.left,width:r.height,height:r.width}:r}
 layout();addEventListener('resize',layout);addEventListener('orientationchange',()=>setTimeout(layout,250));addEventListener('focusout',()=>setTimeout(layout,300));document.addEventListener('DOMContentLoaded',layout);
+
+// ---------- Phóng to, thu nhỏ ----------
+// Safari trên iPhone bỏ qua user-scalable=no nên trang có thể bị phóng to rồi kẹt lại; chặn hẳn, và trả về cỡ thường nếu vẫn lỡ bị phóng.
+for(const t of['gesturestart','gesturechange','dblclick'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
+if(window.visualViewport){let zt=0;visualViewport.addEventListener('resize',()=>{clearTimeout(zt);if(visualViewport.scale>1.02&&document.activeElement?.tagName!=='INPUT')zt=setTimeout(()=>{const m=document.querySelector('meta[name=viewport]'),c='width=device-width,initial-scale=1,viewport-fit=cover';m.content=c+',minimum-scale=1,maximum-scale=1';setTimeout(()=>m.content=c,400)},350)})}
+// Hai ngón trên sàn đấu (hoặc con lăn chuột) đổi ZOOM.v: 1 là cỡ thường, lớn hơn là gần hơn. Chạm hai lần để về cỡ thường.
+const ZOOM={v:1,on:false,min:.6,max:1.8,by(k){this.v=Math.max(this.min,Math.min(this.max,this.v*k))}};
+function pinchOn(el){const P=new Map();let d0=0,tap=0,moved=false;
+  const gap=()=>{const[a,b]=P.values();return Math.hypot(a.x-b.x,a.y-b.y)||1};
+  el.addEventListener('pointerdown',e=>{if(e.target.closest('button,.key,.stick')||P.size>1)return;P.set(e.pointerId,{x:e.clientX,y:e.clientY});if(P.size===1)moved=false;else{moved=true;d0=gap();ZOOM.on=true}});
+  addEventListener('pointermove',e=>{const p=P.get(e.pointerId);if(!p)return;if(Math.hypot(e.clientX-p.x,e.clientY-p.y)>7)moved=true;if(P.size<2&&!moved)return;p.x=e.clientX;p.y=e.clientY;if(P.size===2){const d=gap();ZOOM.by(d/d0);d0=d}});
+  for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(!P.delete(e.pointerId))return;if(!P.size){ZOOM.on=false;if(!moved&&t==='pointerup'){if(e.timeStamp-tap<320){ZOOM.v=1;tap=0}else tap=e.timeStamp}}});
+  el.addEventListener('wheel',e=>{e.preventDefault();ZOOM.by(Math.exp(-e.deltaY*.0015))},{passive:false})}
+document.addEventListener('DOMContentLoaded',()=>pinchOn(document.getElementById('stage')));
