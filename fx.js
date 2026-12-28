@@ -34,6 +34,7 @@ function spFx(f){if(f.st!=='sp')return null;const P=pal(f),L=[],e=f.et,t=f.t,h=f
   if(t<=0&&!e){const q=clamp01((t+CH)/CH);R(X,4,96*(1-q)+34,P[0],7,.9);R(X,4,58*(1-q)+22,P[1],5,.9);B(X,34+q*26,250*q,P[0],.22+.2*q);
     for(let i=0;i<14;i++){const a=i*.45+t*.24,r=(118-i*3)*(1-q)+26;S(X+Math.cos(a)*r,Y+14+((i*17+(t+CH)*5)%190)*h,Math.sin(a)*r,3.5+i%3,P[i%3])}return L}
   if(!e){for(let i=0;i<9;i++){const a=i*.698+t*.17,u=((i*23+t*3)%170);S(X+Math.cos(a)*42,Y+u*h,Math.sin(a)*42,3+i%3,P[i%3])}const q=t%24/24;R(X,4,30+q*60,P[f.sv%3],6*(1-q)+1,.8*(1-q));
+    if(spitting(f))spitFx(f,S,R,I,L);
     if(f.c.k==='roo'&&t>24){for(let i=0;i<24;i++){const a=i*.9+t*.3,u=((i*17+t*7)%100)/100;S(X+f.face*(48+u*125)*h,Y+(75+Math.sin(a)*u*80)*h,Math.cos(a)*u*70,3+i%4,i%3?'#ffffff':'#cfe8ff')}for(let i=0;i<5;i++){const a=i*1.257+t*.16;I('snow',X+f.face*95*h+Math.cos(a)*85*h,Y+(80+Math.sin(a*2)*62)*h,Math.sin(a)*80,.5,a)}}return L}
   if(f.sv===0){ // vật quay quanh người rồi lao tới
     if(e<50){const u=clamp01((e-28)/22),r=lerp(24,100,Math.min(1,e/24))*(1-u*.8),cx=lerp(X,f.ex,u),cy=lerp(100*h,84,u)+Math.sin(u*Math.PI)*90;if(e>26)R(f.ex,4,70-(e*3%36),P[0],6,.9);
@@ -63,6 +64,22 @@ const stormOf=f=>f.st!=='sp'||f.c.k!=='roo'?0:f.et?clamp01(1-f.et/45):clamp01((f
 function snowStorm(g,w,h,part=0){let k=0,d=1;for(const f of G.f){const q=stormOf(f);if(q>k){k=q;d=f.face}}if(!k)return;g.save();g.fillStyle=`rgba(242,248,255,${([.36,.66,.1][part]*k).toFixed(3)})`;g.fillRect(0,0,w,h);if(!calm&&part!==1){g.fillStyle=`rgba(255,255,255,${(.95*k).toFixed(3)})`;g.beginPath();const n=Math.min(210,100+w/7)|0,z=Math.max(.8,Math.min(1.5,w/700));
   for(let i=0;i<n;i++){const v=6+i%5*3,x=(i*i*71.37+i*137.5+tick*v)%(w+60)-30,y=(i*i*43.71+i*89.3+tick*(3+i%4*1.7)+Math.sin(tick*.05+i)*12+40)%(h+40)-20,X=d>0?x:w-x,r=(1.4+i%4*1.1)*z;g.moveTo(X+r,y);g.arc(X,y,r,0,7)}g.fill();
   g.beginPath();for(let i=0;i<26;i++){const x=(i*211+tick*(24+i%3*7))%(w+200)-100,y=(i*67+tick*7)%(h+40)-20,X=d>0?x:w-x;g.moveTo(X,y);g.lineTo(X-d*(34+i%4*14)*z,y-(9+i%3*3)*z)}g.lineWidth=1.8*z;g.lineCap='round';g.strokeStyle=`rgba(255,255,255,${(.6*k).toFixed(3)})`;g.stroke()}g.restore()}
+// ---------- Bão nước miếng ----------
+// miệng của người phun và cột nước bọc quanh đối thủ (w nửa bề rộng, h mực nước, q độ vỡ khi òa ra)
+const spitting=f=>f.st==='sp'&&f.c.k==='spit'&&!f.et&&f.t>0;
+const rnd01=i=>{const v=Math.sin(i*12.9898+4.1)*43758.5453;return v-Math.floor(v)};
+const mouthOf=f=>f.sv%2?[f.x-f.face*4*f.c.h,f.y+168*f.c.h]:[f.x+f.face*38*f.c.h,f.y+134*f.c.h];
+function spitFx(f,S,R,I,L){const t=f.t,[mx,my]=mouthOf(f),C=['#ffffff','#bfefff','#7fd4ff'],s=f.face;
+  if(!(f.sv%2)){if(t<14)return;const D=Math.min(470,(t-12)*24);
+    // luồng nước bọt xòe hình nón, mỗi giọt một tốc độ
+    for(let i=0;i<64;i++){const v=10+rnd01(i+90)*7,b=(rnd01(i)*470+t*v)%470;if(t>74&&b<(t-74)*17||b>D)continue;const u=b/470,a=i*2.399;if(i%5===0)I('spit',mx+s*b,my+Math.sin(a)*58*u-u*u*26,Math.cos(a)*46*u,.42+i%4*.12,s>0?0:Math.PI);else S(mx+s*b,my+Math.sin(a)*64*u-u*u*26,Math.cos(a)*50*u,2.4+i%4*1.1,C[i%3])}
+    if(t<76)for(let i=0;i<3;i++){const u=(t*.05+i/3)%1;R(mx+s*(14+u*60),my-u*4,6+u*26,C[2],3*(1-u)+1,.7*(1-u))}return}
+  if(t>12&&t<50)for(let i=0;i<22;i++){const u=((i*17+t*5)%100)/100;S(mx+(f.ex-mx)*u*u*.35+Math.sin(i*2.4)*26*u,my+u*330,Math.cos(i*2.4)*26*u,2.6+i%4,C[i%3])}
+  if(t>30&&t<108){for(let i=0;i<84;i++){const v=14+rnd01(i+50)*12,y=430-((rnd01(i)*440+(t-30)*v)%440),x=f.ex+rnd01(i+200)*250-125;if((t-30)*v<430-y)continue;if(y>6){if(i%4===0)I('spit',x,y,(i%5-2)*26,.45+i%3*.14,Math.PI/2);else S(x,y,(i%5-2)*28,2.4+i%4,C[i%3])}}
+    for(let i=0;i<4;i++){const u=(t*.045+i/4)%1;R(f.ex+(i*67%150)-75,4,8+u*44,C[1],4*(1-u)+1,.8*(1-u))}}
+  // nước dâng
+  const q=clamp01((t-44)/50),e=clamp01((t-106)/16);if(q>0&&e<1)L.push({k:'flood',x:f.ex,y:0,z:1,w:(64+q*22)*(1+e*1.5),h:(14+q*158)*(1-e),a:1-e*.7});
+  if(e>0)for(let i=0;i<30;i++){const a=i*.2094,r=60+e*(120+i%5*26);S(f.ex+Math.cos(a)*r,Math.max(4,30+Math.sin(e*3.1)*(60+i%4*34)),Math.sin(a)*r*.6,7*(1-e)+1,C[i%3])}}
 // góc lộn của chiêu bánh xe (4 vòng) và các tia điện xẹt quanh vành, mỗi tia là một đường gấp khúc [x,y] tính từ sàn lên
 const wheelA=f=>f.st==='sp'&&f.c.k==='wheel'&&!f.et&&f.t>10&&f.t<58?(f.t-10)/48*Math.PI*8:0;
 function bolts(f){const w=wheelA(f);if(!w)return[];const h=f.c.h,cy=f.y+98*h,L=[],at=(a,r)=>[f.x+f.face*Math.sin(a)*r*h,cy+Math.cos(a)*r*h],J=(i,j)=>Math.sin(i*7.3+j*4.1+(f.t>>1)*2.7);

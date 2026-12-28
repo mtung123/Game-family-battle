@@ -92,7 +92,7 @@ function paintFace(c,F,m,S,mood){return canvas(768,768,(g,W,HH)=>{
   g.lineCap='round';
   for(const s of[-1,1]){soft(s*.0062*F.nw/5,-.0452,.0036,.0021,'#3b1612',.95);soft(s*.0062*F.nw/5,-.0452,.0028,.0016,'#2a0e0c',1);g.strokeStyle=dk;g.globalAlpha=.45;g.lineWidth=.0008;g.beginPath();g.arc(s*.0118*F.nw/5,-.0405,.0055,s>0?-1.2:Math.PI-1,s>0?1:Math.PI+1.2);g.stroke();g.globalAlpha=1}
   // lông mày: từng sợi
-  const bc=c.brow||(m.kid?'#2e211e':c.hc||'#1d1719'),bt=F.bt/3,an=mood==='angry'?1:mood==='win'?-.5:mood==='hurt'?-.9:0;
+  const bc=c.brow||(m.kid?'#2e211e':c.hc||'#1d1719'),bt=F.bt/3,an=mood==='angry'||mood==='spit'?1:mood==='win'?-.5:mood==='hurt'?-.9:0;
   for(const s of[-1,1])for(let i=0;i<230;i++){const t=R(),th=.0026*bt*(t<.15?.75+t:t>.6?1.25-t*.9:1.05),x=ex-.0135+t*.030,y=ey+.0195+Math.sin(t*2.3)*.0022*(F.ba/2+.6)-(t>.7?(t-.7)*.012:0)+(R()-.5)*th*2-an*.0045*(1-t*1.5);
     g.strokeStyle=bc;g.globalAlpha=.55;g.lineWidth=.00055;g.beginPath();g.moveTo(s*x,y);g.lineTo(s*(x+.0032),y+.0013*(1-t*1.8));g.stroke()}g.globalAlpha=1;
   // nếp nhăn
@@ -102,10 +102,10 @@ function paintFace(c,F,m,S,mood){return canvas(768,768,(g,W,HH)=>{
   if(c.lines)for(const y of[.043,.051,.059])wr(.28,.0008,-.03,y,0,y+.003,.03,y);
   if(mood==='angry')for(const s of[-1,1])wr(.4,.0009,s*.0045,ey+.013,s*.0035,ey+.018,s*.0055,ey+.024);
   // miệng
-  const M=F.mw/8.5*.0205,lip=F.lip||(m.fem?'#c25a55':mul(sk,.76)),mo=mood==='win'?'teeth':mood==='angry'?(c.soft?'flat':'grit'):mood==='hurt'?'open':F.m;
+  const M=(mood==='spit'?8.8:F.mw)/8.5*.0205,lip=F.lip||(m.fem?'#c25a55':mul(sk,.76)),mo=mood==='win'?'teeth':mood==='angry'?(c.soft?'flat':'grit'):mood==='hurt'||mood==='spit'?'open':F.m;
   const up=mo==='teeth'?.0072:mo==='smile'?.0052:mo==='smirk'?.0018:mo==='flat'?.0008:mo==='soft'?.0032:0;
   const lipPath=(o,lo)=>{g.beginPath();g.moveTo(-M,ml+up);g.quadraticCurveTo(-M*.45,ml+.0062+o,-M*.14,ml+.0072+o);g.quadraticCurveTo(0,ml+.0056+o,M*.14,ml+.0072+o);g.quadraticCurveTo(M*.45,ml+.0062+o,M,ml+up);g.quadraticCurveTo(M*.5,ml-.0125-lo,0,ml-.0128-lo);g.quadraticCurveTo(-M*.5,ml-.0125-lo,-M,ml+up);g.closePath()};
-  const op=mo==='teeth'?(c.tongue?.0125:.0075):mo==='open'?.013:mo==='grit'?.0065:0;
+  const op=mo==='teeth'?(c.tongue?.0125:.0075):mo==='open'?(mood==='spit'?.022:.013):mo==='grit'?.0065:0;
   lipPath(op*.25,op*.75);g.fillStyle=lip;g.globalAlpha=m.fem?.9:.68;g.fill();g.globalAlpha=1;soft(0,ml-.0085-op*.75,M*.55,.0026,'#ffffff',.22);
   g.strokeStyle=mul(lip,.38);
   const tong=()=>{if(!c.tongue||mo!=='teeth')return;const w=M*.46;g.beginPath();g.moveTo(-w,ml-.0085);g.quadraticCurveTo(0,ml-.0062,w,ml-.0085);g.lineTo(w*.95,ml-.0165);g.quadraticCurveTo(w*.8,ml-.0245,0,ml-.0248);g.quadraticCurveTo(-w*.8,ml-.0245,-w*.95,ml-.0165);g.closePath();g.fillStyle='#d9737a';g.fill();g.lineWidth=.0008;g.strokeStyle='#9c3f48';g.stroke();g.lineWidth=.0009;g.beginPath();g.moveTo(0,ml-.0095);g.lineTo(0,ml-.017);g.stroke();soft(w*.3,ml-.019,w*.4,.003,'#ffffff',.35)};
@@ -339,7 +339,7 @@ export function buildPerson(c){
   if(c.armor)armor3(c.armor,{c,m,s,add,mk,torso,zfr,Y,B,put,S,F,aod:dress||aod||tut,long:pantsW(c)});
   P0.zb=zbk(.7)+f*.03;
   const P={...P0,c,m,B,root,fig,hd,mats,lids,eyes,mood:'',moodTex,fm,faces,skin};
-  P.setMood=q=>{if(P.mood===q)return;P.mood=q;fm.map=moodTex(q==='ko'?'hurt':q);const st=q==='win'?(F.eo<3.2?'shut':'calm'):q==='angry'?'angry':q==='hurt'||q==='ko'?'shut':'calm';for(const[a,b,s]of lids){a.geometry=s[st][0];b.geometry=s[st][1]}P.lid=st};
+  P.setMood=q=>{if(P.mood===q)return;P.mood=q;fm.map=moodTex(q==='ko'?'hurt':q);const st=q==='win'?(F.eo<3.2?'shut':'calm'):q==='angry'||q==='spit'?'angry':q==='hurt'||q==='ko'?'shut':'calm';for(const[a,b,s]of lids){a.geometry=s[st][0];b.geometry=s[st][1]}P.lid=st};
   P.blink=on=>{const q=on?'shut':P.lid;for(const[a,b,s]of lids){a.geometry=s[q][0];b.geometry=s[q][1]}};
   P.dispose=()=>{root.traverse(o=>o.geometry&&o.geometry.dispose());for(const[,,s]of lids)for(const q in s)s[q].forEach(g=>g.dispose());for(const q in faces)faces[q].dispose();for(const k of mats){if(k.map&&k.map!==_hair&&!Object.values(_eyes).includes(k.map))k.map.dispose();k.dispose()}sk.dispose()};
   P.pose=(ps,o)=>posePerson(P,ps,o);P.setMood('calm');return P}

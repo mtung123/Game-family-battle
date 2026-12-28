@@ -10,7 +10,7 @@ const CHARS=[
 {id:'daydo',xu:350,n:'Phương',mv:'Vũ Khúc Lụa Sen',k:'spin',prop:'silk',h:.94,w:18,spd:6,pow:5,def:6,hair:'bun',hc:'#35221f',curl:1,tiara:1,pearls:1,ear:1,glass:1,gs:'round',lash:1,top:'#f4c3d2',pat:'bodice',puff:'#fdeef0',bot:'gown',bc:'#f4b3c8',shoe:'shoe',sc:'#e9c56a'},
 {id:'vayhoa',xu:600,soft:1,n:'Thanh Trúc',mv:'Ú Òa!',k:'shot',prop:'boo',h:.68,w:16,spd:9,pow:6,def:5,hair:'girl',lash:1,top:'#fbfbff',pat:'flowers',bot:'dress',bc:'#fbfbff',shoe:'croc',sc:'#f4eee6',pre:'cover'},
 {id:'bongtrang',xu:750,n:'Benedict',mv:'Dậm Rung Đất',k:'stomp',prop:'quake',h:1.03,w:27,spd:3,pow:8,def:8,hair:'fringe',top:'#35323a',pat:'bigflower',bot:'shorts',bc:'#6e6a55',shoe:'flip',sc:'#4a3028'},
-{id:'aovang',xu:550,n:'Tuấn',mv:'Cú Sút Xoáy',k:'shot',prop:'ball',h:1,w:20,spd:7,pow:6,def:5,hair:'spiky',top:'#ffd91f',polo:'#1f9150',num:'10',nc:'#1f9150',bot:'shorts',bc:'#d9cdb8',shoe:'flip',sc:'#3a2a26',strap:'#26242c',pre:'kick'},
+{id:'aovang',xu:550,n:'Tuấn',mv:'Bão Nước Miếng',k:'spit',prop:'spit',h:1,w:20,spd:7,pow:6,def:5,hair:'spiky',top:'#ffd91f',polo:'#1f9150',num:'10',nc:'#1f9150',bot:'shorts',bc:'#d9cdb8',shoe:'flip',sc:'#3a2a26',strap:'#26242c'},
 {id:'somila',xu:450,n:'Quyết',mv:'Mưa Lá Nhiệt Đới',k:'rain',prop:'leaf',h:1,w:22,spd:5,pow:6,def:6,hair:'side',grey:1,top:'#a9bdf0',pat:'leaves',polo:'#c3d2f7',bot:'pants',bc:'#33456b',shoe:'shoe',sc:'#3a2c2a'},
 {id:'ngoncai',xu:500,n:'Bryan',mv:'Like Khổng Lồ',k:'shot',prop:'thumb',h:1.02,w:21,spd:5,pow:7,def:6,hair:'fringe',top:'#7b7a4a',bot:'pants',bc:'#6f94bd',shoe:'shoe',sc:'#26242c'},
 {id:'khankem',xu:300,n:'Phương Linh',mv:'Sen Hồng Nở Rộ',k:'shot',prop:'lotus',h:.86,w:16,spd:7,pow:5,def:5,hair:'longb',lash:1,top:'#2d2b36',pat:'vest',vc:'#ddd3c0',bot:'wide',bc:'#2d2b36',shoe:'croc',sc:'#f3a9c4'},
@@ -224,7 +224,7 @@ function drawOwl(g,c,ps,o){
     if(F==='hurt'){line(g,[[x+s*6,y-6],[x-s*5,y],[x+s*6,y+6]],3.4,INK);continue}
     if(F==='win'){g.beginPath();g.arc(x,y+4,8,3.5,5.9);g.lineWidth=3.6;g.strokeStyle=INK;g.stroke();continue}
     dot(g,x,y,11,INK);dot(g,x,y,8.8,'#ffc52e');dot(g,x+1.4,y+.6,5.2,'#1a0f14');dot(g,x+3.4,y-2,1.9,'#fff');
-    if(F==='angry')line(g,[[x-s*9,y-6],[x+s*11,y-14]],7,dk)}
+    if(F==='angry'||F==='spit')line(g,[[x-s*9,y-6],[x+s*11,y-14]],7,dk)}
   if(F==='hurt'||F==='ko')blob(g,'M-3 12L8 12L3 22Z','#8a2f38',2);
   blob(g,'M-4 6Q2.5 1 9 6Q8 13 2.5 18Q-3 13 -4 6Z',or,2);
   g.scale(1/1.14,1/1.14);g.rotate(rot*.45);g.translate(-3,T+30);
@@ -291,14 +291,14 @@ function head(g,c,o,skin,hc){
   g.lineCap=g.lineJoin='round';
   const ex=11.4*k,ey=1,bc=c.brow||c.hc||'#2a2026',ln=shade(q.sk,.62);
   // lông mày
-  const ang=F==='angry'?3.2:F==='win'?-1.6:F==='hurt'||F==='ko'?-3:0;
+  const ang=F==='angry'||F==='spit'?3.2:F==='win'?-1.6:F==='hurt'||F==='ko'?-3:0;
   for(const s of[-1,1]){const x=X+s*ex;g.beginPath();g.moveTo(x-s*6.4,ey-9+ang*.8);g.quadraticCurveTo(x+s*1,ey-10.6-q.ba-ang*.3,x+s*7.6,ey-8.6-q.ba*.25-ang*.2);g.lineWidth=q.bt;g.strokeStyle=bc;g.stroke()}
   // mắt
   if(!c.shades)for(const s of[-1,1]){
     const x=X+s*ex,ew=6.3;
     if(F==='ko'){line(g,[[x-4,ey-3.5],[x+4,ey+4]],2.8,INK);line(g,[[x+4,ey-3.5],[x-4,ey+4]],2.8,INK);continue}
     if(F==='hurt'){line(g,[[x+s*4.5,ey-3.5],[x-s*4,ey+.5],[x+s*4.5,ey+4]],2.8,INK);continue}
-    const op=F==='win'?0:F==='angry'?Math.max(2.4,q.eo*.85):q.eo;
+    const op=F==='win'?0:F==='angry'||F==='spit'?Math.max(2.4,q.eo*.85):q.eo;
     if(op<2){g.beginPath();g.moveTo(x-ew,ey+2);g.quadraticCurveTo(x,ey-4.4,x+ew,ey+2);g.lineWidth=2.6;g.strokeStyle=INK;g.stroke()}
     else{const p=new Path2D(`M${x-ew} ${ey+1}Q${x} ${ey-op*1.75} ${x+ew} ${ey+.2}Q${x} ${ey+op*1.45} ${x-ew} ${ey+1}Z`);
       g.fillStyle='#fffdf8';g.fill(p);g.save();g.clip(p);dot(g,x+1,ey+.1,3.7,c.ic||'#3a221c',4.1);dot(g,x+1,ey,2,'#120a0e');dot(g,x+2.3,ey-1.4,1.2,'#fff');g.restore();
@@ -323,11 +323,12 @@ function head(g,c,o,skin,hc){
   if(c.goat){for(const s of[-1,1])for(let i=0;i<8;i++){const x=X+s*(1.5+i*1.25),y=my-4.2+i*i*.045;line(g,[[x,y],[x+s*1.1,y+1.9]],1,c.goat)}
     for(let i=-5;i<6;i++){const x=X+i*1.05,y=q.c-4.2-Math.abs(i)*.25;line(g,[[x,y],[x+i*.05,y+4.4-Math.abs(i)*.45]],1.2,c.goat)}}
   // miệng
-  const lip=q.lip||'#b8655a',M=q.mw;let m=q.m;if(F==='win')m='teeth';if(F==='angry')m=c.soft?'flat':'grit';if(F==='hurt'||F==='ko')m='open';
+  const lip=q.lip||'#b8655a',M=q.mw;let m=q.m;if(F==='win')m='teeth';if(F==='angry')m=c.soft?'flat':'grit';if(F==='hurt'||F==='ko')m='open';if(F==='spit')m='spit';
   g.beginPath();
   if(m==='teeth'){const p=new Path2D(`M${X-M} ${my-2}Q${X} ${my+1.4} ${X+M} ${my-2}Q${X+M*.6} ${my+7} ${X} ${my+7}Q${X-M*.6} ${my+7} ${X-M} ${my-2}Z`);g.fillStyle='#8a2f38';g.fill(p);g.save();g.clip(p);g.fillStyle='#fff';g.fillRect(X-14,my-4,28,7.4);g.restore();g.lineWidth=1.9;g.strokeStyle=c.lash?lip:shade(q.sk,.45);g.stroke(p)}
   if(c.tongue&&m==='teeth'){blob(g,`M${X-4.6} ${my+2.6}Q${X} ${my+1.4} ${X+4.6} ${my+2.6}L${X+4.4} ${my+8}Q${X} ${my+13} ${X-4.4} ${my+8}Z`,'#ee7f8a',1.6);line(g,[[X,my+4],[X,my+8.5]],1.1,'#c9566a')}
   if(m==='teeth');else if(m==='grit'){g.roundRect(X-6.5,my-2.5,13,6.5,2.5);g.fillStyle='#fff';g.fill();g.lineWidth=2;g.strokeStyle=INK;g.stroke();line(g,[[X-6,my+.8],[X+6,my+.8]],1,INK);line(g,[[X,my-2],[X,my+4]],1,INK)}
+  else if(m==='spit'){g.ellipse(X+1,my+2.4,7.6,8.4,0,0,7);g.fillStyle='#7a222e';g.fill();g.save();g.clip();g.fillStyle='#fff';g.fillRect(X-9,my-7,20,4.6);dot(g,X+1,my+10,6,'#ee7f8a',4.6);g.restore();g.lineWidth=2.4;g.strokeStyle=INK;g.stroke()}
   else if(m==='open'){g.ellipse(X,my+2,4.6,5.4,0,0,7);g.fillStyle='#8a2f38';g.fill();g.lineWidth=2;g.strokeStyle=INK;g.stroke()}
   else{const up=m==='smile'?4.2:m==='flat'?.4:m==='smirk'?1.6:2.6,r=m==='smirk'?3.6:up;
     g.moveTo(X-M,my+.6-up*.6);g.quadraticCurveTo(X-M*.4,my-2.2,X,my-1);g.quadraticCurveTo(X+M*.4,my-2.2,X+M,my+.6-r*.6);g.quadraticCurveTo(X,my+6.6,X-M,my+.6-up*.6);g.fillStyle=lip;g.globalAlpha=.85;g.fill();g.globalAlpha=1;
@@ -413,6 +414,7 @@ function prop(g,k,x,y,r=0,s=1){
    kiss(){for(const s of[-1,1]){g.save();g.scale(s,1);blob(g,'M18 -6C28 -28 46 -30 54 -24C50 -18 51 -14 47 -11C46 -6 42 -4 38 -3C34 3 24 4 18 4Z','#fff',2.6);line(g,[[27,-9],[44,-18]],1.8,'#d9c3d4');line(g,[[28,-3],[39,-8]],1.8,'#d9c3d4');g.restore()}
     blob(g,'M0 28C-46 -4 -28 -35 0 -14C28 -35 46 -4 0 28Z','#8e1230');dot(g,-16,-13,4.6,'#ffffff66',3.2);
     dot(g,0,-3,11,INK,10);g.fillStyle=INK;g.fillRect(-7.5,2,15,9.5);dot(g,0,-3,9,'#fff',8);g.fillStyle='#fff';g.fillRect(-5.5,2,11,7.4);dot(g,-3.8,-2.5,2.7,INK,3);dot(g,3.8,-2.5,2.7,INK,3);dot(g,-3,-3.6,.9,'#fff');dot(g,4.6,-3.6,.9,'#fff');blob(g,'M0 3.4C-2.6 1.4 -1.4 .2 0 1.3C1.4 .2 2.6 1.4 0 3.4Z','#ff7a9c',0);for(const x of[-2,2])line(g,[[x,6],[x,9]],1.2,INK)},
+   spit(){blob(g,'M20 0C20 11 8 14 -2 10C-12 7 -20 2 -32 0C-20 -2 -12 -7 -2 -10C8 -14 20 -11 20 0Z','#c4efff',2.2);dot(g,7,-4,5.4,'#ffffff',2.8);dot(g,3,5,2.2,'#ffffffcc');dot(g,-26,9,3,'#e6f9ff');dot(g,-21,-10,2.4,'#e6f9ff')},
    snow(){for(const[w,c]of[[7.5,'#5b8fd0'],[4,'#ffffff']])for(let i=0;i<6;i++){g.save();g.rotate(i*60*D);line(g,[[0,0],[0,-21]],w,c);line(g,[[-6,-19],[0,-12],[6,-19]],w*.85,c);g.restore()}dot(g,0,0,4,'#fff')},
    lixi(){g.beginPath();g.roundRect(-13,-19,26,38,3);g.fillStyle='#e0202f';g.lineWidth=5;g.strokeStyle=INK;g.stroke();g.fill();g.beginPath();g.moveTo(-13,-17);g.lineTo(0,-6);g.lineTo(13,-17);g.lineWidth=2;g.strokeStyle='#ffd45e';g.stroke();dot(g,0,4,7.4,'#ffd45e');dot(g,0,4,5,'#e0202f');mai(g,0,4,.75);line(g,[[-9,15],[9,15]],1.8,'#ffd45e')},
    clock(){for(const s of[-1,1]){line(g,[[s*13,18],[s*20,27]],8,INK);line(g,[[s*13,18],[s*20,27]],4,'#ffd45e');blob(g,`M${s*4} -24Q${s*10} -38 ${s*22} -30Q${s*28} -22 ${s*22} -14Z`,'#ffd45e',2.4)}

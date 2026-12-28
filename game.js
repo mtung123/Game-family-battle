@@ -214,6 +214,13 @@ const SPECIAL={ // trả về true khi xong
    if(t===86){f.ex=2;f.done=0;f.vx=f.face*6;f.vy=.62}}
   if(f.ex===2){if(t<96&&!f.done&&Math.abs(o.x-f.x)<135&&Math.abs(o.y-f.y)<160&&hit(f,o,{dmg:8,push:13,kd:1,lift:10,dir:f.face,sp:1})){f.done=1;puff(o.x,GY-90,18,'#ffffff');puff(o.x,GY-110,8,'star')}
    if(t===88){sfx('big');if(!calm&&!quiet)G.shake=14}if(t===96){f.vx=-f.face*4.5;f.vy=7}return t>100&&f.y<=0}return t>190},
+ // bão nước miếng. Biến thể chẵn: há mồm phun thẳng lia lịa rồi một bãi to; biến thể lẻ: phun lên trời, mưa ầm ầm và nước dâng bọc quanh đối thủ rồi vỡ òa
+ spit(f,o,t){const rainy=f.sv%2;if(t===1){f.ex=o.x;sfx('swing')}if(t<14||rainy&&t<40)f.face=o.x>=f.x?1:-1;
+  if(!rainy){if(t===14)pop('PHÌ PHÌ PHÌ!',f.x+f.face*60,GY-232*f.c.h,'#8fe3ff');if(t>=14&&t<72&&t%5===0)sfx('swing');if(t>=14&&t<72){f.vx=-f.face*.7;const d=(o.x-f.x)*f.face;if((t-14)%7===0)f.done=0;if(!f.done&&d>0&&d<Math.min(470,(t-12)*24)&&o.y<120&&hit(f,o,{dmg:1.9,push:1.6,stun:22,dir:f.face,sp:1,x:o.x-f.face*16,y:GY-o.y-120*o.c.h})){f.done=1;puff(o.x-f.face*14,GY-o.y-125*o.c.h,5,'#bfefff')}}
+   if(t===78){shoot(f,'spit',{x:f.x+f.face*52*f.c.h,y:GY-f.y-128*f.c.h,vx:f.face*13,s:2.5,r:42,dmg:7,push:12,kd:1,lift:8,life:60,flat:1});sfx('big');if(!calm&&!quiet)G.shake=8}return t>98}
+  if(t===12){pop('MƯA NƯỚC MIẾNG!',f.x,GY-245*f.c.h,'#8fe3ff');sfx('spec')}if(t<40){f.ex=o.x;if(G.ffa)f.z+=(o.z-f.z)*.12}
+  if(t>=40&&t<104){if(t%8===0){f.done=0;sfx('swing');puff(f.ex+((t*37)%120-60),GY-4,3,'#bfefff')}if(!f.done&&near(f,o,f.ex,92,150)&&hit(f,o,{dmg:1.9,push:.4,stun:26,dir:o.x>=f.ex?-1:1,sp:1,x:o.x,y:GY-o.y-150*o.c.h}))f.done=1}
+  if(t===106){f.done=0;sfx('big');puff(f.ex,GY-80,16,'#bfefff');puff(f.ex,GY-30,14,'#6fd0ff');if(!calm&&!quiet)G.shake=14}if(t>=106&&t<112&&!f.done&&near(f,o,f.ex,110,160)&&hit(f,o,{dmg:8,push:9,kd:1,lift:10,dir:o.x>=f.x?1:-1,sp:1}))f.done=1;return t>124},
  // súng nước: xịt 6 tia, tia cuối đẩy lùi thật xa
  water(f,o,t){if(t>=16&&t<=46&&t%6===4){const last=t===46;shoot(f,'water',{x:f.x+f.face*104*f.c.h,y:GY-f.y-98*f.c.h,vx:f.face*12,s:last?1.5:1,r:last?26:20,dmg:last?6:2.6,push:last?14:3.5,stun:18,kd:last?1:0,life:48,flat:1});f.vx=-f.face*1.6;sfx('swing')}return t>62},
  // kiếm samurai: ba thanh (hai tay và một thanh bay), chém hai nhát rồi phóng tia sét tầm xa. Gắn bằng k:'katana'
@@ -270,7 +277,7 @@ function think(f,o){
   if(f.arm&&d>150&&Math.random()<.07){n.w=8;return}
   const rch=f.arm?MV['w'+f.wk+(f.wn||0)].reach*(.5+.5*f.c.h)+8:120;
   if(d<NEAR&&f.mt>=50&&r<D.a*.22){n.g=8;return}
-  if(f.mt>=50&&r<D.a*.5&&(['roo','boss','books','lixi','archery','wheel','hoop','kame','drill','water','katana','bounce','shot','roll','chi','beam','rain','stomp'].includes(f.c.k)?d>130&&d<430:d<170)){n.s=8;return}
+  if(f.mt>=50&&r<D.a*.5&&(['spit','roo','boss','books','lixi','archery','wheel','hoop','kame','drill','water','katana','bounce','shot','roll','chi','beam','rain','stomp'].includes(f.c.k)?d>130&&d<430:d<170)){n.s=8;return}
   if(d>rch){if(Math.random()<.35+D.a*.6){go(dir);if(d>260&&Math.random()<D.a)n.n=1;if(Math.random()<.1)n.u=8}return}
   if(Math.random()<D.a){if(r<.55){n.p=8;f.aiT=Math.min(f.aiT,9)}else if(r<.9)n.k=8;else{n.u=8;go(dir);f.jk=1}}
   else if(r<.35)go(-dir);else if(r<.35+D.b*.3)n.d=1}
@@ -374,6 +381,7 @@ function poseOf(f){
      case'hoop':p=t<10?{l:16,aF:[30,40],aB:[-20,70],lF:[34,-40],lB:[-24,-20]}:t<36?((t-12)%12<7?{l:10,xa:1.15,aF:[112,-6],aB:[-30,60],lF:[34,-20],lB:[-32,-6]}:{l:-8,aF:[160,30],aB:[60,60],lF:[24,-22],lB:[-20,-16]}):f.y>0||t<40?(t<55?{l:-12,xa:1.15,aF:[176,16],aB:[120,40],lF:[62,-84],lB:[-10,-50]}:{l:20,xa:1.2,aF:[78,-6],aB:[-40,30],lF:[34,-50],lB:[-16,-40]}):t<92?{l:4,aF:[150,40],aB:[-40,-70],lF:[26,-16],lB:[-24,-8]}:POSE.idle;if(t>=76)e='win';sp=.55;break;
      case'kame':p=t<10?POSE.wind:t<30?{...POSE.cast,xa:1.1}:t<65?{l:-4+Math.sin(t*1.3),y:-20,aF:[-10,50],aB:[-34,18],lF:[42,-54],lB:[-26,-34]}:t<100?{l:12+Math.sin(t*1.7)*1.5,xa:1.2,aF:[90,0],aB:[82,4],lF:[48,-36],lB:[-44,-6]}:POSE.idle;sp=t<65?.4:.7;break;
      case'roo':p=t<=10?POSE.duck:POSE.idle;e=t<100?'angry':'win';sp=.5;break;
+     case'spit':if(f.sv%2){p=t<12?POSE.duck:t<50?{l:-20,aF:[-40,40],aB:[-60,30],lF:[30,-26],lB:[-26,-8]}:t<106?{...POSE.up,l:-4+Math.sin(t*.4)*3}:POSE.cast;e=t<12?'angry':t<50?'spit':'win'}else{p=t<13?{l:-18,aF:[-30,50],aB:[-50,40],lF:[30,-26],lB:[-26,-8]}:t<96?{l:20+Math.sin(t*1.3)*3,aF:[-44,24],aB:[-64,16],lF:[44,-34],lB:[-40,-4]}:POSE.idle;e=t<13?'angry':t<96?'spit':'win'}sp=.5;break;
      case'drill':p=t<9?POSE.duck:f.ex===2?(t<f.pn+18?{...POSE.duck,aF:[60,20],aB:[-50,-20]}:POSE.idle):{l:0,xa:1.15,aF:[174,4],aB:[186,-4],lF:[4,-4],lB:[-4,4]};sp=.55;break;
      case'wheel':p=t<10?{l:4,aF:[70,50],aB:[-70,-50],lF:[34,-62],lB:[-10,-46]}:t<58?{l:0,xa:1.05,aF:[142,6],aB:[-142,-6],lF:[44,0],lB:[-44,0]}:t<63?POSE.wind:t<76?{l:6,xa:1.1,aF:[104,-8],aB:[-120,-10],lF:[4,-2],lB:[-62,-8]}:POSE.idle;if(t>=10)e='win';sp=.6;break;
      case'rise':p=t<6?POSE.wind:f.c.prop==='rainbow'?{...POSE.kick,lF:[135,-4]}:{...POSE.up,aB:[-30,-60]};break;
