@@ -1,11 +1,11 @@
 // Vẽ trận đấu bằng 3D. Luật chơi nằm trong game.js, ở đây chỉ đọc trạng thái G rồi dựng hình, và giữ góc máy quay người chơi đang xoay.
 import*as T from './three.module.min.js';
-import{build,lerp,TAU}from './people.js';
+import{build,LOD,lerp,TAU}from './people.js';
 import{buildWorld}from './world.js';
 import{item}from './props3d.js';
 const U=95,D2=Math.PI/180,wx=x=>(x-480)/U,wy=y=>(GY-y)/U,V=(x,y,z)=>new T.Vector3(x,y,z),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const gl=document.getElementById('gl'),R=new T.WebGLRenderer({canvas:gl,antialias:true,powerPreference:'high-performance'});
-R.shadowMap.enabled=true;R.shadowMap.type=T.PCFSoftShadowMap;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;
+R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.shadowMap.autoUpdate=false;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;
 const scene=new T.Scene(),cam=new T.PerspectiveCamera(40,1,.1,220),hemi=new T.HemisphereLight(),sun=new T.DirectionalLight(),fill=new T.DirectionalLight('#ffffff',.9),fill2=new T.DirectionalLight();
 sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);Object.assign(sun.shadow.camera,{left:-4.6,right:4.6,top:4.6,bottom:-4.6,near:1,far:28});sun.shadow.bias=-.0008;sun.shadow.normalBias=.03;
 scene.add(hemi,sun,sun.target,fill,fill.target,fill2);
@@ -22,8 +22,8 @@ function mount(P){const c=P.c;if(!c.bk)return P;const K=c.kid??c.h<.9,s=P.owl?.7
   else if(c.bk==='khien')put1('khien',0,.02,-.02,0,.95,Math.PI);else if(c.bk==='sao')put1(K?'sao2':'sao',0,.08,-.02,.3,1);
   else{put1('bow',.12,.05,-.03,.5,.95);for(const x of[-.1,-.03,.04])put1('arrow',x-.05,.2,.0,1.9-x*2,.72)}
   g.position.set(0,P.owl?.36:.02,z);g.scale.setScalar(s);(P.owl?P.bod:P.B[2]).add(g);return P}
-const make=c=>mount(build(c));
-function person(i,side,L){const k=i+'/'+side+'/'+(L?L.slice(1).join():'');let p=cast.get(k);if(!p){for(const[q,o]of cast)if(cast.size>=(G.ffa?G.f.length:4)&&!o.busy){o.root.removeFromParent();o.dispose();cast.delete(q)}p=make(dress(CHARS[i],L));p.top=p.owl?1.36:p.m.H*(p.c.hair==='afro'?1.13:1.05);p.hold={};scene.add(p.root)}else cast.delete(k);cast.set(k,p);return p}
+const make=(c,q=1)=>{LOD.q=q;try{const P=mount(build(c));P.root.traverse(o=>{if(o.isMesh&&o.castShadow&&!o.isSkinnedMesh){o.geometry.computeBoundingSphere();if(o.geometry.boundingSphere.radius*Math.max(o.scale.x,o.scale.y,o.scale.z)<.045)o.castShadow=false}});return P}finally{LOD.q=1}};
+function person(i,side,L){const q=G.ffa?.62:1,k=i+'/'+side+'/'+q+'/'+(L?L.slice(1).join():'');let p=cast.get(k);if(!p){for(const[q,o]of cast)if(cast.size>=(G.ffa?G.f.length:4)&&!o.busy){o.root.removeFromParent();o.dispose();cast.delete(q)}p=make(dress(CHARS[i],L),q);p.top=p.owl?1.36:p.m.H*(p.c.hair==='afro'?1.13:1.05);p.hold={};scene.add(p.root)}else cast.delete(k);cast.set(k,p);return p}
 // ---------- Hiệu ứng: xin lại từng khung hình, cái nào không được xin thì ẩn ----------
 const pool=new Map();let frame=0;
 // loạn đấu: mỗi võ sĩ đứng ở một hàng riêng. LAY là lớp của người đang vẽ, OZ là độ sâu của lớp đó
@@ -165,17 +165,19 @@ function aim2(){
   fill.position.copy(cam.position).add(va.set(0,2,0));fill.target.position.set(C.x,1,0);const sw=G.ffa?6.2:4.6;if(sun.shadow.camera.right!==sw){Object.assign(sun.shadow.camera,{left:-sw,right:sw,top:sw,bottom:-sw});sun.shadow.camera.updateProjectionMatrix()}
   const s=world.light[2];sun.target.position.set(C.x,0,0);sun.position.set(C.x+s[0]*1.3,s[1]*1.3,s[2]*1.3)}
 // ---------- Khung hình ----------
-let pw=0,ph=0,pr=0,want=0,ft=[],last=0,tuned=0,base=0;const P3=V(0,0,0);
+let pw=0,ph=0,pr=0,want=0,top=0,ft=[],last=0,tuned=0,base=0;const P3=V(0,0,0);
 const proj=(x,y,z,w,h)=>{P3.set(x,y,z).project(cam);return[(P3.x+1)/2*w,(1-P3.y)/2*h]};
 // máy yếu: hạ độ nét từng nấc, chỉ giữ nấc mới nếu thật sự nhanh hơn (máy khóa 30 hình/giây thì không hạ)
 function tune(now){const d=now-last;last=now;if(d>4&&d<120)ft.push(d);if(ft.length<50||tuned>3)return;ft.sort((a,b)=>a-b);const m=ft[25];ft=[];
-  if(base&&m>base*.9){want=Math.min(2,want/.78);tuned=9;return}if(m>21){if(want>1.05){base=m;want=Math.max(1,want*.78);tuned++}else{R.shadowMap.autoUpdate=true;sun.shadow.mapSize.set(512,512);sun.shadow.map?.dispose();sun.shadow.map=null;tuned=9}}else base=0}
+  if(base&&m>base*.9){want=Math.min(top,want/.78);tuned=9;return}if(m>21){if(want>1.05){base=m;want=Math.max(1,want*.78);tuned++}else{sun.shadow.mapSize.set(512,512);sun.shadow.map?.dispose();sun.shadow.map=null;tuned=9}}else base=0}
 // tp: dải trên cùng để dành cho thanh máu. Máy quay canh võ sĩ trong phần còn lại, cảnh vẫn vẽ kín cả trang.
 function draw(g,w,h,dpr,tp=0){
-  frame++;setWorld(STAGES[G.stage].id);if(!want)want=dpr;if(!quietTune)tune(performance.now());
+  frame++;setWorld(STAGES[G.stage].id);const cap=Math.min(dpr,touch?G.ffa?1.45:1.7:2);if(cap!==top){top=cap;want=cap;tuned=base=0;ft=[]}
+  // bóng đổ tính lại cách một khung hình
+  R.shadowMap.needsUpdate=!!(frame&1);if(!quietTune)tune(performance.now());
   if(w!==pw||h!==ph||want!==pr){pw=w;ph=h;pr=want;R.setPixelRatio(want);R.setSize(w,h,false)}
   sun.color.set(world.light[0]);if(!calm)for(const f of world.ticks)f(tick);
-  const[a,b]=G.f;for(const f of G.f)f.x+=f.ox||0;const[sl,sr]=safe(),sx=C.sx=lerp(C.sx||0,(sl+sr-w)/2,.12);tp||Math.abs(sx)>.5?cam.setViewOffset(w,h-tp,-sx,-tp,w,h):cam.clearViewOffset();camera(w/(h-tp),(sr-sl)/w);for(const p of cast.values())p.root.visible=false;if(G.ffa)for(const f of G.f){if(!seen1(f))continue;layer(f.side,zm(f.z+(f.oz||0)));drawF(f,foe(f));if(f.side===G.me&&!f.dead){const m=fx('me',mesh(()=>new T.RingGeometry(.4,.47,40),()=>basic('#ff4b3e',{transparent:true,opacity:.9,depthWrite:false})));m.rotation.x=-Math.PI/2;m.position.set(wx(f.x),.02,0)}flat()}else{drawF(a,b);drawF(b,a)}drawFans();for(const f of G.f)f.x-=f.ox||0;
+  const[a,b]=G.f;for(const f of G.f){f.x+=f.ox||0;f.y+=f.oy||0}const[sl,sr]=safe(),sx=C.sx=lerp(C.sx||0,(sl+sr-w)/2,.12);tp||Math.abs(sx)>.5?cam.setViewOffset(w,h-tp,-sx,-tp,w,h):cam.clearViewOffset();camera(w/(h-tp),(sr-sl)/w);for(const p of cast.values())p.root.visible=false;if(G.ffa)for(const f of G.f){if(!seen1(f))continue;layer(f.side,zm(f.z+(f.oz||0)));drawF(f,foe(f));if(f.side===G.me&&!f.dead){const m=fx('me',mesh(()=>new T.RingGeometry(.4,.47,40),()=>basic('#ff4b3e',{transparent:true,opacity:.9,depthWrite:false})));m.rotation.x=-Math.PI/2;m.position.set(wx(f.x),.02,0)}flat()}else{drawF(a,b);drawF(b,a)}drawFans();for(const f of G.f){f.x-=f.ox||0;f.y-=f.oy||0}
   const n={};for(const p of G.proj){const i=n[p.k]=(n[p.k]||0)+1,Z=G.ffa?zm(p.z):0,m=put('p'+p.k+i,p.k,wx(p.x),wy(p.y),Z,p.s*(p.ground&&p.k==='quake'?1.2:1));if(p.k==='quake')m.position.y=0;
     if(p.k==='ebasket')for(const b of ballBolts(p,GY-p.y))for(let j=1;j<b.p.length;j++){const A=[wx(b.p[j-1][0]),b.p[j-1][1]/U,Z],B=[wx(b.p[j][0]),b.p[j][1]/U,Z];stroke(glow,A,B,.028,'#38c6ff');stroke(solid,A,B,.011,'#c8f6ff')}
     if(p.k==='dragon'){m.position.y=wy(p.y-wave(p,0));dragonAt(p).forEach((s,i)=>{if(!i)return;const X=wx(s.x),Y=wy(p.y-s.y),R=s.r/U;dot(dots,X,Y,Z+s.z/U,R,i%2?'#ff3d14':'#ff7a1f');dot(halos,X,Y,Z+s.z/U,R*1.9,'#ff6a1f');if(i%2)for(const q of[-.5,.5])dot(dots,X-Math.sign(p.vx)*.03,Y+R*1.05,Z+s.z/U+q*R,R*.4,'#ffd23f');dot(dots,X-Math.sign(p.vx)*.05,Y+R*(1.5+(tick+i*3)%6*.22),Z+s.z/U,R*.22,'#ffe07a')})}

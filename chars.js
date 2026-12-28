@@ -157,7 +157,7 @@ function drawFighter(g,c,ps,o={}){ // gốc toạ độ: giữa hai bàn chân, 
   if(c.armor)armChest(g,c,w,T,c.armor);
   if(c.mand){line(g,[[-9,-T+1],[4,-T+4],[17,-T+1]],11,INK);line(g,[[-9,-T+1],[4,-T+4],[17,-T+1]],6.5,c.top);line(g,[[-9,-T-1],[4,-T+2],[17,-T-1]],1.6,'#ffd45e')}
   // đầu
-  g.translate(HX,HY);g.rotate(-rot*.45);g.scale(kid,kid);head(g,c,o,skin,hc);if(c.armor?.hn)armHorn(g,c.armor);g.scale(1/kid,1/kid);g.rotate(rot*.45);g.translate(-HX,-HY);
+  g.translate(HX,HY);g.rotate(-rot*.45);g.scale(kid,kid);headAt(g,c,o,skin,hc);if(c.armor?.hn)armHorn(g,c.armor);g.scale(1/kid,1/kid);g.rotate(rot*.45);g.translate(-HX,-HY);
   let hand;if(!o.noarm)hand=arm(false);
   if(c.bag&&!o.nobag){const s=[-w*.2,-6];line(g,[[w*.2,-T+6],s],4,'#a98a5c');g.save();g.translate(-w*.5,2);prop(g,'bag',0,0,0,.55);g.restore()}
   g.restore();g.restore();
@@ -248,6 +248,13 @@ mayman:{sk:'#f0b795',w:25,j:23.5,c:33,cw:9,eo:3.4,bt:2.2,ba:3.4,nw:4.8,m:'smirk'
 kinhcuoi:{sk:'#e9b08a',w:26,j:24,c:33,cw:9.5,eo:3.4,bt:3.8,ba:2.6,nw:5.2,m:'smirk',mw:8,ears:1}
 };
 FACE.botung=FACE.goc;
+// Đầu chiếm nửa công vẽ mà chỉ đổi theo nét mặt: trong trận thì vẽ một lần ra ảnh rồi dán lại
+const HEADS=new WeakMap(),HB=[-62,-72,124,124];let headQ=0;
+function headAt(g,c,o,skin,hc){if(typeof ctx==='undefined'||g!==ctx||window.View)return head(g,c,o,skin,hc);
+  const m=g.getTransform(),s=Math.hypot(m.a,m.b);if(s>headQ&&headQ<4||s<headQ*.55)headQ=Math.min(4,s*1.25);
+  let H=HEADS.get(c);if(!H||H.q!==headQ)HEADS.set(c,H={q:headQ});const F=o.f||'calm';let k=H[F];
+  if(!k){k=H[F]=document.createElement('canvas');k.width=Math.ceil(HB[2]*headQ);k.height=Math.ceil(HB[3]*headQ);const q=k.getContext('2d');q.scale(headQ,headQ);q.translate(-HB[0],-HB[1]);q.lineCap=q.lineJoin='round';head(q,c,o,skin,hc)}
+  g.drawImage(k,...HB)}
 function head(g,c,o,skin,hc){
   const F=o.f||'calm',q=FACE[c.id],w=q.w,X=2.5,k=w/27;
   const dk=shade(q.sk,.82),mid=shade(q.sk,.9);

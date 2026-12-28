@@ -189,13 +189,13 @@ function netStepF(){
       // ai rớt mạng thì máy đánh thay, nối lại được thì trả quyền điều khiển
       if(now-q.at>4000){if(!f.cpu){f.cpu=1;f.in=newIn();q.q=[];if(!f.dead&&G.phase==='fight')say(f.nm+' mất mạng, máy đánh thay',1500)}continue}
       if(f.cpu){f.cpu=0;f.in=newIn()}
-      let g=q.held;if(q.q.length){g=0;for(let i=q.q.length>6?2:1;i--;){const e=q.q.shift();g=(g&EDGEF)|e[1];q.ack=e[0]}q.held=g&HELDF}feedF(f.in,g)}
+      let g=q.held;if(q.q.length){g=0;for(let i=drain(q,q.q);i--;){const e=q.q.shift();g=(g&EDGEF)|e[1];q.ack=e[0]}q.held=g&HELDF}feedF(f.in,g)}
     step();NET.F++;if(NET.F%(G.f.length>4?4:3)===0||G.phase==='end')send({g:packF()});if(G.phase==='end')peersF();return}
   const h=NET.hist;h.push([++NET.n,m]);if(h.length>90)h.shift();const s=NET.snap;NET.snap=null;quiet=true;
-  try{if(s){const old=G.f.map(f=>[f.x+(f.ox||0),f.z+(f.oz||0)]),t0=tick,ack=s.ak?.[G.me]||0;unpackF(s);for(const[n,b]of h)if(n>ack&&n>NET.n-45){feedF(me.in,b);step()}tick=t0+1;
-      G.f.forEach((f,i)=>{const d=old[i][0]-f.x,e=old[i][1]-f.z;f.ox=Math.abs(d)<140?d:0;f.oz=Math.abs(e)<90?e:0})}
+  try{if(s){const old=G.f.map(f=>[f.x+(f.ox||0),f.z+(f.oz||0),f.y+(f.oy||0)]),t0=tick,ack=s.ak?.[G.me]||0;unpackF(s);for(const[n,b]of h)if(n>ack&&n>NET.n-45){feedF(me.in,b);step()}tick=t0+1;NET.lag=Math.round((NET.n-ack)*16.7);
+      G.f.forEach((f,i)=>{f.ox=glide(old[i][0]-f.x,420);f.oz=glide(old[i][1]-f.z,150);f.oy=glide(old[i][2]-f.y,300)})}
     else{feedF(me.in,m);step()}}finally{quiet=false;ZR=0}
-  for(const f of G.f){f.ox=(f.ox||0)*.8;f.oz=(f.oz||0)*.8}
+  for(const f of G.f){f.ox=(f.ox||0)*.85;f.oz=(f.oz||0)*.85;f.oy=(f.oy||0)*.8}
   if(s){replay(s.ev);const o=G.f.filter(f=>f.dead).sort((a,b)=>b.dead-a.dead);if(o.length<NET.outs)NET.outs=0;if(o.length>NET.outs){NET.outs=o.length;outF(o[0])}
     if(G.phase!==NET.lastPh){NET.lastPh=G.phase;if(G.phase==='fight')say('Đánh!',700);else if(G.phase==='ko'){hud(true);winText()}else if(G.phase==='pick'){hud(true);pickUI()}else if(G.phase==='intro')newRound();else if(G.phase==='show')champText();else if(G.phase==='end'){hud(true);endF()}}}
   if(NET.n%2===0)send({i:{n:NET.n,id:NET.m.id,h:h.slice(-24).map(e=>e[1])}})}

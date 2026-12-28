@@ -6,7 +6,7 @@
 // Chủ phòng giữ tên 'dccn3d-<mã>', khách gọi tới tên đó. Mỗi gói gửi cả trạng thái kèm số thứ tự, gói cũ bị bỏ.
 (()=>{
 const NS='dccn3d',rnd=()=>Math.random().toString(36).slice(2,12);
-const STALE=4000,GONE=20000,TRY=12000,SLOW=75;
+const STALE=4000,QUIET=900,GONE=20000,TRY=12000,SLOW=75;
 const BROKERS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 // STUN tìm địa chỉ ngoài; TURN là trạm chuyển tiếp công cộng miễn phí (PeerJS và Open Relay, khóa công khai)
 const ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'},
@@ -16,7 +16,7 @@ const enc=new TextEncoder(),dec=new TextDecoder(),str=t=>{const b=enc.encode(t);
 const pkt=(type,...parts)=>{const n=parts.reduce((a,p)=>a+p.length,0),h=[type];let x=n;do{h.push(x>127?x%128|128:x);x=x>>7}while(x);const o=new Uint8Array(h.length+n);o.set(h);let i=h.length;for(const p of parts){o.set(p,i);i+=p.length}return o};
 function mqtt(url,sub,onMsg,onUp){
   let ws,on=false,end=false,retry=0,heard=0,pinged=0,buf=new Uint8Array(0);
-  const put=(...a)=>{try{if(ws.readyState===1&&ws.bufferedAmount<32768)ws.send(pkt(...a))}catch{}};
+  const put=(...a)=>{try{if(ws.readyState===1&&ws.bufferedAmount<6000)ws.send(pkt(...a))}catch{}};
   function drop(){const w=ws;ws=null;retry=Date.now()+3000;if(w){w.onopen=w.onmessage=w.onclose=w.onerror=null;try{w.close()}catch{}}if(on){on=false;onUp()}}
   function start(){buf=new Uint8Array(0);heard=Date.now();try{ws=new WebSocket(url,['mqtt'])}catch{return drop()}ws.binaryType='arraybuffer';
     ws.onopen=()=>put(0x10,str('MQTT'),[4,2,0,60],str('dc'+rnd()+rnd()));ws.onclose=ws.onerror=drop;
@@ -40,9 +40,10 @@ function open(code,role){return new Promise((ok,fail)=>{
   // chủ phòng chờ PeerJS trả lời trước để biết mã có ai dùng chưa; PeerJS hỏng thì dùng trạm
   function go(){if(ready||left)return;if(mup()&&!mqAt)mqAt=Date.now();if(pup()||mqAt&&(pfail||Date.now()-mqAt>4000)){ready=true;ok(room)}}
   const MQ=BROKERS.map((u,b)=>mqtt(u,host?T+'g/+':T+'h',(t,m)=>got(host?hid+'-'+t.slice(T.length+2):hid,m,null,b),upd));
-  const direct=(c,o)=>{try{if(c.open&&!(c.dataChannel?.bufferedAmount>32768))c.send(o)}catch{}};
+  const direct=(c,o)=>{try{if(c.open&&!(c.dataChannel?.bufferedAmount>6000))c.send(o)}catch{}};
+  // đường truyền đang nghẽn thì bỏ gói này (gói sau mới hơn), đừng xếp hàng thành trễ. Đường thẳng im quá QUIET thì gửi kèm qua trạm ngay.
   // slow: nhịp nửa giây gửi qua mọi trạm; còn lại chỉ gửi qua trạm đang nghe thấy đối thủ
-  function push(slow){const o={s:++seq,p:me};let r=host&&!Object.keys(P).length;const to=new Set();for(const k in P)if(P[k].c)direct(P[k].c,o);else{r=true;to.add(P[k].b)}
+  function push(slow){const o={s:++seq,p:me};let r=host&&!Object.keys(P).length;const to=new Set();for(const k in P){if(P[k].c)direct(P[k].c,o);if(!P[k].c||Date.now()-P[k].cat>QUIET){r=true;to.add(P[k].b)}}
     if(!r)return;const wait=(slow?450:SLOW)-(Date.now()-relAt);
     if(wait>0){if(!slow&&!relT)relT=setTimeout(()=>{relT=0;push()},wait);return}
     relAt=Date.now();MQ.forEach((q,b)=>{if(slow||!to.size||to.has(b))q.send(mine,o)})}
@@ -73,10 +74,10 @@ function open(code,role){return new Promise((ok,fail)=>{
     if(now-beat>4000){for(const k in P){const p=P[k];if(p.at)p.at=now;p.cat=now}tries=0;sigAt=0;if(pup())peer.disconnect();MQ.forEach(q=>q.kick())}
     beat=now;MQ.forEach(q=>q.tick(now));go();
     if(ready&&now>sigAt){if(peer.destroyed){sigAt=now+4000;make()}else if(peer.disconnected){sigAt=now+4000;try{peer.reconnect()}catch{}}}
-    // đã nói chuyện được qua trạm thì chỉ thử đường thẳng 3 lần rồi thôi
+    // đã nói chuyện được qua trạm thì sau 3 lần chỉ thử lại đường thẳng mỗi 25 giây
     if(!host&&pup()){const h=P[hid];
       if(cur&&!cur.open&&now-curAt>TRY){const c=cur;cur=null;c.close()}
-      if(!cur&&!h.c&&now>tryAt&&(!h.p||tries<3)){tries++;curAt=now;try{cur=peer.connect(hid,{reliable:false,serialization:'json'})||null;if(cur)wire(cur)}catch{cur=null;tryAt=now+4000}}}
+      if(!cur&&!h.c&&now>tryAt&&(!h.p||tries<3||now-curAt>25000)){tries++;curAt=now;try{cur=peer.connect(hid,{reliable:false,serialization:'json'})||null;if(cur)wire(cur)}catch{cur=null;tryAt=now+4000}}}
     let ch=false;for(const k in P){const p=P[k];if(p.c&&now-p.cat>STALE){const c=p.c;p.c=null;if(cur===c)cur=null;c.close()}
       if(p.p&&now-p.at>GONE){if(host)delete P[k];else p.p=null;ch=true}}
     if(ch)tell();push(true)}

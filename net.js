@@ -31,17 +31,21 @@ function replay(ev){for(const[n,t,...a]of ev){if(n<=NET.seen)continue;NET.seen=n
 function announce(){const k=G.phase+G.round;if(k===NET.lastPh)return;NET.lastPh=k;
   if(G.phase==='intro'){say('Hiệp '+G.round);hud(true)}else if(G.phase==='fight')say('Đánh!',700);else if(G.phase==='ko')koText();else if(G.phase==='end'){hud(true);end()}}
 
+// Mạng lúc nhanh lúc chậm làm phím của khách dồn lại ở chủ phòng và trễ mãi: nếu suốt 45 nhịp luôn thừa phím thì ăn bớt cho kịp
+function drain(o,q){o.lo=Math.min(o.lo??99,q.length);if((o.ln=(o.ln||0)+1)>=45){o.ex=Math.max(0,o.lo-1);o.ln=0;o.lo=99}if(q.length>8)return 2;if(o.ex>0&&q.length>1){o.ex--;return 2}return 1}
+// khách đoán lệch thì trượt dần về chỗ đúng thay vì nhảy phắt
+const glide=(d,m)=>Math.abs(d)<m?d:0;
 function netStep(){
   const m=NET.held|NET.edge|S.wk[0]<<9|(S.mi||0)<<12;NET.edge=0;
   if(netHost()){feed(G.f[0].in,m);const q=NET.q;let g=NET.gHeld;
-    if(q.length){g=0;for(let i=q.length>6?2:1;i--;){const e=q.shift();g=(g&EDGE)|e[1];NET.ack=e[0]}NET.gHeld=g&13959}
+    if(q.length){g=0;for(let i=drain(NET,q);i--;){const e=q.shift();g=(g&EDGE)|e[1];NET.ack=e[0]}NET.gHeld=g&13959}
     feed(G.f[1].in,g);step();NET.F++;if(NET.F%2===0||G.phase==='end')send({g:pack()});return}
   const h=NET.hist;h.push([++NET.n,m]);if(h.length>90)h.shift();
   const s=NET.snap;NET.snap=null;quiet=true;
-  try{if(s){const old=G.f.map(f=>f.x+(f.ox||0)),t0=tick;unpack(s);for(const[n,b]of h)if(n>s.ack&&n>NET.n-45){feed(G.f[1].in,b);step()}tick=t0+1;
-      G.f.forEach((f,i)=>{const d=old[i]-f.x;f.ox=Math.abs(d)<140?d:0})}
+  try{if(s){const old=G.f.map(f=>[f.x+(f.ox||0),f.y+(f.oy||0)]),t0=tick;unpack(s);for(const[n,b]of h)if(n>s.ack&&n>NET.n-45){feed(G.f[1].in,b);step()}tick=t0+1;NET.lag=Math.round((NET.n-s.ack)*16.7);
+      G.f.forEach((f,i)=>{f.ox=glide(old[i][0]-f.x,420);f.oy=glide(old[i][1]-f.y,300)})}
     else{feed(G.f[1].in,m);step()}}finally{quiet=false}
-  for(const f of G.f)f.ox=(f.ox||0)*.8;
+  for(const f of G.f){f.ox=(f.ox||0)*.85;f.oy=(f.oy||0)*.8}
   if(s){replay(s.ev);announce()}
   if(NET.n%2===0)send({i:{n:NET.n,id:NET.m.id,h:h.slice(-32).map(e=>e[1])}})}
 
