@@ -98,14 +98,14 @@ let wantF=0,evDead=0;
 const nF=()=>Math.max(3,Math.min(7,S.nf||4));
 const humans=()=>NET?1+(NET.seats||[]).length:1;
 const totalF=()=>Math.max(humans(),nF());
-function ffaMenu(){dlg(`<h2>Loạn đấu</h2><p>Từ 3 đến 7 võ sĩ cùng lên đài, ai trụ lại cuối cùng thì thắng. Chỗ trống có máy đánh thay.</p><button class="big" data-ffa="new">Tạo phòng, mời mọi người</button><div class="row join"><input id="code" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="Mã 4 số" aria-label="Mã phòng"><button data-net="join">Vào phòng</button></div><button class="big" data-ffa="solo">Đánh với máy</button><button data-a="close">Đóng</button>`)}
+const ffaMenu=()=>roomMenu('Loạn đấu','Từ 3 đến 7 võ sĩ, ai trụ lại cuối cùng thì thắng. Chỗ trống có máy đánh thay.','<button class="big" data-ffa="new">Tạo phòng</button><button class="big" data-ffa="solo">Đánh với máy</button>');
 function seatHTML(){const g=netGuest(),list=g?(NET.list||[]):[['Bạn'],...uniq([nameOf(S.sel[0]),...(NET?.seats||[]).map(s=>s.nm)]).slice(1).map(t=>[t]),...Array(Math.max(0,totalF()-humans())).fill(0)],bots=list.filter(s=>!s).length;
-  return`<div class="seats">${NET?`<div class="rm"><span>Mã phòng <b class="code">${NET.code}</b></span>${g?'':'<button data-net="copy">Chép link mời</button>'}</div>`:''}<div class="chips">${list.map((s,k)=>s?`<b style="--c:${FC[k]}">${esc(s[0])}</b>`:'').join('')}${bots?`<b class="bot">${bots} máy</b>`:''}</div>${g?`<p>${NET.busy?'Đang có trận, chờ xong sẽ vào trận sau.':'Chờ chủ phòng bắt đầu.'}</p>`:`<div class="stp"><span>Số võ sĩ</span><button data-ffa="-" aria-label="Bớt" ${totalF()<=Math.max(3,humans())?'disabled':''}>−</button><b>${totalF()}</b><button data-ffa="+" aria-label="Thêm" ${totalF()>6?'disabled':''}>+</button></div>`}</div>`}
-function seatUI(){if(screen!=='select'||S.mode!=='ffa')return;const e=document.querySelector('.seats');if(e)e.outerHTML=seatHTML();footF()}
+  return`<div class="seats">${NET?`<div class="rm"><span${g?'':' data-net="room"'}>Số phòng <b class="code">${NET.code}</b></span>${g?'':'<button data-net="copy">Chép link mời</button>'}</div>`:''}<div class="chips">${list.map((s,k)=>s?`<b style="--c:${FC[k]}">${esc(s[0])}</b>`:'').join('')}${bots?`<b class="bot">${bots} máy</b>`:''}</div>${g?`<p>${NET.busy?'Đang có trận, chờ xong sẽ vào trận sau.':'Chờ chủ phòng bắt đầu.'}</p>`:`<div class="stp"><span>Số võ sĩ</span><button data-ffa="-" aria-label="Bớt" ${totalF()<=Math.max(3,humans())?'disabled':''}>−</button><b>${totalF()}</b><button data-ffa="+" aria-label="Thêm" ${totalF()>6?'disabled':''}>+</button></div>`}</div>`}
+function seatUI(){roomLive();if(screen!=='select'||S.mode!=='ffa')return;const e=document.querySelector('.seats');if(e)e.outerHTML=seatHTML();footF()}
 function footF(){const g=netGuest();$('bgo').disabled=g;$('bgo').textContent=g?'Chờ chủ phòng bắt đầu':'Vào trận'}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-ffa]')?.dataset.ffa;if(!a)return;
   if(a==='solo'){netLeave();S.mode='ffa';S.act=0;show('select');selectUI()}
-  else if(a==='new'){wantF=1;S.nf=3;netJoin(String(1000+Math.random()*9000|0),'h')}
+  else if(a==='new'){wantF=1;S.nf=3;netJoin(newCode(),'h')}
   else{S.nf=Math.max(3,Math.min(7,totalF()+(a==='+'?1:-1)));seatUI()}});
 // trùng tên thì thêm số, để biết ai là ai
 const uniq=l=>{const n={};return l.map(t=>{const k=n[t]=(n[t]||0)+1;return k>1?t+' '+k:t})};

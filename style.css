@@ -236,3 +236,11 @@ header .wallet,header button{flex:0 0 auto}.is-low #select #ostage{flex:0 1 auto
 .is-low #slots.ffa{display:flex;flex-direction:column;gap:7px}.is-low #slots.ffa .slot{flex:0 0 auto;grid-template-columns:44px 1fr;padding:5px 8px}.is-low #slots.ffa .slot canvas{height:58px;grid-row:1}.is-low #slots.ffa .info{display:none}.is-low #slots.ffa .seats{flex:1 1 0;min-height:0;gap:5px;padding:6px 9px}
 .is-low .seats .rm span{font-size:0}.is-low .seats .rm button{padding:4px 9px;font-size:13px}.is-low .seats .stp button{width:40px;height:34px}.is-low .seats .chips b{font-size:12px;padding:0 6px}
 :is(.is-low,.is-por) .seats .rm span{display:none}:is(.is-low,.is-por) .seats .rm button{flex:1;min-height:36px;font-size:13px}.is-por .seats .chips b{font-size:12px;padding:0 6px}.is-por #slots.ffa .slot{align-content:center}
+
+/* Vào phòng bằng số phòng */
+#dlg>.wide{max-width:680px}.rooms{display:grid;gap:12px}.is-wide .wide .rooms{grid-template-columns:1fr 1.25fr;gap:20px;align-items:center}.mk{display:grid;gap:10px}
+.kp{display:grid;gap:9px}.cells{display:flex;gap:9px;justify-content:center}.cells i{font:400 36px/50px Bangers,sans-serif;width:48px;height:50px;border:3px solid var(--ink);border-radius:11px;background:#fff;color:var(--ink)}.cells i.on{background:#fff3b8;outline:3px solid var(--sky);outline-offset:-1px}
+.keys{display:grid;grid-template-columns:repeat(5,1fr);gap:7px}.keys button{min-height:46px;padding:4px;font:400 25px/1 Bangers,sans-serif}.keys [data-num=x]{grid-column:1/-1;min-height:38px;font:800 15px "Be Vietnam Pro",sans-serif}
+.myroom{display:grid;gap:8px}.myroom .num{font:400 104px/1 Bangers,sans-serif;letter-spacing:.1em;margin-right:-.1em}.myroom .who{background:#fff;border:2px solid var(--ink);border-radius:11px;padding:8px 12px}#dlg [hidden]{display:none}
+[data-net=room]{cursor:pointer}
+.is-low #dlg>div{gap:8px;padding:12px 18px}.is-low #dlg .rooms p{font-size:14px}.is-low .cells i{height:42px;line-height:42px;font-size:30px}.is-low .keys button{min-height:42px}.is-low .myroom .num{font-size:84px}.is-low .myroom{gap:5px}
