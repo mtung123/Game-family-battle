@@ -5,7 +5,7 @@ const CHARS=[
 {id:'botung',n:'Bố Tùng',mv:'Tam Kiếm Lôi Phong',k:'katana',h:1.06,w:22,spd:6,pow:7,def:6,hair:'swept',band:'#ffd23f',top:'#f4ead6',pat:'gi',vc:'#23407a',sleeve:'#23407a',bot:'wide',bc:'#3b3350',shoe:'flip',sc:'#a9793f'},
 {id:'hoangoc',n:'Đan',mv:'Nụ Hôn Thần Chết',k:'shot',prop:'kiss',pre:'kiss',h:.9,w:20,spd:4,pow:7,def:7,hair:'wisp',hc:'#6e4a36',bow:1,curl:1,ear:1,lash:1,top:'#9c2145',pat:'drape',sleeve:'#9c2145',bot:'gown',silk:1,flare:.74,bc:'#9c2145',shoe:'shoe',sc:'#f0dc9a'},
 {id:'tuicoi',n:'Tường Linh',mv:'Túi Cói Quay Cuồng',k:'spin',prop:'bag',h:.92,w:19,spd:5,pow:6,def:6,hair:'bob',hc:'#33221f',lash:1,top:'#3d3e6b',pat:'collar',bot:'dress',bc:'#3d3e6b',shoe:'flip',sc:'#5a3a30',bag:1},
-{id:'chemat',n:'Thành Đô',mv:'Súng Nước Siêu To',k:'water',prop:'water',h:.79,w:16,spd:8,pow:5,def:5,hair:'jag',top:'#f3f3f3',pat:'smoke',bot:'shorts',bc:'#8d9096',shoe:'shoe',sc:'#dfe5dc'},
+{id:'chemat',n:'Thành Đô',mv:'Rồng Lửa Kamehameha',k:'kame',prop:'dragon',h:.79,w:16,spd:8,pow:5,def:5,hair:'jag',top:'#f3f3f3',pat:'smoke',bot:'shorts',bc:'#8d9096',shoe:'shoe',sc:'#dfe5dc'},
 {id:'harry',bird:1,n:'Harry',mv:'Cú Vồ Đêm Trăng',k:'swoop',prop:'feather',h:.86,w:23,spd:9,pow:6,def:4,top:'#9a6a40'},
 {id:'daydo',xu:350,n:'Phương',mv:'Vũ Khúc Lụa Sen',k:'spin',prop:'silk',h:.94,w:18,spd:6,pow:5,def:6,hair:'bun',hc:'#35221f',curl:1,tiara:1,pearls:1,ear:1,glass:1,gs:'round',lash:1,top:'#f4c3d2',pat:'bodice',puff:'#fdeef0',bot:'gown',bc:'#f4b3c8',shoe:'shoe',sc:'#e9c56a'},
 {id:'vayhoa',xu:600,soft:1,n:'Thanh Trúc',mv:'Ú Òa!',k:'shot',prop:'boo',h:.68,w:16,spd:9,pow:6,def:5,hair:'girl',lash:1,top:'#fbfbff',pat:'flowers',bot:'dress',bc:'#fbfbff',shoe:'croc',sc:'#f4eee6',pre:'cover'},
@@ -20,9 +20,9 @@ const CHARS=[
 {id:'kinhram',xu:700,n:'Thắng',mv:'Tia Sáng Cực Ngầu',k:'beam',prop:'beam',h:1.08,w:22,spd:5,pow:7,def:6,hair:'buzz',hc:'#454247',salt:1,brow:'#2b2529',glass:1,gs:'sport',goat:'#3a3136',arm:1.18,top:'#8b8f97',pat:'knit',polo:'#7f838b',strap:'#1d1b21',strapW:9,bot:'pants',bc:'#2b2930',shoe:'flip',sc:'#4a3028'},
 {id:'sominang',xu:400,n:'Liên',mv:'Chữ V Lên Trời',k:'rise',prop:'vsign',h:.95,w:17,spd:8,pow:5,def:5,hair:'wavy',glass:1,gs:'gold',hc:'#6b452c',hl:'#d9a05e88',lash:1,top:'#26242c',pat:'vest',vc:'#f1efa2',sleeve:'#f1efa2',bot:'wide',bc:'#26242c',shoe:'croc',sc:'#eceff3'},
 {id:'mayman',xu:200,n:'Lucy',mv:'Bánh Xe Sao Điện',k:'wheel',prop:'boltstar',h:.97,w:19,spd:6,pow:6,def:5,hair:'wavy',hc:'#5a3024',lash:1,star:1,top:'#ff8fbe',pat:'ballet',sleeve:'#ffd9e8',bot:'tutu',bc:'#ffc4dd',tt:'#ffeaf1',shoe:'ballet',sc:'#ff8fbe'},
-{id:'kinhcuoi',xu:800,n:'Duy Minh',mv:'Bowling Trái Dừa',k:'roll',prop:'coconut',h:1,w:26,spd:4,pow:8,def:7,hair:'side',glass:1,gs:'rim',grey:1,top:'#24242b',polo:'#34343e',bot:'shorts',bc:'#b98a52',shoe:'flip',sc:'#4a3028'},
+{id:'kinhcuoi',xu:800,n:'Duy Minh',mv:'Bóng Rổ Sấm Sét',k:'hoop',prop:'ebasket',h:.98,w:20,spd:7,pow:9,def:6,hair:'quiff',hc:'#1d1a24',hl:'#38c6ff',band:'#ff7a1f',top:'#17181f',pat:'bball',num:'1',nc:'#ffffff',sleeve:0,bot:'shorts',bc:'#ff7a1f',shoe:'shoe',sc:'#f4f4f6'},
 // Nhân vật mới (hư cấu). mk = không nằm trong 20 ải, q = quốc gia
-{id:'tuankiet',mk:1,xu:450,n:'Tuấn Kiệt',mv:'Bóng Nảy Tưng Tưng',k:'bounce',prop:'beachball',pre:'kick',h:.84,w:19,spd:7,pow:6,def:6,hair:'sweep',top:'#cf1830',pat:'jersey',bot:'shorts',bc:'#f4f4f6',shoe:'shoe',sc:'#2b2d38'},
+{id:'tuankiet',mk:1,xu:450,n:'Tuấn Kiệt',mv:'Mũi Khoan Trời Giáng',k:'drill',prop:'drill',h:.84,w:19,spd:7,pow:6,def:6,hair:'sweep',top:'#cf1830',pat:'jersey',bot:'shorts',bc:'#f4f4f6',shoe:'shoe',sc:'#2b2d38'},
 // Bố Tùng: cùng khuôn mặt và kiểu tóc với nhân vật nguyên bản, mặc đồ kiếm sĩ
 // Harry là cú: bird = vẽ bằng drawOwl thay cho dáng người
 // Duy Jayden: dáng vẽ tự nghĩ ra, chưa có ảnh
@@ -72,6 +72,7 @@ function shade(h,f){const n=parseInt(h.slice(1),16),c=v=>Math.max(0,Math.min(255
 function line(g,p,w,c){g.beginPath();g.moveTo(...p[0]);for(let i=1;i<p.length;i++)g.lineTo(...p[i]);g.lineWidth=w;g.strokeStyle=c;g.stroke()}
 function dot(g,x,y,r,c,r2){g.beginPath();g.ellipse(x,y,r,r2||r,0,0,7);g.fillStyle=c;g.fill()}
 function blob(g,d,fill,lw=3){const p=new Path2D(d);if(lw){g.lineWidth=lw*2;g.strokeStyle=INK;g.stroke(p)}g.fillStyle=fill;g.fill(p);return p}
+const tickOf=()=>{try{return tick}catch{return 0}};
 const pt=(o,a,L)=>[o[0]+Math.sin(a*D)*L,o[1]+Math.cos(a*D)*L];
 const on=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t)];
 
@@ -238,7 +239,7 @@ kinhram:{sk:'#dfa47a',w:25,j:23.5,c:36.5,cw:9.5,eo:2.9,bt:3.4,ba:1.6,nw:5.4,m:'s
 sominang:{sk:'#f3c4a3',w:25,j:22.5,c:32,cw:7,eo:3.8,bt:2.2,ba:2,nw:4.4,m:'teeth',mw:9,lip:'#d4474a'},
 hoangoc:{sk:'#f0c09b',w:25.5,j:24.5,c:33,cw:8.5,eo:4.3,bt:2.2,ba:1.7,nw:4.2,m:'smile',mw:8.6,lip:'#cf5f63'},
 mayman:{sk:'#f0b795',w:25,j:23.5,c:33,cw:9,eo:3.4,bt:2.2,ba:3.4,nw:4.8,m:'smirk',mw:8,lip:'#c9544f'},
-kinhcuoi:{sk:'#e9b08a',w:28.5,j:28.5,c:34,cw:13,eo:2.4,bt:3.2,ba:1.6,nw:6,m:'teeth',mw:9.5,fold:1}
+kinhcuoi:{sk:'#e9b08a',w:26,j:24,c:33,cw:9.5,eo:3.4,bt:3.8,ba:2.6,nw:5.2,m:'smirk',mw:8,ears:1}
 };
 FACE.botung=FACE.goc;
 function head(g,c,o,skin,hc){
@@ -359,6 +360,7 @@ const PAT={
  vest(g,w,T,c){g.fillStyle=c.vc;g.fillRect(-40,-T-4,40-w*.15,70);g.fillRect(w*.62,-T-4,30,70);line(g,[[-w*.15,-T-4],[-w*.15,20]],1.8,INK);line(g,[[w*.62,-T-4],[w*.62,20]],1.8,INK)},
  smoke(g){for(let i=0;i<8;i++)dot(g,(i*23)%48-24,-48+(i*15)%50,5,'#d9dbe0',3);g.fillStyle='#33313a';g.fillRect(0,-38,9,9)},
  blossom(g){for(let i=0;i<13;i++){const x=(i*23)%56-28,y=-50+(i*19)%58;for(let k=0;k<5;k++)dot(g,x+Math.sin(k*72*D)*3.4,y+Math.cos(k*72*D)*3.4,2.6,'#f4fbf6');dot(g,x,y,1.6,'#e8b65c')}},
+ bball(g,w,T,c){for(const s of[-1,1])g.fillStyle='#ff7a1f',g.fillRect(s>0?w*.72:-w*1.1,-T,w*.38,T+20);if(!PAT.d3)line(g,[[-9,-T-1],[4,-T+7],[17,-T-1]],3.4,'#ff7a1f')},
  ballet(g,w,T,c){const d3=PAT.d3;if(!d3)line(g,[[-9,-T+1],[4,-T+5],[17,-T+1]],3,'#ffd9e8');const x=d3?0:5,Y=d3?-31:-29;if(!d3){line(g,[[-60,-9],[60,-9]],7,'#ffd9e8');for(const s of[-1,1])blob(g,`M${x} -9L${x+s*9} -14L${x+s*9} -4Z`,'#fff',1);dot(g,x,-9,2.2,'#ffd23f')}g.save();g.translate(x,Y);g.scale(.62,.62);blob(g,'M0 -12L3.5 -4L12 -3.5L5.5 2L8 11L0 6L-8 11L-5.5 2L-12 -3.5L-3.5 -4Z','#ffe23f',1.6);g.restore()},
  lucky(g){line(g,[[-9,-36],[17,-36]],3.5,'#c23a3a');dot(g,4,-22,8,'#2b1630');dot(g,4,-20,5,'#fff');}
 };
@@ -422,6 +424,14 @@ function prop(g,k,x,y,r=0,s=1){
    roilua(){g.save();g.shadowColor='#ff6a1f';g.shadowBlur=12;for(const r of[17,13,9]){g.beginPath();g.ellipse(6,12,r,r*1.15,0,0,7);g.lineWidth=7.5;g.strokeStyle='#5a1a12';g.stroke();g.lineWidth=4.4;g.strokeStyle=r===13?'#ffd23f':'#ff6a1f';g.stroke()}g.restore();line(g,[[-10,0],[12,0]],11,INK);line(g,[[-10,0],[12,0]],6,'#7a2a1f')},
    kiemsao(){line(g,[[-20,0],[6,0]],11,INK);line(g,[[-20,0],[6,0]],6,'#3a2a8a');g.save();g.shadowColor='#c9a0ff';g.shadowBlur=16;blob(g,'M12 -7L108 -6L124 0L108 6L12 7Z','#d9c2ff',2.6);g.restore();line(g,[[18,0],[110,0]],3,'#fff');prop(g,'star',10,0,0,1.5);for(const x of[44,72,98])prop(g,'star',x,0,x,.55)},
    gaykeo(){line(g,[[-56,0],[74,0]],13,INK);line(g,[[-56,0],[74,0]],8,'#fff');for(let x=-50;x<70;x+=16)line(g,[[x,3],[x+7,-3]],6,'#ff5a8a');dot(g,92,0,31,INK);dot(g,92,0,28,'#ff8fc4');g.beginPath();for(let i=0;i<60;i++){const a=i*.3,r=i*.44;g.lineTo(92+Math.cos(a)*r,Math.sin(a)*r)}g.lineWidth=5.5;g.strokeStyle='#fff';g.stroke();dot(g,82,-14,5,'#ffffffcc',3)},
+   ebasket(){for(let i=0;i<6;i++){g.save();g.rotate((i*60+(tickOf()>>1)*47)*D);for(const[w,c]of[[6,'#2f8fff'],[2.6,'#d8fbff']])line(g,[[0,-15],[6,-21],[-3,-26],[4,-34]],w,c);g.restore()}dot(g,0,0,24,'#7fe9ff55');dot(g,0,0,18.5,INK);dot(g,0,0,16,'#f57c1f');g.save();g.beginPath();g.arc(0,0,16,0,7);g.clip();line(g,[[-18,0],[18,0]],2,INK);line(g,[[0,-18],[0,18]],2,INK);for(const s of[-1,1]){g.beginPath();g.arc(s*19,0,13,0,7);g.lineWidth=2;g.strokeStyle=INK;g.stroke()}dot(g,-6,-7,4,'#ffffff55');g.restore()},
+   drill(){blob(g,'M-16 -16L16 -16L0 26Z','#c9d3e0',2.4);for(const[y,w]of[[-8,12],[1,8],[10,4.5]])line(g,[[-w,y-2],[w,y+3]],3,'#7a8aa0');blob(g,'M-18 -22L18 -22L18 -14L-18 -14Z','#ffb42e',2.2)},
+   dragon(){ // đầu rồng nhìn sang phải, thân do dragonAt vẽ
+    for(const[x,y]of[[-16,-18],[-24,-10],[-26,2]])blob(g,`M-6 ${y+8}L${x-8} ${y-8}L-2 ${y-4}Z`,'#ffd23f',1.8);
+    blob(g,'M-16 -8C-14 -22 4 -24 12 -14L30 -10Q36 -6 32 0L14 2L30 8Q28 15 18 14C4 18 -14 14 -16 2Z','#ff4b1f',2.6);
+    blob(g,'M12 1L30 0L26 5L30 9L14 5Z','#fff3b0',1.2);for(const x of[18,24])blob(g,`M${x} 0l3 0l-1.500 5z`,'#fff',.8);
+    line(g,[[-2,-17],[-12,-32]],7,INK);line(g,[[-2,-17],[-12,-32]],3.6,'#ffe9b0');line(g,[[5,-17],[0,-31]],6,INK);line(g,[[5,-17],[0,-31]],3,'#ffe9b0');
+    dot(g,6,-9,4.6,'#fff36b');dot(g,7.5,-9,2.2,'#5a0a0a');line(g,[[0,-15],[11,-12]],2.6,INK);dot(g,29,-7,1.6,'#5a0a0a');line(g,[[24,-10],[34,-18],[42,-14]],2.2,'#ffd23f')},
    boltstar(){for(const[w,c]of[[7,'#2f8fff'],[3,'#d8fbff']])for(let i=0;i<5;i++){g.save();g.rotate((i*72+36)*D);line(g,[[0,-8],[5,-15],[-3,-20],[3,-29]],w,c);g.restore()}dot(g,0,0,17,'#7fe9ff66');g.save();g.scale(1.55,1.55);blob(g,'M0 -12L3.5 -4L12 -3.5L5.5 2L8 11L0 6L-8 11L-5.5 2L-12 -3.5L-3.5 -4Z','#ffe23f',1.8);line(g,[[2,-6],[-2,0],[2.5,.5],[-1.5,6]],1.8,'#fff');g.restore()},
    star(){blob(g,'M0 -12L3.5 -4L12 -3.5L5.5 2L8 11L0 6L-8 11L-5.5 2L-12 -3.5L-3.5 -4Z','#ffd23f',2)}
   }[k];if(/^n\d$/.test(k)){g.font='800 46px "Be Vietnam Pro",sans-serif';g.textAlign='center';g.textBaseline='middle';g.lineWidth=9;g.strokeStyle=INK;g.strokeText(k[1],0,2);g.fillStyle=['#ffd23f','#5fd07a','#4aa8ff','#ff7ab0'][k[1]%4];g.fillText(k[1],0,2)}P&&P();g.restore()}

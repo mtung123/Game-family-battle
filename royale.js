@@ -55,7 +55,7 @@ function thinkF(f,o){
 function stepF(){
   G.pt++;const F=G.f,guest=netGuest(),live=!quiet;
   if(G.phase==='intro'&&G.pt===62&&live){G.phase='fight';say('Đánh!',700)}
-  if(G.phase==='fight'){for(const f of F){if(f.dead)continue;aim(f);setZ(f.z);const o=foe(f);if(f.cpu&&!guest){thinkF(f,o);if(f.jk&&f.y>60){f.in.k=8;f.jk=0}}controlF(f,o)}if(--G.time<=0&&live)winF()}
+  if(G.phase==='fight'){for(const f of F){if(f.dead)continue;aim(f);setZ(f.z);const o=foe(f);if(f.cpu&&!guest){thinkF(f,o);if(f.jk&&f.y>60){f.in.k=8;f.jk=0}}controlF(f,o)}G.time--}
   else for(const f of F)if(f.st==='idle'||f.st==='block'){f.vx=f.vz=0;if(f.st==='block')set(f,'idle')}
   for(const f of F){
     if(f.dead){if(f.dt<999)f.dt++;if(f.dt===100&&live&&G.phase==='fight'){setZ(f.z);puff(f.x,GY-30,10,'#fff')}}
@@ -91,7 +91,7 @@ function endF(){G.phase='end';$('dlg').style.pointerEvents='none';setTimeout(()=
 function hudF(full){let r=$('ros');if(!r){r=document.createElement('div');r.id='ros';$('hud').append(r)}app.classList.remove('finale');
   if(full||r.childElementCount!==G.f.length)r.innerHTML=G.f.map((f,i)=>`<div class="${i===G.me?'me':''}" style="--c:${FC[i]}"><b>${i===G.me?'Bạn':esc(f.nm)}</b><s><i></i></s><s class="e"><i></i></s></div>`).join('');
   G.f.forEach((f,i)=>{const e=r.children[i],b=e.querySelectorAll('i');b[0].style.transform=`scaleX(${f.hp/100})`;b[1].style.transform=`scaleX(${f.mt/100})`;e.classList.toggle('out',!!f.dead);e.classList.toggle('rdy',f.mt>=(f.c.cost||50))});
-  const t=Math.ceil(G.time/60);if(last.t!==t||full)$('clock').textContent=last.t=t}
+  if(last.t!=='∞'||full)$('clock').textContent=last.t='∞'}
 
 // ---------- Chọn số võ sĩ, phòng chờ ----------
 let wantF=0,evDead=0;

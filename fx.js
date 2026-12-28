@@ -23,7 +23,7 @@ const ENC=[
 function special(f,o){
   if(f.et){f.t=900;f.et++;f.vx*=f.y>0?1:.6;return ENC[f.sv](f,o,f.et-1)}
   if(f.t<=0){f.vx*=.6;f.face=o.x>=f.x?1:-1;if(f.t===-CH+1||f.t===-9)sfx('swing');if(f.t===0&&!calm&&!quiet)G.shake=5;return false}
-  if(f.y<=0&&!['dash','spin','rise','wheel'].includes(f.c.k))f.vx*=.6;
+  if(f.y<=0&&!['dash','spin','rise','wheel','hoop','drill'].includes(f.c.k))f.vx*=.6;
   if(SPECIAL[f.c.k](f,o,f.t)){f.et=1;f.done=0;f.ex=o.x;f.face=o.x>=f.x?1:-1;if(!G.ffa)pop(ENAME[f.sv],f.x,GY-282*f.c.h,pal(f)[1])}return false}
 function startSp(f){f.sv=((f.sv??(f.i%4))+1)%4;set(f,'sp');f.t=-CH;f.et=0;f.inv=CH+(f.c.k==='rise'?16:0)}
 // đạn của chiêu gốc cũng đổi đường bay theo biến thể
@@ -53,6 +53,22 @@ function spFx(f){if(f.st!=='sp')return null;const P=pal(f),L=[],e=f.et,t=f.t,h=f
 const wheelA=f=>f.st==='sp'&&f.c.k==='wheel'&&!f.et&&f.t>10&&f.t<58?(f.t-10)/48*Math.PI*8:0;
 function bolts(f){const w=wheelA(f);if(!w)return[];const h=f.c.h,cy=f.y+98*h,L=[],at=(a,r)=>[f.x+f.face*Math.sin(a)*r*h,cy+Math.cos(a)*r*h],J=(i,j)=>Math.sin(i*7.3+j*4.1+(f.t>>1)*2.7);
   for(let i=0;i<4;i++){const a=w+i*Math.PI/2;L.push({w:5,p:[0,1,2,3,4].map(j=>at(a-j*.06+J(i,j)*.13,92+j*17))});L.push({w:7,p:[0,1,2,3,4,5].map(j=>at(a-.15-j*.17,104+J(i+5,j)*7))})}return L}
+// ---------- Bóng rổ điện, rồng lửa, chưởng và mũi khoan ----------
+// Các hàm này chỉ tính tọa độ (x, y từ sàn lên, z vào trong là âm); 2D và 3D tự vẽ.
+const zig=(a,b,k,s)=>[0,1,2,3,4,5].map(i=>{const u=i/5,j=i&&i<5?k:0;return[lerp(a[0],b[0],u)+Math.sin(i*5.1+s)*j,lerp(a[1],b[1],u)+Math.cos(i*7.7+s*1.7)*j]});
+function sparks(f){if(f.st!=='sp'||f.et||f.c.k!=='hoop')return[];const t=f.t,s=(tick>>1)*2.3,h=f.c.h,L=[];
+  if(t>36&&t<56)for(let i=0;i<3;i++){const x=f.x-f.face*4+Math.sin(i*2.1+s)*70*h,y=f.y+175*h+Math.cos(i*2.1+s)*60*h;L.push({w:4,p:zig([f.x,f.y+170*h],[x,y],9,s+i)})}
+  if(t>=76&&t<92){const q=(t-76)/16;L.push({w:9*(1-q)+2,p:zig([f.ex,420],[f.ex,4],26,s)},{w:6*(1-q)+2,p:zig([f.ex-30,380],[f.ex,30],22,s+3)});for(const d of[-1,1])for(let i=0;i<2;i++)L.push({w:6*(1-q)+1.5,p:zig([f.ex,8],[f.ex+d*(60+q*170),6+i*34],12,s+d+i)})}return L}
+// đuôi sét của quả bóng rổ đang bay
+const ballBolts=(p,y)=>[0,1].map(i=>({w:4,p:zig([p.x,y],[p.x-p.vx*(8+i*3),y+p.vy*(8+i*3)+(i?18:-14)],10,(tick>>1)*2.3+i*4+p.x*.01)}));
+// thân rồng: các đốt lượn sóng sau đầu
+const wave=(p,i)=>Math.sin(p.life*.22+i*.5)*(6+i*1.1)*p.s;
+const dragonAt=p=>Array.from({length:17},(_,i)=>({x:p.x-Math.sign(p.vx)*i*11*p.s,y:wave(p,i),z:Math.cos(p.life*.22+i*.5)*(3+i*.6)*p.s,r:(i<2?11:14-i*.68)*p.s}));
+// chưởng: quả cầu gồng ở hông rồi luồng sáng; c là tâm cầu, L chiều dài luồng
+function kame(f){if(f.st!=='sp'||f.et||f.c.k!=='kame'||f.t<34)return null;const h=f.c.h,t=f.t;if(t<66)return{x:f.x-f.face*24*h,y:f.y+78*h,r:(6+(t-34)*.62+Math.sin(t*1.4)*2)*h,L:0};if(t>=98)return null;const e=t>90?(98-t)/8:1;return{x:f.x+f.face*66*h,y:f.y+116*h,r:(32+Math.sin(t*1.3)*4)*e,L:Math.min(640,(t-65)*60),e}}
+// mũi khoan: góc thân (0 là đứng thẳng), góc xoay quanh thân, và ba vòng xoắn hình nón phía mũi
+function drill(f){if(f.st!=='sp'||f.et||f.c.k!=='drill'||f.t<=9||f.ex===2)return null;const t=f.t,h=f.c.h,dive=f.ex===1,u=dive?1:clamp01((t-30)/13),end=dive?Math.atan2(f.vx*f.face,f.vy):Math.PI-.12,a=(end<0?end+2*Math.PI:end)*u*u,s=t*(dive?1.5:.7),cx=f.x,cy=f.y+88*h,H=[Math.sin(a)*f.face,Math.cos(a)],N=[H[1],-H[0]],L=[];
+  if(dive||t>34){const g=dive?1:(t-34)/10;for(let k=0;k<3;k++){const p=[];for(let i=0;i<=22;i++){const v=i/22,r=(62*(1-v)+3)*g*h,b=s*1.4+k*2.094+v*9,l=(-30+v*175)*h;p.push([cx+H[0]*l+N[0]*Math.cos(b)*r,cy+H[1]*l+N[1]*Math.cos(b)*r,Math.sin(b)*r])}L.push(p)}}return{a,s,L,dive}}
 function spPose(f){const e=f.et,t=f.t,s=Math.sin(tick*.5)*4;
   if(!e)return[[{...POSE.up,aF:[150+s,24],aB:[206-s,-24],l:-4,lF:[26,-30],lB:[-26,-22]},POSE.cover,{l:22,aF:[-30,96],aB:[-44,92],lF:[40,-56],lB:[-20,-40]},{l:-8,aF:[104+s,0],aB:[-104-s,0],lF:[28,-22],lB:[-28,-16]}][f.sv],.35,0];
   if(f.sv===0)return[e<28?{...POSE.up,aF:[120+Math.sin(e*.3)*40,10],aB:[-120+Math.sin(e*.3)*40,-10]}:e<56?POSE.cast:POSE.idle,.4,0];

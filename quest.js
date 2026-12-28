@@ -74,7 +74,7 @@ function paintMap(c){c.width=MW*2;c.height=MH*2;const g=c.getContext('2d');g.sca
 let mapAt=0;
 function lootIcon(c,l){const k=typeof l==='number'?loot(l):l;c.width=c.height=132;const g=c.getContext('2d');g.lineCap=g.lineJoin='round';g.translate(66,66);if(k.k==='t'){chest(g,0,40,.95,1);return}
   if(k.k==='w'){g.rotate(-.75);if(k.w.b===3){g.scale(2,2);prop(g,k.w.id,-4,-12,0,1)}else{g.scale(.98,.98);prop(g,k.w.id,k.w.b===2?-22:-44,0,0,1)}return}
-  const q=k.c,n={katana:'katana',water:'water',boss:'bubble',archery:'arrow',books:'book',beam:'star'}[q.k]||({rainbow:'star',vsign:'star',silk:'lotus',quake:'quake'}[q.prop]||q.prop);
+  const q=k.c,n={katana:'katana',water:'water',boss:'bubble',archery:'arrow',books:'book',beam:'star'}[q.k]||({rainbow:'star',vsign:'star',ebasket:'ebasket',silk:'lotus',quake:'quake'}[q.prop]||q.prop);
   for(let i=0;i<10;i++){const a=i*.628;line(g,[[Math.cos(a)*42,Math.sin(a)*42],[Math.cos(a)*56,Math.sin(a)*56]],6,i%2?'#ff8fc4':'#ffd23f')}prop(g,n,0,0,0,n==='star'?2.6:n==='quake'?1:1.35)}
 function mapUI(walk){showCoins();const cur=Math.min(20,P.lv+1);S.lv=Math.max(1,Math.min(S.lv,cur));if(!owns(S.sel[0]))S.sel[0]=0;
   const from=walk?Math.max(1,S.lv-1):S.lv,at=l=>{const[x,y]=NODE(l);return`left:${x/MW*100}%;top:${y/MH*100}%`};
