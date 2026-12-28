@@ -184,6 +184,8 @@ const SPECIAL={ // trả về true khi xong
  rain(f,o,t){if(t>14&&t<55&&t%6===0)shoot(f,f.c.prop,{x:o.x+(Math.random()-.5)*150,y:-20,vx:(Math.random()-.5)*2,vy:7.5,spin:.09,s:.95,r:24,dmg:5,push:3,kd:0,rain:1});return t>62},
  dash(f,o,t){if(t>9&&t<34){f.vx=f.face*(9.5+f.c.spd*.2);if(t%3===0)puff(f.x-f.face*20,GY-10,1,'#fff');if(!f.done&&strike(f,o,{reach:34,dmg:15,push:10,kd:1,lift:8,y:.55,sp:1}))f.done=1}else f.vx*=.75;return t>50},
  rise(f,o,t){if(t===6){f.vy=13;f.y=.1;f.vx=f.face*3.4}if(t>5&&t<26&&!f.done&&strike(f,o,{reach:42,dmg:16,push:6,kd:1,lift:12,y:.65,sp:1}))f.done=1;return t>28&&f.y<=0},
+ // múa ba lê lộn vòng như bánh xe: vừa lăn tới vừa bắn sao điện, kết bằng một ngôi sao lớn
+ wheel(f,o,t){if(t===10)sfx('spec');if(t>10&&t<58){f.vx=f.face*4.6;const i=(t-14)/9;if(i>=0&&i%1===0&&i<5){shoot(f,f.c.prop,{y:GY-f.y-(52+i*37%80)*f.c.h,x:f.x+f.face*58*f.c.h,vx:f.face*(9+i%3),spin:.32,s:.95,r:24,dmg:2.6,push:1.6,kd:0,stun:18,life:75});strike(f,o,{reach:46,dmg:2,push:3,stun:17,y:.5,sp:1});sfx('swing')}}else f.vx*=.7;if(t===64){shoot(f,f.c.prop,{y:GY-f.y-92*f.c.h,vx:f.face*10,spin:.2,s:2.2,r:42,dmg:7,push:11,lift:7,life:75});sfx('big');if(!calm&&!quiet)G.shake=7}return t>80},
  // súng nước: xịt 6 tia, tia cuối đẩy lùi thật xa
  water(f,o,t){if(t>=16&&t<=46&&t%6===4){const last=t===46;shoot(f,'water',{x:f.x+f.face*104*f.c.h,y:GY-f.y-98*f.c.h,vx:f.face*12,s:last?1.5:1,r:last?26:20,dmg:last?6:2.6,push:last?14:3.5,stun:18,kd:last?1:0,life:48,flat:1});f.vx=-f.face*1.6;sfx('swing')}return t>62},
  // kiếm samurai: ba thanh (hai tay và một thanh bay), chém hai nhát rồi phóng tia sét tầm xa. Gắn bằng k:'katana'
@@ -240,7 +242,7 @@ function think(f,o){
   if(f.arm&&d>150&&Math.random()<.07){n.w=8;return}
   const rch=f.arm?MV['w'+f.wk+(f.wn||0)].reach*(.5+.5*f.c.h)+8:120;
   if(d<NEAR&&f.mt>=50&&r<D.a*.22){n.g=8;return}
-  if(f.mt>=50&&r<D.a*.5&&(['boss','books','lixi','archery','water','katana','bounce','shot','roll','chi','beam','rain','stomp'].includes(f.c.k)?d>130&&d<430:d<170)){n.s=8;return}
+  if(f.mt>=50&&r<D.a*.5&&(['boss','books','lixi','archery','wheel','water','katana','bounce','shot','roll','chi','beam','rain','stomp'].includes(f.c.k)?d>130&&d<430:d<170)){n.s=8;return}
   if(d>rch){if(Math.random()<.35+D.a*.6){go(dir);if(d>260&&Math.random()<D.a)n.n=1;if(Math.random()<.1)n.u=8}return}
   if(Math.random()<D.a){if(r<.55){n.p=8;f.aiT=Math.min(f.aiT,9)}else if(r<.9)n.k=8;else{n.u=8;go(dir);f.jk=1}}
   else if(r<.35)go(-dir);else if(r<.35+D.b*.3)n.d=1}
@@ -335,6 +337,7 @@ function poseOf(f){
      case'bounce':case'roll':case'chi':case'beam':case'boss':p=t<15?(f.c.pre==='cover'?POSE.cover:f.c.pre==='kick'?POSE.kwind:POSE.wind):f.c.pre==='kick'?POSE.kick:POSE.cast;break;
      case'flurry':p=t<7?POSE.wind:t>48?POSE.p3:(t/4|0)%2?POSE.p1:POSE.p2;sp=.75;break;
      case'rain':p=POSE.up;break;case'dash':p=t<9?POSE.wind:t<36?POSE.fly:POSE.idle;if(f.c.prop==='ball'&&t>8&&t<36){const s=Math.sin(t*.9);p={l:22,aF:[-s*60,60],aB:[s*60,60],lF:[s*62,-30],lB:[-s*62,-30]};sp=.8}break;
+     case'wheel':p=t<10?{l:4,aF:[70,50],aB:[-70,-50],lF:[34,-62],lB:[-10,-46]}:t<58?{l:0,xa:1.05,aF:[142,6],aB:[-142,-6],lF:[44,0],lB:[-44,0]}:t<63?POSE.wind:t<76?{l:6,xa:1.1,aF:[104,-8],aB:[-120,-10],lF:[4,-2],lB:[-62,-8]}:POSE.idle;if(t>=10)e='win';sp=.6;break;
      case'rise':p=t<6?POSE.wind:f.c.prop==='rainbow'?{...POSE.kick,lF:[135,-4]}:{...POSE.up,aB:[-30,-60]};break;
      case'water':p=t<8?POSE.wind:{...POSE.cast,l:3+(t>15&&t%6<3?-5:0),aF:[74,22],aB:[62,30]};break;
      case'katana':{const q=t<14?0:t<24?1:t<28?2:t<34?3:t<44?0:4;p=[{l:-10,aF:[172,14],aB:[196,-14],lF:[26,-24],lB:[-20,-16]},{l:20,xa:1.1,aF:[66,-4],aB:[-60,-20],lF:[38,-26],lB:[-36,-6]},{l:14,aF:[40,-20],aB:[30,10],lF:[34,-24],lB:[-30,-6]},{l:4,xa:1.1,aF:[128,-6],aB:[96,-8],lF:[36,-22],lB:[-34,-6]},{l:16,xa:1.2,aF:[106,0],aB:[84,0],lF:[46,-28],lB:[-42,-4]}][q];sp=.7;break}

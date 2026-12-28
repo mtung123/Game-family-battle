@@ -23,7 +23,7 @@ const ENC=[
 function special(f,o){
   if(f.et){f.t=900;f.et++;f.vx*=f.y>0?1:.6;return ENC[f.sv](f,o,f.et-1)}
   if(f.t<=0){f.vx*=.6;f.face=o.x>=f.x?1:-1;if(f.t===-CH+1||f.t===-9)sfx('swing');if(f.t===0&&!calm&&!quiet)G.shake=5;return false}
-  if(f.y<=0&&!['dash','spin','rise'].includes(f.c.k))f.vx*=.6;
+  if(f.y<=0&&!['dash','spin','rise','wheel'].includes(f.c.k))f.vx*=.6;
   if(SPECIAL[f.c.k](f,o,f.t)){f.et=1;f.done=0;f.ex=o.x;f.face=o.x>=f.x?1:-1;if(!G.ffa)pop(ENAME[f.sv],f.x,GY-282*f.c.h,pal(f)[1])}return false}
 function startSp(f){f.sv=((f.sv??(f.i%4))+1)%4;set(f,'sp');f.t=-CH;f.et=0;f.inv=CH+(f.c.k==='rise'?16:0)}
 // đạn của chiêu gốc cũng đổi đường bay theo biến thể
@@ -49,6 +49,10 @@ function spFx(f){if(f.st!=='sp')return null;const P=pal(f),L=[],e=f.et,t=f.t,h=f
     const D=Math.max(130,Math.min(430,Math.abs(f.ex-X)));for(let i=0;i<5;i++){const x=X+f.face*(56+(D-56)*i/4),u=(e-12-i*11)/24,big=i===4;if(u<0){if(u>-.5)R(x,4,big?64:40,P[i%3],4,.8);continue}if(u>1)continue;B(x,(big?96:52)*(1-u*u*.8),big?460:330,P[i%3],.62*(1-u));B(x,(big?44:22)*(1-u),big?460:330,'#ffffff',.7*(1-u));I(th,x,40+u*(big?230:170),0,big?2:1.1,u*5);for(let j=0;j<4;j++)S(x+Math.cos(j*1.6+u*4)*34,((j*60+u*260)%260),Math.sin(j*1.6+u*4)*34,6*(1-u)+1,P[(i+j)%3])}
     burst(X+f.face*D,90,(e-56)/24)}
   return L}
+// góc lộn của chiêu bánh xe (4 vòng) và các tia điện xẹt quanh vành, mỗi tia là một đường gấp khúc [x,y] tính từ sàn lên
+const wheelA=f=>f.st==='sp'&&f.c.k==='wheel'&&!f.et&&f.t>10&&f.t<58?(f.t-10)/48*Math.PI*8:0;
+function bolts(f){const w=wheelA(f);if(!w)return[];const h=f.c.h,cy=f.y+98*h,L=[],at=(a,r)=>[f.x+f.face*Math.sin(a)*r*h,cy+Math.cos(a)*r*h],J=(i,j)=>Math.sin(i*7.3+j*4.1+(f.t>>1)*2.7);
+  for(let i=0;i<4;i++){const a=w+i*Math.PI/2;L.push({w:5,p:[0,1,2,3,4].map(j=>at(a-j*.06+J(i,j)*.13,92+j*17))});L.push({w:7,p:[0,1,2,3,4,5].map(j=>at(a-.15-j*.17,104+J(i+5,j)*7))})}return L}
 function spPose(f){const e=f.et,t=f.t,s=Math.sin(tick*.5)*4;
   if(!e)return[[{...POSE.up,aF:[150+s,24],aB:[206-s,-24],l:-4,lF:[26,-30],lB:[-26,-22]},POSE.cover,{l:22,aF:[-30,96],aB:[-44,92],lF:[40,-56],lB:[-20,-40]},{l:-8,aF:[104+s,0],aB:[-104-s,0],lF:[28,-22],lB:[-28,-16]}][f.sv],.35,0];
   if(f.sv===0)return[e<28?{...POSE.up,aF:[120+Math.sin(e*.3)*40,10],aB:[-120+Math.sin(e*.3)*40,-10]}:e<56?POSE.cast:POSE.idle,.4,0];

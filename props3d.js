@@ -43,6 +43,7 @@ export const ITEMS={
  balloon(g){['#ff5a8a','#ffd23f','#5fd07a','#4aa8ff','#b070ff'].forEach((c,i)=>add(g,new T.CapsuleGeometry(.052,.17,8,14),M(c,{roughness:.18}),-.42+i*.29,0,0,[0,0,Math.PI/2]))},
  coil(g){const m=M('#d9a55c',{roughness:.95});for(let i=0;i<4;i++)add(g,new T.TorusGeometry(.12-i*.006,.013,8,28),m,.03,-.1,-.03+i*.02,[.05*i,.06*i,0])},
  coil2(g){add(g,new T.TorusGeometry(.13,.011,8,28),M('#ff7ab0',{roughness:.6}),.02,-.12,0,null,[.7,1.2,1]);add(g,new T.CapsuleGeometry(.024,.12,6,12),M('#4aa8ff',{roughness:.4}),0,0,0,[0,0,Math.PI/2])},
+ boltstar(g){add(g,ext(star(.19,.085),.035,.028),M('#ffe23f',{roughness:.2,emissive:'#ffb400',emissiveIntensity:.7}));for(let i=0;i<5;i++){const a=(i+.5)/5*TAU+Math.PI/2,p=[[.09,0],[.16,.045],[.2,-.035],[.29,.03]].map(([r,s])=>[Math.cos(a)*r-Math.sin(a)*s,Math.sin(a)*r+Math.cos(a)*s,0]);for(let j=1;j<4;j++)add(g,tube([p[j-1],p[j]],.013,{rad:6}),GL('#6fe6ff',1.3))}},
  star(g){add(g,ext(star(.17,.075),.03,.025),M('#ffd23f',{roughness:.25,emissive:'#a86a00',emissiveIntensity:.35}))},
  ball(g){add(g,new T.SphereGeometry(.17,28,20),M('#ffffff'));const m=M('#1b1b22'),hex=new T.CircleGeometry(.056,5);for(const v of icoV()){const q=add(g,hex,m);q.position.copy(v).multiplyScalar(.1685);q.lookAt(v.clone().multiplyScalar(2));q.scale.z=1}},
  beachball(g){add(g,new T.SphereGeometry(.25,36,24),M('#ffffff',{map:beach(),roughness:.2}))},
