@@ -260,3 +260,14 @@ header .wallet,header button{flex:0 0 auto}.is-low #select #ostage{flex:0 1 auto
 .is-low #dlg>.look{height:100%;padding:9px 12px;gap:12px;grid-template-columns:150px minmax(0,1fr)}.is-low .lkp button{min-height:34px}.is-low .lkt button{min-height:36px;padding:3px 9px;font-size:14px}.is-low .lkr{gap:6px}.is-low .lkr .big{min-height:40px}
 .is-low #slots .lkb{min-height:32px;font-size:12.5px;margin-top:4px;padding:2px 3px;white-space:nowrap}.is-por #slots .lkb{font-size:13px;min-height:36px}
 .lkg h3{color:var(--ink);grid-column:1/-1;margin:2px 0 -2px;font:800 15px/1.2 "Be Vietnam Pro",sans-serif;text-align:left}
+/* bảng điểm và chọn thêm chiêu giữa hai hiệp */
+.key.mv{touch-action:none}.mvs.many{gap:4px}.grp .mvs.many .key.mv{width:34px;height:34px!important;border-radius:10px;border-width:2px}
+.is-por .touch.ffa .mvs.many,.is-por.touch.ffa .mvs.many{grid-template-columns:repeat(9,34px)}.is-por .touch.ffa[data-screen=fight]:has(.many) #pads,.is-por.touch.ffa[data-screen=fight]:has(.many) #pads{padding-top:98px}
+/* máy ngang: nhiều chiêu thì xếp một hàng dưới thanh máu, chừa chỗ cho võ sĩ */
+:root:not(.is-por) .touch.ffa[data-screen=fight]:has(.many) #pads{top:0;align-items:end}:root:not(.is-por) .touch.ffa:has(.many) #pads .grp{position:static}:root:not(.is-por) .touch.ffa .mvs.many{display:flex;flex-wrap:wrap;justify-content:flex-end;top:calc(var(--it,0px) + 50px);bottom:auto;right:max(12px,var(--ir));max-width:calc(100% - 150px)}:root:not(.is-por) .touch.ffa .grp .mvs.many .key.mv{width:38px;height:38px!important}
+#ros u{text-decoration:none;color:var(--sun)}
+#dlg>.pick3{grid-template-columns:230px minmax(0,1fr)}.pkr{align-content:start;grid-template-rows:auto minmax(0,1fr)}.pick3 .rank{overflow-y:auto;margin:0}.pick3 .rank li{padding:4px 8px}.pick3 .rank span{display:grid;justify-items:end;line-height:1.15;font-weight:800}.pick3 .rank u{text-decoration:none;font-weight:500;font-size:12.5px}.pick3 .rank .dn b::after{content:" ✓";color:#1f8f4a}
+.pick3 .lkr{grid-template-rows:auto minmax(0,1fr) auto}#pkn{font-weight:800;font-size:16px}.pk0{display:grid;place-content:center;text-align:center;font-size:18px;line-height:1.5}
+.is-low #dlg>.pick3{grid-template-columns:210px minmax(0,1fr)}.is-por #dlg>.pick3{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.is-por .pick3 .pkr{display:grid;grid-template-columns:1fr;grid-template-rows:auto auto}.is-por .pick3 .pkr>b{grid-column:auto}.is-por .pick3 .rank{max-height:230px}
+.pick3 .rank{align-content:start}.pick3 .rank b{font:700 15px/1.2 "Be Vietnam Pro",sans-serif;overflow-wrap:anywhere}.is-low .pick3 .rank{grid-template-columns:1fr}.is-low .pick3 .rank li{padding:2px 6px}
+:root:not(.is-por) .touch.ffa .mvs.many{right:calc(max(12px,var(--ir)) + 112px);max-width:calc(100% - 224px)}

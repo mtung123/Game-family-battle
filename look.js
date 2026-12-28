@@ -33,13 +33,13 @@ function dress(c,L){if(plainL(L))return c;const o={...c,lk:L.slice(1).join()},h=
   if(L[3])o.armor=ARMS[L[3]];if(L[4]){o.bk=BACKS[L[4]].k;o.quiver=0}return o}
 
 // ---------- Đổi chiêu trong trận ----------
-function setMv(f,k){if(f.c.boss)return;const l=f.mvs||[f.i];k=l[k]===undefined?0:k;const m=CHARS[l[k]];f.mi=k;f.c.k=m.k;f.c.prop=m.prop;f.c.mv=m.mv;f.c.pre=m.pre}
+function setMv(f,k){const l=f.mvs||[f.i];k=l[k]===undefined?0:k;const m=CHARS[l[k]];f.mi=k;f.c.k=m.k;f.c.prop=m.prop;f.c.mv=m.mv;f.c.pre=m.pre}
 const wantMv=(f,n)=>{if(n.mi!==undefined&&n.mi!==(f.mi||0)&&f.st!=='sp')setMv(f,n.mi)};
 let ME=null; // trang bị của người đang chơi ở trận này
 const mvOf=()=>S.mode==='net'||S.mode==='ffa'?ME?.[0]||[]:[];
-function moveKey(k){const l=mvOf(),n=+k[1];if(l[n]===undefined||l.length<2)return;S.mi=n;if(!NET&&G.ffa)meF().in.mi=n;
+function moveKey(k){const l=mvOf(),n=k==='mn'?((S.mi||0)+1)%l.length:+k.slice(1);if(l[n]===undefined||l.length<2)return;S.mi=n;if(!NET&&G.ffa)meF().in.mi=n;
   document.querySelectorAll('#pads .mv').forEach((b,i)=>b.classList.toggle('on',i===n));if(!app.classList.contains('touch'))say(CHARS[l[n]].mv,700)}
-const movesHTML=()=>{const l=mvOf();return l.length<2?'':`<div class="mvs">${l.map((i,k)=>`<div class="key mv${k===(S.mi||0)?' on':''}" role="button" aria-label="Chiêu ${CHARS[i].mv}" data-p="0" data-k="m${k}"><canvas data-mi="${i}"></canvas></div>`).join('')}</div>`};
+const movesHTML=()=>{const l=mvOf();return l.length<2?'':`<div class="mvs${l.length>4?' many':''}">${l.map((i,k)=>`<div class="key mv${k===(S.mi||0)?' on':''}" role="button" aria-label="Chiêu ${CHARS[i].mv}" data-p="0" data-k="m${k}"><canvas data-mi="${i}"></canvas></div>`).join('')}</div>`};
 // hình nhỏ của chiêu: đạo cụ của chiêu đó trên nền màu
 const MCOL=['#ff8fb4','#7fe9ff','#ffd23f','#9dff8a','#d3b3ff','#ffb070'];
 function moveIcon(c,i){const s=c.width=c.height=88,g=c.getContext('2d'),m=CHARS[i],k=m.prop||'katana',z={kiss:.72,katana:.62,arrow:.95,ebasket:1.1,feather:1.25,thumb:.8,drill:1.15,lixi:1.45,arrow2:1,ball:1.4,dragon:.8,quake:.95,water:1.1}[k]||1.05;
