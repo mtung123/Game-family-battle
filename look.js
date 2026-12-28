@@ -1,7 +1,8 @@
 // ---------- Trang bị trước trận: tối đa 4 tuyệt chiêu, màu tóc, quần áo, giáp, vũ khí đeo lưng ----------
 // Dùng chung cho bản 2D và 3D (hai file giống hệt nhau). Ngoại hình chỉ để đẹp, không đổi sức mạnh.
-// Gói gửi qua mạng: L = [[số thứ tự nhân vật có chiêu đó, ...], tóc, quần áo, giáp, vũ khí], 0 là như cũ.
-const HAIRS=[['Như cũ'],['Đen','#17131a'],['Nâu','#7a4a28'],['Vàng','#f2c14a'],['Cam','#f07a22'],['Đỏ','#d92b34'],['Hồng','#ff6fb0'],['Tím','#8d4fe0'],['Xanh biển','#2b86f5'],['Xanh lá','#26ad62'],['Bạch kim','#e6e7ee']];
+// Gói gửi qua mạng: L = [[số thứ tự nhân vật có chiêu đó, ...], màu tóc, quần áo, giáp, vũ khí, kiểu tóc], 0 là như cũ.
+const HAIRS=[['Như cũ'],['Đen','#17131a'],['Nâu','#7a4a28'],['Vàng','#f2c14a'],['Cam','#f07a22'],['Đỏ','#d92b34'],['Hồng','#ff6fb0'],['Tím','#8d4fe0'],['Xanh biển','#2b86f5'],['Xanh lá','#26ad62'],['Bạch kim','#e6e7ee'],['Khói','#8f939f',.12],['Khói xanh','#7391a8',.2],['Khói tím','#8f7fa6',.2]];
+const STYS=[{n:'Kiểu cũ'},{n:'Tóc dài',k:'long'},{n:'Dài xoăn',k:'wavy'},{n:'Tóc xoăn',k:'curly'},{n:'Tóc xù',k:'afro'}];
 const OUTS=[{n:'Như cũ'},
  {n:'Võ phục',c:{top:'#f6f1e4',pat:'gi',vc:'#c8242f',sleeve:'#c8242f',bot:'wide',bc:'#f6f1e4',shoe:'flip',sc:'#a9793f'}},
  {n:'Ninja',c:{top:'#23222f',pat:'gi',vc:'#34324a',sleeve:'#23222f',bot:'pants',bc:'#23222f',shoe:'shoe',sc:'#17161f',band:'#e8344a'}},
@@ -18,15 +19,16 @@ const BACKS=[{n:'Không'},{n:'Song kiếm',k:'sk'},{n:'Đại đao',k:'dd'},{n:'
 
 function cleanL(i,L){const n=(v,a)=>Number.isInteger(v)&&v>0&&v<a.length?v:0;if(!Array.isArray(L))L=[];
   const m=i===BOSS?[]:[...new Set(Array.isArray(L[0])?L[0]:[])].filter(k=>Number.isInteger(k)&&k>=0&&k<CHARS.length&&k!==BOSS).slice(0,4);
-  return[m.length?m:[i],n(L[1],HAIRS),n(L[2],OUTS),n(L[3],ARMS),n(L[4],BACKS)]}
+  return[m.length?m:[i],n(L[1],HAIRS),n(L[2],OUTS),n(L[3],ARMS),n(L[4],BACKS),CHARS[i].bird?0:n(L[5],STYS)]}
 // lưu theo tên nhân vật, để thêm bớt nhân vật sau này không bị lệch
 let LOOKS=null;const looks=()=>LOOKS??=store.get('look',{});
-function myL(i){const q=looks()[CHARS[i].id];return cleanL(i,q&&[(q.m||[]).map(byId),q.h,q.o,q.a,q.w])}
-function setL(i,L){looks()[CHARS[i].id]={m:L[0].map(k=>CHARS[k].id),h:L[1],o:L[2],a:L[3],w:L[4]};store.set('look',LOOKS)}
-const plainL=L=>!L||!(L[1]||L[2]||L[3]||L[4]);
+function myL(i){const q=looks()[CHARS[i].id];return cleanL(i,q&&[(q.m||[]).map(byId),q.h,q.o,q.a,q.w,q.s])}
+function setL(i,L){looks()[CHARS[i].id]={m:L[0].map(k=>CHARS[k].id),h:L[1],o:L[2],a:L[3],w:L[4],s:L[5]};store.set('look',LOOKS)}
+const plainL=L=>!L||!(L[1]||L[2]||L[3]||L[4]||L[5]);
 // Nhân vật sau khi thay đồ: giữ nguyên khuôn mặt, dáng người và chỉ số
 function dress(c,L){if(plainL(L))return c;const o={...c,lk:L.slice(1).join()},h=HAIRS[L[1]][1],t=OUTS[L[2]].c;
-  if(h){if(c.bird)o.top=h;else{o.brow=c.brow||((c.kid??c.h<.9)?'#2e211e':c.hc||'#2a2026');o.hc=h;o.dye=1;o.hl=o.grey=o.salt=0}}
+  if(L[5]&&!c.bird){o.hair=STYS[L[5]].k;o.curl=o.clip=0;if(c.hair==='white')o.hc='#d9d6d2'}
+  if(h){if(c.bird)o.top=h;else{o.brow=c.brow||((c.kid??c.h<.9)?'#2e211e':c.hc||'#2a2026');o.hc=h;o.dye=HAIRS[L[1]][2]||.55;o.hl=o.grey=o.salt=0}}
   if(t){if(c.bird)Object.assign(o,{scarf:t.cape||t.vc||t.top,cape:t.cape});else{const b=c.band;Object.assign(o,PLAIN,t);if(b&&!t.band)o.band=b;if(c.bot==='dress'||c.bot==='gown')o.bag=c.bag}}
   if(L[3])o.armor=ARMS[L[3]];if(L[4]){o.bk=BACKS[L[4]].k;o.quiver=0}return o}
 
@@ -86,26 +88,26 @@ function armHorn(g,A){const co=A.lam?'#ffd23f':A.t;for(const s of[-1,1]){g.save(
 
 // ---------- Phòng thay đồ ----------
 let lkTab='m',lkT=0;
-const LKT=[['m','Chiêu'],['h','Tóc'],['o','Quần áo'],['a','Giáp'],['w','Vũ khí']],LKI={h:1,o:2,a:3,w:4},LKA={h:HAIRS,o:OUTS,a:ARMS,w:BACKS};
+const LKT=[['m','Chiêu'],['h','Tóc'],['o','Quần áo'],['a','Giáp'],['w','Vũ khí']],LKI={h:1,o:2,a:3,w:4,s:5},LKA={h:HAIRS,o:OUTS,a:ARMS,w:BACKS};
 function lookUI(){const i=S.sel[0],c=CHARS[i],L=myL(i);if(c.boss&&lkTab==='m')lkTab='h';
   dlg(`<div class="lkp"><canvas id="lkc"></canvas><b>${esc(nameOf(i))}</b><button data-lk="rnd">Ngẫu nhiên</button><button data-lk="old">Như cũ</button></div><div class="lkr"><div class="lkt" role="tablist">${LKT.filter(t=>!(c.boss&&t[0]==='m')).map(([k,n])=>`<button role="tab" data-lk="t${k}" aria-selected="${lkTab===k}">${c.bird&&k==='h'?'Lông':n}</button>`).join('')}</div><p id="lkn"></p><div class="lkg ${lkTab}"></div><button class="big" data-lk="ok">Xong</button></div>`);
   $('dlg').firstElementChild.classList.add('look');const g=document.querySelector('.lkg');
   if(lkTab==='m')g.innerHTML=[i,...CHARS.keys()].filter((k,n)=>k!==BOSS&&(n===0||k!==i)).map(k=>`<button data-lkm="${k}"><canvas></canvas><span>${CHARS[k].mv}<small>${esc(nameOf(k))}</small></span><i></i></button>`).join('');
-  else g.innerHTML=LKA[lkTab].map((o,n)=>`<button data-lkv="${n}">${lkTab==='h'?`<i class="sw" style="background:${o[1]||(c.bird?c.top:c.hc||(c.hair==='white'?'#dcd9d6':'#241d24'))}"></i>`:'<canvas></canvas>'}<b>${lkTab==='h'?o[0]:o.n}</b></button>`).join('');
-  g.querySelectorAll('canvas').forEach((q,n)=>{if(lkTab==='m')return moveIcon(q,+q.parentNode.dataset.lkm);const l=L.slice();l[LKI[lkTab]]=n;mini(q,i,l,lkTab)});lookMark()}
+  else g.innerHTML=(lkTab==='h'&&!c.bird?`<h3>Kiểu tóc</h3>${STYS.map((o,n)=>`<button data-lkv="${n}" data-lkf="s"><canvas></canvas><b>${o.n}</b></button>`).join('')}<h3>Màu tóc</h3>`:'')+LKA[lkTab].map((o,n)=>`<button data-lkv="${n}">${lkTab==='h'?`<i class="sw" style="background:${o[1]||(c.bird?c.top:c.hc||(c.hair==='white'?'#dcd9d6':'#241d24'))}"></i>`:'<canvas></canvas>'}<b>${lkTab==='h'?o[0]:o.n}</b></button>`).join('');
+  g.querySelectorAll('canvas').forEach((q,n)=>{if(lkTab==='m')return moveIcon(q,+q.parentNode.dataset.lkm);const l=L.slice();l[lkTab==='h'?5:LKI[lkTab]]=n;mini(q,i,l,lkTab)});lookMark()}
 // ô nhỏ: chính nhân vật đang mặc thử, vẽ phẳng cho nhẹ
-function mini(q,i,L,t){q.width=q.height=190;const g=q.getContext('2d'),c=dress(CHARS[i],L),z=1.06;g.translate(t==='w'?102:90,183);g.scale(z,z);drawFighter(g,c,{...POSE.idle,l:2},{face:1})}
+function mini(q,i,L,t){q.width=q.height=190;const g=q.getContext('2d'),c=dress(CHARS[i],L),z=t==='h'?1.5:1.06;g.translate(t==='w'?102:t==='h'?92:90,t==='h'?(kidOf(c)?298:304):183);g.scale(z,z);drawFighter(g,c,{...POSE.idle,l:t==='h'?0:2},{face:1,noarm:t==='h'})}
 function lookMark(){const i=S.sel[0],L=myL(i);document.querySelectorAll('[data-lkm]').forEach(b=>{const n=L[0].indexOf(+b.dataset.lkm);b.setAttribute('aria-pressed',n>=0);b.querySelector('i').textContent=n>=0?n+1:''});
-  document.querySelectorAll('[data-lkv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.lkv===L[LKI[lkTab]]));
+  document.querySelectorAll('[data-lkv]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.lkv===L[LKI[b.dataset.lkf||lkTab]]));
   $('lkn').textContent=lkTab==='m'?`Đã chọn ${L[0].length} trong tối đa 4 chiêu. Vào trận bấm hình chiêu để đổi.`:'Chỉ để cho đẹp, không đổi sức mạnh.';
   const q=$('lkc');clearTimeout(lkT);if(q)lkT=setTimeout(()=>face(q,i,1,L),window.View&&!plainL(L)?60:0)}
 function lookSet(i,L){setL(i,cleanL(i,L));if(NET)send({pick:myPick()});lookMark()}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lk],[data-lkm],[data-lkv]');if(!b)return;const i=S.sel[0],L=myL(i),d=b.dataset;
   if(d.lkm!==undefined){const k=+d.lkm,n=L[0].indexOf(k);if(n>=0){if(L[0].length<2){$('lkn').textContent='Phải giữ ít nhất một chiêu. Chọn thêm chiêu khác rồi bỏ chiêu này.';return}L[0].splice(n,1)}else if(L[0].length>3){$('lkn').textContent='Đủ 4 chiêu rồi. Bấm vào một chiêu đang chọn để bỏ bớt.';return}else L[0].push(k);return lookSet(i,L)}
-  if(d.lkv!==undefined){L[LKI[lkTab]]=+d.lkv;return lookSet(i,L)}
+  if(d.lkv!==undefined){L[LKI[d.lkf||lkTab]]=+d.lkv;lookSet(i,L);if(lkTab==='h'&&!d.lkf)document.querySelectorAll('.lkg canvas').forEach((q,n)=>{const l=L.slice();l[5]=n;mini(q,i,l,'h')});return}
   if(d.lk==='open')return lookUI();if(d.lk==='ok'){$('dlg').hidden=true;return selectUI()}
-  if(d.lk==='old'){lookSet(i,[[i],0,0,0,0]);return lookUI()}
-  if(d.lk==='rnd'){const r=a=>Math.random()*a.length|0,p=[...CHARS.keys()].filter(k=>k!==BOSS&&k!==i).sort(()=>Math.random()-.5);lookSet(i,[[i,...p.slice(0,3)],r(HAIRS),r(OUTS),1+Math.random()*(ARMS.length-1)|0,1+Math.random()*(BACKS.length-1)|0]);return lookUI()}
+  if(d.lk==='old'){lookSet(i,[[i],0,0,0,0,0]);return lookUI()}
+  if(d.lk==='rnd'){const r=a=>Math.random()*a.length|0,p=[...CHARS.keys()].filter(k=>k!==BOSS&&k!==i).sort(()=>Math.random()-.5);lookSet(i,[[i,...p.slice(0,3)],r(HAIRS),r(OUTS),1+Math.random()*(ARMS.length-1)|0,1+Math.random()*(BACKS.length-1)|0,r(STYS)]);return lookUI()}
   lkTab=d.lk[1];lookUI()});
 const lookBtn=()=>'<button class="lkb" data-lk="open">Chọn chiêu, đồ</button>';
 const mvNames=(i,L)=>L[0].length<2?CHARS[L[0][0]].mv:'Mang '+L[0].length+' tuyệt chiêu';

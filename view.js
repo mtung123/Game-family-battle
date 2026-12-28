@@ -23,7 +23,7 @@ function mount(P){const c=P.c;if(!c.bk)return P;const K=c.kid??c.h<.9,s=P.owl?.7
   else{put1('bow',.12,.05,-.03,.5,.95);for(const x of[-.1,-.03,.04])put1('arrow',x-.05,.2,.0,1.9-x*2,.72)}
   g.position.set(0,P.owl?.36:.02,z);g.scale.setScalar(s);(P.owl?P.bod:P.B[2]).add(g);return P}
 const make=c=>mount(build(c));
-function person(i,side,L){const k=i+'/'+side+'/'+(L?L.slice(1).join():'');let p=cast.get(k);if(!p){for(const[q,o]of cast)if(cast.size>=(G.ffa?G.f.length:4)&&!o.busy){o.root.removeFromParent();o.dispose();cast.delete(q)}p=make(dress(CHARS[i],L));p.top=p.owl?1.36:p.m.H*(CHARS[i].hair==='afro'?1.13:1.05);p.hold={};scene.add(p.root)}else cast.delete(k);cast.set(k,p);return p}
+function person(i,side,L){const k=i+'/'+side+'/'+(L?L.slice(1).join():'');let p=cast.get(k);if(!p){for(const[q,o]of cast)if(cast.size>=(G.ffa?G.f.length:4)&&!o.busy){o.root.removeFromParent();o.dispose();cast.delete(q)}p=make(dress(CHARS[i],L));p.top=p.owl?1.36:p.m.H*(p.c.hair==='afro'?1.13:1.05);p.hold={};scene.add(p.root)}else cast.delete(k);cast.set(k,p);return p}
 // ---------- Hiệu ứng: xin lại từng khung hình, cái nào không được xin thì ẩn ----------
 const pool=new Map();let frame=0;
 // loạn đấu: mỗi võ sĩ đứng ở một hàng riêng. LAY là lớp của người đang vẽ, OZ là độ sâu của lớp đó

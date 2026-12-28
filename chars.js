@@ -331,6 +331,7 @@ function head(g,c,o,skin,hc){
   // tóc muối tiêu: hai bên bạc nhiều, đỉnh đầu bạc ít
   if(c.salt)for(let i=0;i<130;i++){const x=(i*37%61)-30,y=-40+(i*23%41),sd=Math.abs(x)>19;if(!sd&&i%3===0)continue;g.globalAlpha=sd?.9:.6;line(g,[[x,y],[x*1.07,y-4]],1,sd?'#cfccd0':'#a5a1a8');g.globalAlpha=1}
   if(!c.salt)for(const[a,b,d]of[[-16,-14,-26],[-6,-6,-30],[8,10,-31],[18,21,-26]]){g.beginPath();g.moveTo(a*.7,-41);g.quadraticCurveTo(b*1.1,-36,b*1.25,d);g.lineWidth=1.8;g.strokeStyle=c.hair==='white'&&!c.hc?'#fff':c.hl||'#ffffff2b';g.stroke()}
+  if(c.hair==='curly'||c.hair==='afro'){g.lineWidth=1.7;g.strokeStyle='#0000003a';for(let i=0;i<60;i++){const x=(i*37%97)-48,y=-60+(i*23%67);g.beginPath();g.arc(x,y,3.6,i,i+4.3);g.stroke()}g.strokeStyle='#ffffff38';for(let i=0;i<26;i++){const x=(i*41%89)-44,y=-58+(i*29%52);g.beginPath();g.arc(x,y,2.6,i,i+3);g.stroke()}}
   g.restore();g.restore();
   if(c.band){g.save();g.clip(fp);line(g,[[-34,-14],[2,-17],[36,-14]],9.5,INK);line(g,[[-34,-14],[2,-17],[36,-14]],5.5,c.band);g.restore();dot(g,X,-16.6,4.6,INK);dot(g,X,-16.6,2.6,'#e8344a')}
   if(c.hair==='wisp')for(const[a,b,q,y]of[[-4,-11,-17,-15],[-3,-8,-12,-12],[-2,-3,-7,-13],[1,2,0,-11],[2,7,5,-14],[4,12,12,-12],[5,16,18,-16]]){g.beginPath();g.moveTo(a,-29);g.quadraticCurveTo(b,-22,q,y);g.lineWidth=1.5;g.strokeStyle=hc;g.stroke()}

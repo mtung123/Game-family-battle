@@ -147,8 +147,8 @@ const HAIR={
  half:{v:[.016,.010,.013],part:.2,g:[[130,-1.35,1.35,.073,.112,.1,[.12,.28,-1],.05,.04,.0105],[60,1.3,4.98,.03,.1,.07,[0,-.1,-1],.1,.03,.0105],[230,1.85,4.43,-.03,.085,.36,[0,-1,-.1],.8,.05,.0125]]},
  bob:{v:[.018,.014,.016],part:.45,g:[[70,-1.2,1.2,.072,.112,.17,[1,-.2,.2],.8,.05,.012,1],[180,1.0,5.28,-.01,.1,.13,[0,-1,-.05],.8,.05,.013]]},
  wavy:{v:[.022,.016,.018],part:.4,g:[[80,-1.2,1.2,.072,.112,.27,[1,-.05,.2],.6,.9,.013,1],[190,1.0,5.28,-.01,.1,.27,[0,-1,-.05],.7,.9,.0135]]},
- curly:{v:[.024,.018,.02],g:[[230,0,6.28,.02,.114,.045,[0,.2,0],.15,2.4,.011]],out:1},
- afro:{v:[.05,.045,.045],g:[[420,0,6.28,-.02,.115,.045,[0,.1,0],0,2.6,.010]],out:1.5},
+ curly:{v:[.021,.015,.017],g:[],puff:[330,.0125,.92]},
+ afro:{v:[.05,.042,.044],g:[],puff:[430,.0165,.9]},
  braid:{v:[.01,.009,.01],g:[[120,-1.3,1.3,.074,.112,.07,[0,.2,-1],.05,.05,.009],[80,1.2,5.08,.0,.09,.05,[0,-.7,-.5],.2,0,.009]],braid:1},
  wisp:{v:[.016,.011,.012],part:.3,g:[[110,-1.3,1.3,.074,.112,.085,[.15,.3,-1],.02,.06,.01],[100,1.2,5.08,-.02,.09,.06,[0,.35,-1],0,.04,.01],[38,-.6,.6,.084,.098,.05,[.04,-.4,1],.55,.05,.0034]],bun:1},
  bun:{v:[.013,.010,.011],part:.3,g:[[110,-1.3,1.3,.072,.112,.085,[.15,.25,-1],.02,.04,.01],[100,1.2,5.08,-.02,.09,.06,[0,.35,-1],0,.04,.01]],bun:1}
@@ -179,6 +179,7 @@ function hairGeo(c,S,m){
     if(st.bun&&Math.cos(a)<.2){flow.set(-p.x*6,.045-p.y,-.09-p.z).multiplyScalar(9)}
     flow.normalize();const d=new T.Vector3(p.x*9,p.y*6,p.z*8).normalize().multiplyScalar(.35).add(flow).normalize();
     lock(p,d,len*(len<.1?1.25:1)*(.78+R()*.4),gr,cu,wd*(len<.1?1.35:1.1)*(.7+R()*.5),flow,R())}
+  if(st.puff){const[n,r,k]=st.puff;for(let i=0;i<n;i++){const y=L(-.075,.1155,(i+.5)/n),a=((i*2.39996)%TAU)-Math.PI;if(y<hl(a)+r*.55)continue;const q=capAt(a,y,k),z=r*(.8+R()*.45);blobInto(B,new T.Vector3(q[0]+(R()-.5)*.006,q[1]+(R()-.5)*.006,q[2]+(R()-.5)*.006),z,z*.92,z,R()*3,[0,0],[1,0],6)}B.lk=null}
   if(st.braid)for(const s of[-1,1])for(let i=0;i<12;i++)for(const k of[-1,1]){const y=-.035-i*.019,p=new T.Vector3(s*(.074+Math.min(i,3)*.006)+k*.006,y,-.035+Math.min(i,4)*.012);blobInto(B,p,.0115-i*.0003,.0145,.0115-i*.0003,k*.6)}
   if(st.bun){const p=new T.Vector3(0,.055,-.115);for(let i=0;i<26;i++){const a=i/26*TAU,r=.028;blobInto(B,new T.Vector3(p.x+Math.cos(a)*r,p.y+Math.sin(a)*r,p.z-.006),.018,.018,.022,a)}blobInto(B,p.clone().setZ(-.135),.026,.026,.02,0)}
   return[M.p.length?M.build():null,B.p.length?B.build():null,B.lk]}
@@ -297,8 +298,8 @@ export function buildPerson(c){
   const lids=[],eyes=[],lm=mk({color:mul(F.sk,.95),roughness:.55}),lk=mk({color:c.lash?'#1a1012':'#2a1c1a',roughness:.8,side:T.DoubleSide});
   for(const q of[-1,1]){const z=S.depth(S.ex,S.ey)-(m.kid?.0208:.0182),g=new T.Group();g.scale.setScalar(m.kid?1.42:m.fem?1.3:1.2);g.position.set(q*S.ex,S.ey,z);g.rotation.y=q*.2;hd.add(g);const e=new T.Mesh(new T.SphereGeometry(.0129,24,18),mk({map:eyeTex(c.ic||'#4a2c1e'),roughness:.12,envMapIntensity:1}));e.rotation.y=-q*.2;g.add(e);eyes.push(e);
     const st={};for(const[n,o]of[['calm',1],['angry',.78],['shut',0]]){const[a,b]=lidGeo(c,F,S,q,o);st[n]=[a,b]}const a=new T.Mesh(st.calm[0],lm),b=new T.Mesh(st.calm[1],lk);g.add(a,b);lids.push([a,b,st])}
-  const hc=c.hc||(c.hair==='white'?'#d9d6d2':'#1b1517'),hcol=c.hair==='white'&&!c.hc?'#d6d3cf':hc,[h1,h2,hl]=hairGeo(c,S,m),hm=mk({color:mul(hcol,c.salt?1.9:1.35),map:strands(),roughness:.5,envMapIntensity:.75,...(c.old?{emissive:'#ffffff',emissiveIntensity:.2,emissiveMap:strands()}:c.dye?{emissive:hc,emissiveIntensity:.55}:{})}),hb=c.hl||c.grey||c.salt?mk({color:c.salt?'#c4c1c5':c.grey?'#7d777a':mul(c.hl.slice(0,7),.9),map:strands(),roughness:.5}):hm;
-  if(h1)put(h1,hm);if(h2)put(h2,hm);if(hb!==hm&&h2){const q=h2.clone(),ix=h2.index.array,keep=[],pp=h2.attributes.position.array;for(let i=0;i<ix.length;i+=3){const x=pp[ix[i]*3],lockN=(hl[i/3]||1)%4;if(c.salt?lockN<(Math.abs(x)>.045||pp[ix[i]*3+1]<.05?2:1):c.grey?Math.abs(x)>.058&&pp[ix[i]*3+1]<.055:lockN===0)keep.push(ix[i],ix[i+1],ix[i+2])}q.setIndex(keep);const o=put(q,hb);o.scale.setScalar(1.004)}
+  const hc=c.hc||(c.hair==='white'?'#d9d6d2':'#1b1517'),hcol=c.hair==='white'&&!c.hc?'#d6d3cf':hc,[h1,h2,hl]=hairGeo(c,S,m),hm=mk({color:mul(hcol,c.salt?1.9:1.35),map:strands(),roughness:.5,envMapIntensity:.75,...(c.old?{emissive:'#ffffff',emissiveIntensity:.2,emissiveMap:strands()}:c.dye?{emissive:hc,emissiveIntensity:c.dye}:{})}),hb=c.hl||c.grey||c.salt?mk({color:c.salt?'#c4c1c5':c.grey?'#7d777a':mul(c.hl.slice(0,7),.9),map:strands(),roughness:.5}):hm;
+  if(h1)put(h1,hm);if(h2)put(h2,hm);if(hb!==hm&&h2){const q=h2.clone(),ix=h2.index.array,keep=[],pp=h2.attributes.position.array;for(let i=0;i<ix.length;i+=3){const x=pp[ix[i]*3],lockN=(hl?.[i/3]||1)%4;if(c.salt?lockN<(Math.abs(x)>.045||pp[ix[i]*3+1]<.05?2:1):c.grey?Math.abs(x)>.058&&pp[ix[i]*3+1]<.055:lockN===0)keep.push(ix[i],ix[i+1],ix[i+2])}q.setIndex(keep);const o=put(q,hb);o.scale.setScalar(1.004)}
   if(c.beard){const M=new Mesh(),rr=rnd(5);for(let i=0;i<240;i++){const a=(rr()*2-1)*1.25,y=-.06-rr()*.05-(Math.abs(a)<.35?.02:0),q=S.at(a,Math.max(-.112,y),0);if(Math.abs(a)>1&&y<-.09)continue;blobInto(M,new T.Vector3(q[0]*1.0,q[1]-.004,q[2]+.0005),.0052,.0125,.0052,(rr()-.5)*.6,[0,0],[1,0],4)}put(M.build(),mk({color:c.beard,roughness:.85}))}
   if(c.goat){const M=new Mesh(),rr=rnd(9);for(let i=0;i<46;i++){const a=(rr()*2-1)*.17,y=-.098-rr()*.012,q=S.at(a,y,0);blobInto(M,new T.Vector3(q[0],q[1]-.003,q[2]+.0006),.0011,.0062,.0011,(rr()-.5)*.5,[0,0],[1,0],4)}put(M.build(),mk({color:c.goat,roughness:.9}))}
   if(c.mous){const M=new Mesh();for(const q of[-1,1])for(let i=0;i<9;i++){const t=i/8,x=q*(.002+t*.024),y=-.0555-t*t*.008;blobInto(M,new T.Vector3(x,y,S.depth(x,y)+.0015),.0042,.0048*(1-t*.5),.003,q*-.5,[0,0],[1,0],4)}put(M.build(),mk({color:c.mous,roughness:.9}))}
