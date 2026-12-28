@@ -23,7 +23,7 @@ const ENC=[
 function special(f,o){
   if(f.et){f.t=900;f.et++;f.vx*=f.y>0?1:.6;return ENC[f.sv](f,o,f.et-1)}
   if(f.t<=0){f.vx*=.6;f.face=o.x>=f.x?1:-1;if(f.t===-CH+1||f.t===-9)sfx('swing');if(f.t===0&&!calm&&!quiet)G.shake=5;return false}
-  if(f.y<=0&&!['dash','spin','rise','wheel','hoop','drill'].includes(f.c.k))f.vx*=.6;
+  if(f.y<=0&&!['dash','spin','rise','wheel','hoop','drill','roo'].includes(f.c.k))f.vx*=.6;
   if(SPECIAL[f.c.k](f,o,f.t)){f.et=1;f.done=0;f.ex=o.x;f.face=o.x>=f.x?1:-1;if(!G.ffa)pop(ENAME[f.sv],f.x,GY-282*f.c.h,pal(f)[1])}return false}
 function startSp(f){f.sv=((f.sv??(f.i%4))+1)%4;set(f,'sp');f.t=-CH;f.et=0;f.inv=CH+(f.c.k==='rise'?16:0)}
 // đạn của chiêu gốc cũng đổi đường bay theo biến thể
@@ -33,7 +33,8 @@ function spFx(f){if(f.st!=='sp')return null;const P=pal(f),L=[],e=f.et,t=f.t,h=f
   const burst=(x,y,q)=>{if(q<0||q>1)return;R(x,6,30+q*190,P[0],12*(1-q)+2,1-q);R(x,6,18+q*130,P[1],9*(1-q)+2,1-q);for(let i=0;i<16;i++){const a=i*.3927+.2,r=20+q*(120+i%3*34);S(x+Math.cos(a)*r,y+Math.sin(a)*r*.9-q*q*50,(i%4-1.5)*22*q,(1-q)*8+1.5,P[i%3])}};
   if(t<=0&&!e){const q=clamp01((t+CH)/CH);R(X,4,96*(1-q)+34,P[0],7,.9);R(X,4,58*(1-q)+22,P[1],5,.9);B(X,34+q*26,250*q,P[0],.22+.2*q);
     for(let i=0;i<14;i++){const a=i*.45+t*.24,r=(118-i*3)*(1-q)+26;S(X+Math.cos(a)*r,Y+14+((i*17+(t+CH)*5)%190)*h,Math.sin(a)*r,3.5+i%3,P[i%3])}return L}
-  if(!e){for(let i=0;i<9;i++){const a=i*.698+t*.17,u=((i*23+t*3)%170);S(X+Math.cos(a)*42,Y+u*h,Math.sin(a)*42,3+i%3,P[i%3])}const q=t%24/24;R(X,4,30+q*60,P[f.sv%3],6*(1-q)+1,.8*(1-q));return L}
+  if(!e){for(let i=0;i<9;i++){const a=i*.698+t*.17,u=((i*23+t*3)%170);S(X+Math.cos(a)*42,Y+u*h,Math.sin(a)*42,3+i%3,P[i%3])}const q=t%24/24;R(X,4,30+q*60,P[f.sv%3],6*(1-q)+1,.8*(1-q));
+    if(f.c.k==='roo'&&t>24){for(let i=0;i<24;i++){const a=i*.9+t*.3,u=((i*17+t*7)%100)/100;S(X+f.face*(48+u*125)*h,Y+(75+Math.sin(a)*u*80)*h,Math.cos(a)*u*70,3+i%4,i%3?'#ffffff':'#cfe8ff')}for(let i=0;i<5;i++){const a=i*1.257+t*.16;I('snow',X+f.face*95*h+Math.cos(a)*85*h,Y+(80+Math.sin(a*2)*62)*h,Math.sin(a)*80,.5,a)}}return L}
   if(f.sv===0){ // vật quay quanh người rồi lao tới
     if(e<50){const u=clamp01((e-28)/22),r=lerp(24,100,Math.min(1,e/24))*(1-u*.8),cx=lerp(X,f.ex,u),cy=lerp(100*h,84,u)+Math.sin(u*Math.PI)*90;if(e>26)R(f.ex,4,70-(e*3%36),P[0],6,.9);
       for(let i=0;i<8;i++){const a=i*Math.PI/4+e*.24,x=cx+Math.cos(a)*r,z=Math.sin(a)*r*.75,y=cy+Math.sin(a*2)*16;I(th,x,y,z,.85,a);for(let j=1;j<4;j++){const b=a-j*.2;S(cx+Math.cos(b)*r,cy+Math.sin(b*2)*16,Math.sin(b)*r*.75,6-j*1.4,P[(i+j)%3])}}}
@@ -49,6 +50,19 @@ function spFx(f){if(f.st!=='sp')return null;const P=pal(f),L=[],e=f.et,t=f.t,h=f
     const D=Math.max(130,Math.min(430,Math.abs(f.ex-X)));for(let i=0;i<5;i++){const x=X+f.face*(56+(D-56)*i/4),u=(e-12-i*11)/24,big=i===4;if(u<0){if(u>-.5)R(x,4,big?64:40,P[i%3],4,.8);continue}if(u>1)continue;B(x,(big?96:52)*(1-u*u*.8),big?460:330,P[i%3],.62*(1-u));B(x,(big?44:22)*(1-u),big?460:330,'#ffffff',.7*(1-u));I(th,x,40+u*(big?230:170),0,big?2:1.1,u*5);for(let j=0;j<4;j++)S(x+Math.cos(j*1.6+u*4)*34,((j*60+u*260)%260),Math.sin(j*1.6+u*4)*34,6*(1-u)+1,P[(i+j)%3])}
     burst(X+f.face*D,90,(e-56)/24)}
   return L}
+// ---------- Kangaroo bão tuyết ----------
+// thế của kangaroo: l nghiêng thân, A và B là hai chân [đùi, cẳng, bàn], r góc lộn, arm nhịp tay đấm
+function roo(f){if(f.st!=='sp'||f.c.k!=='roo'||!f.et&&f.t<=10)return null;const t=f.t,air=f.y>2,sw=Math.sin(tick*.35),q={l:8,A:[70,-112,90],B:[62,-104,90],r:0,arm:sw,ear:sw*4,air};if(f.et)return air?{...q,A:[40,-50,70],B:[14,-40,60],l:14}:q;
+  if(!air&&t<25){const u=clamp01((t-13)/8);return{...q,l:8+u*20,A:[70+u*28,-112-u*34,90],B:[62+u*28,-104-u*34,90]}}
+  if(f.ex===1){const k=Math.sin((t%6)/6*Math.PI)**.7,a=(t/6|0)%2,E=[lerp(118,97,k),lerp(-118,-5,k),lerp(95,172,k)],R=[112,-124,80];return{...q,l:-36,A:a?E:R,B:a?R:E,ear:-14}}
+  if(f.ex===2&&t<98)return{...q,l:-52,A:[100,-4,176],B:[92,-4,170],ear:-20};
+  return air?{...q,l:12,A:[36,-34,60],B:[8,-26,50],r:f.ex===2?-360*clamp01((t-98)/18):0}:q}
+// bão tuyết phủ trắng sàn, tính theo tọa độ màn hình nên 2D và 3D dùng chung
+const stormOf=f=>f.st!=='sp'||f.c.k!=='roo'?0:f.et?clamp01(1-f.et/45):clamp01((f.t-22)/22);
+// phần 1 là màn trắng sau lưng võ sĩ, phần 2 là tuyết trước mặt; bản 3D vẽ một lượt lên trên cảnh
+function snowStorm(g,w,h,part=0){let k=0,d=1;for(const f of G.f){const q=stormOf(f);if(q>k){k=q;d=f.face}}if(!k)return;g.save();g.fillStyle=`rgba(242,248,255,${([.36,.66,.1][part]*k).toFixed(3)})`;g.fillRect(0,0,w,h);if(!calm&&part!==1){g.fillStyle=`rgba(255,255,255,${(.95*k).toFixed(3)})`;g.beginPath();const n=Math.min(210,100+w/7)|0,z=Math.max(.8,Math.min(1.5,w/700));
+  for(let i=0;i<n;i++){const v=6+i%5*3,x=(i*i*71.37+i*137.5+tick*v)%(w+60)-30,y=(i*i*43.71+i*89.3+tick*(3+i%4*1.7)+Math.sin(tick*.05+i)*12+40)%(h+40)-20,X=d>0?x:w-x,r=(1.4+i%4*1.1)*z;g.moveTo(X+r,y);g.arc(X,y,r,0,7)}g.fill();
+  g.beginPath();for(let i=0;i<26;i++){const x=(i*211+tick*(24+i%3*7))%(w+200)-100,y=(i*67+tick*7)%(h+40)-20,X=d>0?x:w-x;g.moveTo(X,y);g.lineTo(X-d*(34+i%4*14)*z,y-(9+i%3*3)*z)}g.lineWidth=1.8*z;g.lineCap='round';g.strokeStyle=`rgba(255,255,255,${(.6*k).toFixed(3)})`;g.stroke()}g.restore()}
 // góc lộn của chiêu bánh xe (4 vòng) và các tia điện xẹt quanh vành, mỗi tia là một đường gấp khúc [x,y] tính từ sàn lên
 const wheelA=f=>f.st==='sp'&&f.c.k==='wheel'&&!f.et&&f.t>10&&f.t<58?(f.t-10)/48*Math.PI*8:0;
 function bolts(f){const w=wheelA(f);if(!w)return[];const h=f.c.h,cy=f.y+98*h,L=[],at=(a,r)=>[f.x+f.face*Math.sin(a)*r*h,cy+Math.cos(a)*r*h],J=(i,j)=>Math.sin(i*7.3+j*4.1+(f.t>>1)*2.7);

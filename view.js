@@ -1,6 +1,6 @@
 // Vẽ trận đấu bằng 3D. Luật chơi nằm trong game.js, ở đây chỉ đọc trạng thái G rồi dựng hình, và giữ góc máy quay người chơi đang xoay.
 import*as T from './three.module.min.js';
-import{build,LOD,lerp,TAU}from './people.js';
+import{build,buildRoo,LOD,lerp,TAU}from './people.js';
 import{buildWorld}from './world.js';
 import{item}from './props3d.js';
 const U=95,D2=Math.PI/180,wx=x=>(x-480)/U,wy=y=>(GY-y)/U,V=(x,y,z)=>new T.Vector3(x,y,z),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -84,6 +84,8 @@ function drawF(f,o){
     dot(halos,X,Y,0,R*1.5,'#1f6fff');dot(halos,X,Y,0,R*1.05,'#49b8ff');dot(dots,X,Y,0,R*.6,'#e8faff');for(let i=0;i<9;i++){const a=i*.7+tick*.13,r=R*(3.6-(tick*.07+i*.37)%2.3);dot(dots,X+Math.cos(a)*r,Y+Math.sin(a)*r,Math.sin(a*2)*r*.5,.022,'#bff0ff')}}
   const dr=drill(f);if(dr){const q=H*.5,Q=new T.Quaternion().setFromAxisAngle(V(0,1,0),f.yaw).multiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),dr.a)).multiply(new T.Quaternion().setFromAxisAngle(V(0,1,0),dr.s)),d=V(0,-q,0).applyQuaternion(Q);P.root.quaternion.copy(Q);P.root.position.set(x+d.x,y+88*h/U+d.y,d.z);
     dr.L.forEach((p,k)=>{for(let j=1;j<p.length;j++){const A=[wx(p[j-1][0]),p[j-1][1]/U,p[j-1][2]/U],B=[wx(p[j][0]),p[j][1]/U,p[j][2]/U],w=.034*(1-j/p.length*.6);stroke(solid,A,B,w,['#ffd23f','#ffffff','#ff8a3d'][k]);stroke(glow,A,B,w*2,'#ffb020')}})}
+  // hóa kangaroo: ẩn người, hiện con thú dựng sẵn trong cùng gốc
+  const kr=roo(f);if(c.k==='roo'&&!P.roo){P.roo=buildRoo(c);P.roo.root.traverse(o=>{if(o.isMesh)o.layers.mask=P.fig.layers.mask});P.root.add(P.roo.root);P.mats.push(...P.roo.mats)}if(P.roo){P.roo.root.visible=!!kr;P.fig.visible=!kr;if(kr)P.roo.pose(kr)}
   const wa=wheelA(f);if(wa){const q=H*.52;P.root.rotation.x=wa;P.root.position.set(x-Math.sin(f.yaw)*Math.sin(wa)*q,y+98*h/U-Math.cos(wa)*q,-Math.cos(f.yaw)*Math.sin(wa)*q);bolts(f).forEach((b,i)=>{for(let j=1;j<b.p.length;j++){const A=[wx(b.p[j-1][0]),b.p[j-1][1]/U,0],B=[wx(b.p[j][0]),b.p[j][1]/U,0];stroke(glow,A,B,b.w*.0055,i%2?'#38c6ff':'#7a6cff');stroke(solid,A,B,b.w*.0019,'#8fe9ff')}})}
   P.pose(f.pose,{air:f.y>0,flap:c.bird&&f.y>0&&f.st!=='down'?Math.sin(tick*.75)*30:undefined,nod:clamp((f.y-o.y)/400,-.3,.3)*(lay?0:1)});P.setMood(f.expr);const bl=(tick+f.side*70)%210<7&&(f.expr==='calm'||f.expr==='angry');if(bl!==!!P.bl){P.bl=bl;P.blink(bl)}flash(P,f.flash>0);
   const hand=i=>(P.root.updateMatrixWorld(true),(P.B||P.tips)[i].getWorldPosition(V(0,0,0)).sub(vz.set(0,0,OZ)));
@@ -188,7 +190,7 @@ function draw(g,w,h,dpr,tp=0){
   for(const M of[solid,glow,dots,halos,stars])M.end();for(const o of pool.values())if(o.f!==frame)o.visible=false;
   R.render(scene,cam);
   // chữ nổi và tên, vẽ phẳng đè lên hình 3D
-  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);g.textAlign='center';g.lineJoin='round';const land=w>h,INK='#2b1630';
+  g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);snowStorm(g,w,h);g.textAlign='center';g.lineJoin='round';const land=w>h,INK='#2b1630';
   if(G.ffa){if(G.phase!=='show'&&G.phase!=='end')tagsF(g,w,h,tp)}else if(!G.demo&&!cheering()){const T2=G.f.map(f=>{const[x,y]=proj(f.X,f.top,0,w,h),Y=Math.max(tp+(land?24:124),y-8);f.ty=f.ty===undefined||Math.abs(f.ty-Y)>220?Y:lerp(f.ty,Y,.4);return[clamp(x,46,w-46),f.ty,f]});
     if(Math.abs(T2[0][0]-T2[1][0])<90&&Math.abs(T2[0][1]-T2[1][1])<24){const far=cam.position.distanceTo(va.set(T2[0][2].X,1,0))>cam.position.distanceTo(vb.set(T2[1][2].X,1,0))?0:1;T2[far][1]=T2[1-far][1]-26}
     for(const[x,y,f]of T2){g.save();g.translate(x,y);const z=w<520?1:1.15;g.scale(z,z);g.font='800 15px "Be Vietnam Pro",sans-serif';g.lineWidth=5;g.strokeStyle=INK;g.strokeText(f.nm,0,-7);g.fillStyle=f.side?'#ff9fca':'#ffd23f';g.fillText(f.nm,0,-7);g.beginPath();g.moveTo(-6,-2);g.lineTo(6,-2);g.lineTo(0,6);g.closePath();g.lineWidth=3;g.stroke();g.fill();g.restore()}}
