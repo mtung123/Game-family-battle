@@ -15,7 +15,15 @@ function setWorld(id){if(id===wid)return;wid=id;if(world){scene.remove(world.g);
   const[c,i,,a,b,h]=world.light;sun.color.set(c);sun.intensity=i;hemi.color.set(a);hemi.groundColor.set(b);hemi.intensity=h;if(world.fill){fill2.visible=true;fill2.color.set(world.fill[0]);fill2.intensity=world.fill[1];fill2.position.set(...world.fill[2])}else fill2.visible=false;scene.fog=world.fog?new T.Fog(...world.fog):null}
 // ---------- Người: giữ lại vài mô hình gần nhất ----------
 const cast=new Map();
-function person(i,side){const k=i+'/'+side;let p=cast.get(k);if(!p){for(const[q,o]of cast)if(cast.size>=(G.ffa?G.f.length:4)&&!o.busy){o.root.removeFromParent();o.dispose();cast.delete(q)}p=build(CHARS[i]);p.top=p.owl?1.36:p.m.H*(CHARS[i].hair==='afro'?1.13:1.05);p.hold={};scene.add(p.root)}else cast.delete(k);cast.set(k,p);return p}
+// vũ khí đeo lưng, gắn vào xương ngực (cú thì gắn vào thân)
+function mount(P){const c=P.c;if(!c.bk)return P;const K=c.kid??c.h<.9,s=P.owl?.72:P.m.s*(K?.95:1),z=P.owl?-.3:-(P.zb+.045),g=new T.Group(),put1=(n,x,y,dz,rz,k=1,ry=0)=>{const o=item(n);o.position.set(x,y,dz);o.rotation.set(0,ry,rz);o.scale.setScalar(k);g.add(o)};
+  if(c.bk==='sk')for(const q of[-1,1])put1(K?q>0?'foam':'foam2':'katana',q*.33,.4,q*.015,q>0?-2.22:-.92,.92);
+  else if(c.bk==='dd')put1(K?'foam':'dao',.22,-.32,0,2.25,1.28);else if(c.bk==='bua')put1(K?'bua2':'bua',.24,-.34,0,2.25,.95);
+  else if(c.bk==='khien')put1('khien',0,.02,-.02,0,.95,Math.PI);else if(c.bk==='sao')put1(K?'sao2':'sao',0,.08,-.02,.3,1);
+  else{put1('bow',.12,.05,-.03,.5,.95);for(const x of[-.1,-.03,.04])put1('arrow',x-.05,.2,.0,1.9-x*2,.72)}
+  g.position.set(0,P.owl?.36:.02,z);g.scale.setScalar(s);(P.owl?P.bod:P.B[2]).add(g);return P}
+const make=c=>mount(build(c));
+function person(i,side,L){const k=i+'/'+side+'/'+(L?L.slice(1).join():'');let p=cast.get(k);if(!p){for(const[q,o]of cast)if(cast.size>=(G.ffa?G.f.length:4)&&!o.busy){o.root.removeFromParent();o.dispose();cast.delete(q)}p=make(dress(CHARS[i],L));p.top=p.owl?1.36:p.m.H*(CHARS[i].hair==='afro'?1.13:1.05);p.hold={};scene.add(p.root)}else cast.delete(k);cast.set(k,p);return p}
 // ---------- Hiệu ứng: xin lại từng khung hình, cái nào không được xin thì ẩn ----------
 const pool=new Map();let frame=0;
 // loạn đấu: mỗi võ sĩ đứng ở một hàng riêng. LAY là lớp của người đang vẽ, OZ là độ sâu của lớp đó
@@ -41,7 +49,7 @@ let rayT;const rays=()=>{const c=document.createElement('canvas');c.width=c.heig
 const RB=['#ff4b3e','#ffd23f','#5fd07a','#4aa8ff','#b070ff'];
 // ---------- Võ sĩ ----------
 function flash(P,v){if(P.fl===v)return;P.fl=v;for(const m of P.mats)if(m.emissive){m.userData.e??=m.emissive.clone();v?m.emissive.set('#ff9a7a').multiplyScalar(.28):m.emissive.copy(m.userData.e)}}
-function holdItem(P,key,bone,name,on,set){let o=P.hold[key];if(!o){if(!on||!P.B)return;o=P.hold[key]=item(name);P.B[bone].add(o);set(o)}o.visible=on}
+function holdItem(P,key,bone,name,on,set){let o=P.hold[key];if(!o){if(!on)return;o=P.hold[key]=item(name);(P.B||P.tips)[bone].add(o);set(o)}o.visible=on}
 const hand0=a=>a.y*U;
 // hình của tuyệt chiêu từ fx.js: vòng sáng trên sàn, cột sáng, đạo cụ bay và hạt sáng
 function drawFx(L,b){let i=0;for(const o of L){const n=b+'E'+o.k+(o.n||'')+i++;
@@ -62,7 +70,7 @@ function drawFans(){const on=cheering(),soon=on||G.phase==='ko'&&champ();if(!soo
   for(const p of list){const a=fanAt(p),P=fans.get(p.i)||addFan(p.i);P.root.visible=a.show;if(!a.show)continue;const k=p.c.h/CHARS[p.i].h;P.root.scale.setScalar(k);P.root.position.set(wx(a.x),a.y/U,[-.3,-.95,-.45][p.row]);P.root.rotation.set(0,a.run?a.face*Math.PI/2:a.face*(.75-p.row*.12),0);P.pose(a.ps,{air:a.y>0,flap:p.c.bird&&a.y>0?Math.sin(tick*.75)*30:undefined,nod:0});P.setMood('win')}}
 function addFan(i){const P=build(CHARS[i]);P.root.visible=false;P.root.traverse(o=>{if(o.isMesh)o.castShadow=false});scene.add(P.root);fans.set(i,P);return P}
 function drawF(f,o){
-  const[p,sp,rot]=poseOf(f),P=person(f.i,f.side),c=f.c,h=c.h,b=G.ffa?'f'+f.side:f.side?'b':'a',k=h/CHARS[f.i].h,t=f.t,on=f.st==='sp',S1=1/U;P.busy=frame;
+  const[p,sp,rot]=poseOf(f),P=person(f.i,f.side,f.L),c=f.c,h=c.h,b=G.ffa?'f'+f.side:f.side?'b':'a',k=h/CHARS[f.i].h,t=f.t,on=f.st==='sp',S1=1/U;P.busy=frame;if(P.ck!==c.k){P.ck=c.k;for(const q of['k1','k2','gun'])if(P.hold[q])P.hold[q].visible=false}if(P.cape)P.cape.rotation.x=lerp(P.cape.rotation.x,clamp(.05+Math.abs(f.vx||0)*.06+(f.st==='sp'?.2:0),0,.75)+Math.sin(tick*.09)*.03,.15);
   f.pose=mix(f.pose,p,sp);f.rot=lerp(f.rot,rot,.25);
   const x=wx(f.x)+(f.flash?(tick%2?.03:-.03):0),y=f.y/U,face=f.face,spin=on&&c.k==='spin'&&t>8&&t<46,H=P.top*k,lay=Math.min(1,Math.abs(f.rot)/84);
   const to=face*Math.PI/2;if(P.root.parent!==LAY)LAY.add(P.root);if(G.ffa){const go=f.st==='idle'&&f.y<=0&&Math.abs(f.vx)+Math.abs(f.vz)>.6,ta=go?Math.atan2(f.vx,f.vz*1.6):to;f.yaw=f.yaw===undefined?ta:f.yaw+norm(ta-f.yaw)*.28}else f.yaw=f.yaw===undefined||Math.abs(f.yaw)>4?to:lerp(f.yaw,to,.28);
@@ -78,7 +86,7 @@ function drawF(f,o){
     dr.L.forEach((p,k)=>{for(let j=1;j<p.length;j++){const A=[wx(p[j-1][0]),p[j-1][1]/U,p[j-1][2]/U],B=[wx(p[j][0]),p[j][1]/U,p[j][2]/U],w=.034*(1-j/p.length*.6);stroke(solid,A,B,w,['#ffd23f','#ffffff','#ff8a3d'][k]);stroke(glow,A,B,w*2,'#ffb020')}})}
   const wa=wheelA(f);if(wa){const q=H*.52;P.root.rotation.x=wa;P.root.position.set(x-Math.sin(f.yaw)*Math.sin(wa)*q,y+98*h/U-Math.cos(wa)*q,-Math.cos(f.yaw)*Math.sin(wa)*q);bolts(f).forEach((b,i)=>{for(let j=1;j<b.p.length;j++){const A=[wx(b.p[j-1][0]),b.p[j-1][1]/U,0],B=[wx(b.p[j][0]),b.p[j][1]/U,0];stroke(glow,A,B,b.w*.0055,i%2?'#38c6ff':'#7a6cff');stroke(solid,A,B,b.w*.0019,'#8fe9ff')}})}
   P.pose(f.pose,{air:f.y>0,flap:c.bird&&f.y>0&&f.st!=='down'?Math.sin(tick*.75)*30:undefined,nod:clamp((f.y-o.y)/400,-.3,.3)*(lay?0:1)});P.setMood(f.expr);const bl=(tick+f.side*70)%210<7&&(f.expr==='calm'||f.expr==='angry');if(bl!==!!P.bl){P.bl=bl;P.blink(bl)}flash(P,f.flash>0);
-  const hand=i=>(P.root.updateMatrixWorld(true),P.B[i].getWorldPosition(V(0,0,0)).sub(vz.set(0,0,OZ)));
+  const hand=i=>(P.root.updateMatrixWorld(true),(P.B||P.tips)[i].getWorldPosition(V(0,0,0)).sub(vz.set(0,0,OZ)));
   if(c.boss){if(f.st!=='sit'){const m=fx(b+'ray',mesh(()=>new T.PlaneGeometry(3.1,3.1),()=>basic('#ffd23f',{map:rayT??=rays(),transparent:true,opacity:.32,depthWrite:false})));m.material.color.set(f.grown?'#ff5a8a':'#ffd23f');m.scale.setScalar(h);m.position.set(x,y+H*.55,0);va.copy(cam.position).sub(m.position).setY(0).normalize();m.position.addScaledVector(va,-.55);m.quaternion.copy(cam.quaternion);m.rotateZ(tick*.008)}
     holdItem(P,'milk',7,'bottle',true,o=>{o.position.set(0,-.05,.02);o.rotation.set(-1.9,0,0)})}
   // chiêu xoay, chạy, bay, kiếm, súng nước, ánh nhìn
@@ -201,7 +209,15 @@ VIEW.drag=(dx,dy)=>{C.to=null;C.yaw-=dx*.007;C.pit=clamp(C.pit+dy*.004,-.16,1.25
 VIEW.reset=()=>{C.to=Math.round(C.yaw/TAU)*TAU;C.pit=0;C.px=C.py=C.pz=0};
 document.getElementById('cl').addEventListener('click',()=>quarter(-1));document.getElementById('cr').addEventListener('click',()=>quarter(1));
 addEventListener('keydown',e=>{if(screen!=='fight'||e.repeat||!document.getElementById('dlg').hidden)return;if(e.code==='KeyQ')quarter(-1);if(e.code==='KeyE')quarter(1)});
-window.View={draw,fans,front(){C.to=null;C.yaw=0;C.pit=0;C.dist=0;C.x=0;C.px=C.py=C.pz=0},C,R,scene,cam,tuneOff(){quietTune=true},
+// ảnh chân dung của người đã thay đồ, cho màn hình chọn: vẽ nhờ bằng máy vẽ chính rồi chép ra
+let sn=null;const kept=new Map(),SB=new T.Color('#4a2a72');
+function snap(q,c){const big=q.id==='lkc',w=big?Math.max(120,q.clientWidth)*2:260,h=big?Math.max(120,q.clientHeight)*2:320,k=c.id+c.lk;
+  if(!sn){sn=new T.Scene();sn.background=SB;sn.add(new T.HemisphereLight('#eef5ff','#a08672',1.7));for(const[cc,i,x,y,z]of[['#fff3e0',2.6,1.5,3,3.5],['#bcd8ff',2.2,-2,3,-2]]){const d=new T.DirectionalLight(cc,i);d.position.set(x,y,z);sn.add(d)}}
+  if(!sn.environment&&env){sn.environment=env.texture;sn.environmentIntensity=.6}
+  let P=kept.get(k);if(!P){while(kept.size>1){const[a,o]=kept.entries().next().value;o.dispose();kept.delete(a)}P=make(c);kept.set(k,P);P.setMood('calm');P.pose(POSE.idle)}
+  P.root.rotation.y=.72;sn.add(P.root);const H=P.owl?1.36:P.m.H,FH=Math.max(1.5,H*1.24,w<h*.72?H*1.24*.72*h/w*.8:0),cm=new T.PerspectiveCamera(20,w/h,.05,30);cm.position.set(0,H*.5+.15,FH/2/Math.tan(10*D2)+.2);cm.lookAt(0,H*.52,0);
+  R.setPixelRatio(1);R.setSize(w,h,false);R.render(sn,cm);q.width=w;q.height=h;q.getContext('2d').drawImage(gl,0,0);sn.remove(P.root);pw=ph=0;sn.environment=null}
+window.View={snap,draw,fans,front(){C.to=null;C.yaw=0;C.pit=0;C.dist=0;C.x=0;C.px=C.py=C.pz=0},C,R,scene,cam,tuneOff(){quietTune=true},
   // đứng phía đối diện thì trái phải trên màn hình đảo lại, nên nút bấm cũng đảo theo
   back(was){const c=Math.cos(C.to??C.yaw);return was?c<.12:c<-.12},
   start(demo){C.dist=0;C.x=0;C.lift=0;if(demo)C.pit=0;else{C.yaw=0;C.to=null;C.pit=0}document.getElementById('tip').hidden=demo||!!C.used;if(!demo&&!C.used)setTimeout(()=>document.getElementById('tip').hidden=true,7000)}};

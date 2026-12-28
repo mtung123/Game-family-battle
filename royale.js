@@ -10,7 +10,7 @@ const meF=()=>G.f[G.me],alive=()=>G.f.filter(f=>!f.dead),setZ=z=>{ZR=z};
 const toward=(f,o)=>{f.face=o.x>=f.x?1:-1};
 
 function startF(seats,me,opt){ZOOM.v=1;VIEW.reset();const n=seats.length,q=D3?n>4?.82:.9:n>4?.7:.8;
-  G={ffa:1,me,f:seats.map((s,k)=>fighter(s.i,k,s.cpu)),stage:opt.stage,D:opt.D||DIFF[1],round:1,proj:[],pop:[],dust:[],shake:0,stop:0,slow:0,cam:null,far:9999,phase:'intro',pt:0,time:99*60,out:0,w:null};
+  G={ffa:1,me,f:seats.map((s,k)=>fighter(s.i,k,s.cpu,s.L)),stage:opt.stage,D:opt.D||DIFF[1],round:1,proj:[],pop:[],dust:[],shake:0,stop:0,slow:0,cam:null,far:9999,phase:'intro',pt:0,time:99*60,out:0,w:null};
   G.f.forEach((f,k)=>{reset(f);const a=(k-me)/n*Math.PI*2+Math.PI*.75;f.q=q;f.c.h=CHARS[f.i].h*q;f.nm=seats[k].nm;
     Object.assign(f,{x:W/2+Math.cos(a)*330,z:ZM/2+Math.sin(a)*78,vz:0,ez:0,tg:k?0:1,dead:0,dt:0,ko:0,by:-1,mt:40});toward(f,{x:W/2});if(k===me)f.wk=S.wk[0]});
   window.View?.start?.(false);hud(true);say('Loạn đấu!');sfx('bell')}
@@ -21,7 +21,7 @@ function aim(f){if(['throw','held','fly','atk'].includes(f.st)||f.st==='sp'&&!fo
     if(f.cpu)v+=(f.side*31+e.side*17+(G.time>>9)*7)%5*70;if(v<b){b=v;t=e.side}}
   if(t>=0)f.tg=t}
 function controlF(f,o){
-  const n=f.in,dir=n.r-n.l,dz=n.d-n.u,air=f.y>0;for(const k of['p','k','s','g','j','w'])if(n[k]>0)n[k]--;if(n.wk!==undefined)f.wk=n.wk;
+  const n=f.in,dir=n.r-n.l,dz=n.d-n.u,air=f.y>0;for(const k of['p','k','s','g','j','w'])if(n[k]>0)n[k]--;if(n.wk!==undefined)f.wk=n.wk;wantMv(f,n);
   f.sT=(f.sT||0)+1;if(dir!==(f.pd||0)){f.run=0;if(dir){if(dir===f.ld&&f.sT<20)f.run=1;f.ld=dir}f.sT=0;f.pd=dir}const run=(dir||dz)&&(f.run||n.n);
   const near=Math.abs(o.x-f.x)<230,cost=f.c.cost||50;
   if(can(f)){
@@ -109,29 +109,29 @@ document.addEventListener('click',e=>{const a=e.target.closest('[data-ffa]')?.da
   else{S.nf=Math.max(3,Math.min(7,totalF()+(a==='+'?1:-1)));seatUI()}});
 // trùng tên thì thêm số, để biết ai là ai
 const uniq=l=>{const n={};return l.map(t=>{const k=n[t]=(n[t]||0)+1;return k>1?t+' '+k:t})};
-function goF(){if(netGuest())return;audio();const used=[S.sel[0]],s=[{i:S.sel[0],nm:nameOf(S.sel[0]),peer:0}];
-  if(NET)for(const p of NET.seats){s.push({i:p.i,nm:p.nm,peer:p.peer});used.push(p.i)}
+function goF(){if(netGuest())return;audio();const used=[S.sel[0]],s=[{i:S.sel[0],nm:nameOf(S.sel[0]),L:myL(S.sel[0]),peer:0}];
+  if(NET)for(const p of NET.seats){s.push({i:p.i,nm:p.nm,L:p.L,peer:p.peer});used.push(p.i)}
   for(let k=totalF()-s.length;k-->0;){let i;do i=Math.random()*N|0;while(used.includes(i));used.push(i);s.push({i,nm:nameOf(i),cpu:1})}
   uniq(s.map(p=>p.nm)).forEach((t,k)=>s[k].nm=t);
-  if(NET){const m={id:(NET.m?.id||0)+1,st:S.stage,s:s.map(p=>[p.cpu?null:p.peer,p.i,p.nm])};netStartF(m,0);send({m,g:null,list:null})}
-  else{pads();show('fight');startF(s,0,{stage:S.stage,D:DIFF[S.diff]})}}
+  if(NET){const m={id:(NET.m?.id||0)+1,st:S.stage,s:s.map(p=>[p.cpu?null:p.peer,p.i,p.nm,p.L])};netStartF(m,0);send({m,g:null,list:null})}
+  else{ME=s[0].L;S.mi=0;pads();show('fight');startF(s,0,{stage:S.stage,D:DIFF[S.diff]})}}
 
 // ---------- Loạn đấu qua mạng: chủ phòng chạy trận, mỗi khách gửi phím bấm của mình ----------
-const BF={l:1,r:2,d:4,u:8,p:16,k:32,s:64,n:128,w:256,g:2048,j:4096,b:8192},EDGEF=6512,HELDF=9871;
-const FF=['x','y','z','vx','vy','vz','face','hp','mt','guard','st','t','mv','inv','combo','stun','lie','done','walk','flash','run','pd','ld','sT','grown','turn','pn','kn','wn','arm','wk','sv','et','ex','ez','tg','dead','dt','ko'],PF=[...PK,'z'];
+const BF={l:1,r:2,d:4,u:8,p:16,k:32,s:64,n:128,w:256,g:2048,j:4096,b:8192},EDGEF=6512,HELDF=59023;
+const FF=['x','y','z','vx','vy','vz','face','hp','mt','guard','st','t','mv','inv','combo','stun','lie','done','walk','flash','run','pd','ld','sT','grown','turn','pn','kn','wn','arm','wk','sv','et','ex','ez','tg','dead','dt','ko','mi'],PF=[...PK,'z'];
 const r1=v=>typeof v==='number'?Math.round(v*10)/10:v??0;
 function pressF(k,on){if(BF[k]&EDGEF){if(on)NET.edge|=BF[k]}else NET.held=on?NET.held|BF[k]:NET.held&~BF[k]}
-function feedF(n,m){for(const k of['l','r','d','u','n','b'])n[k]=m&BF[k]?1:0;for(const k of['p','k','s','g','j','w'])if(m&BF[k])n[k]=8;n.wk=m>>9&3}
+function feedF(n,m){for(const k of['l','r','d','u','n','b'])n[k]=m&BF[k]?1:0;for(const k of['p','k','s','g','j','w'])if(m&BF[k])n[k]=8;n.wk=m>>9&3;n.mi=m>>14&3}
 function packF(){return{n:NET.F,id:NET.m.id,ak:G.f.map(f=>NET.qs[NET.m.s[f.side][0]]?.ack||0),ph:G.phase,pt:G.pt,tm:G.time,sp:G.stop,sl:G.slow,w:G.w?G.w.side:-1,
   f:G.f.map(f=>[...FF.map(k=>r1(f[k])),['l','r','d','u','n','b'].reduce((m,k)=>m|(f.in[k]?BF[k]:0),0),r2(f.c.h)]),
   p:G.proj.slice(-9).map(p=>[p.own.side,...PF.map(k=>r2(p[k])??0)]),ev:NET.ev.slice(-12)}}
 function unpackF(s){G.phase=s.ph;G.pt=s.pt;G.time=s.tm;G.stop=s.sp;G.slow=s.sl;G.w=G.f[s.w]||null;
-  s.f.forEach((a,i)=>{const f=G.f[i];if(!f)return;FF.forEach((k,j)=>f[k]=a[j]);feedF(f.in,a[FF.length]);f.wk=a[FF.indexOf('wk')];delete f.in.wk;f.c.h=+a[FF.length+1]||1});
+  s.f.forEach((a,i)=>{const f=G.f[i];if(!f)return;FF.forEach((k,j)=>f[k]=a[j]);feedF(f.in,a[FF.length]);f.wk=a[FF.indexOf('wk')];delete f.in.wk;delete f.in.mi;setMv(f,f.mi||0);f.c.h=+a[FF.length+1]||1});
   G.proj=s.p.filter(a=>G.f[a[0]]).map(a=>{const p={own:G.f[a[0]]};PF.forEach((k,j)=>p[k]=a[j+1]);if(!p.q&&p.q!==0)p.q=null;return p})}
 function openF(){NET.ffa=1;NET.seats=[];S.mode='ffa';send({t:1})}
 function netStartF(m,me){Object.assign(NET,{m,F:0,n:0,held:0,edge:0,hist:[],snap:null,ev:[],evN:0,seen:0,lastPh:'intro',outs:0,busy:0,at:Date.now(),qs:{}});
   for(const s of m.s)if(s[0])NET.qs[s[0]]={got:0,ack:0,held:0,q:[],at:Date.now()};
-  audio();S.mode='ffa';pads();show('fight');startF(m.s.map(s=>({i:s[1],nm:s[2],cpu:s[0]===null})),me,{stage:m.st,D:DIFF[S.diff]})}
+  audio();S.mode='ffa';ME=m.s[me][3];S.mi=0;pads();show('fight');startF(m.s.map(s=>({i:s[1],nm:s[2],L:s[3],cpu:s[0]===null})),me,{stage:m.st,D:DIFF[S.diff]})}
 function peersF(){
   const now=Date.now(),all=NET.room.peers().filter(p=>!p.sameTab&&p.presence.c===NET.code);
   if(netHost()){const g=all.filter(p=>p.presence.r==='g'&&cleanPick(p.presence.pick)),was=JSON.stringify(NET.seats);
@@ -139,16 +139,16 @@ function peersF(){
     NET.seats=s.map(q=>({peer:q.peer,...cleanPick(g.find(p=>p.peer===q.peer).presence.pick)}));
     if(JSON.stringify(NET.seats)!==was)seatUI();
     const list=NET.m&&screen==='fight'&&G.phase!=='end'?null:[...uniq([nameOf(S.sel[0]),...NET.seats.map(q=>q.nm)]).map(t=>[t]),...Array(Math.max(0,totalF()-humans())).fill(0)],j=JSON.stringify(list);if(j!==NET.lj){NET.lj=j;send({list})}
-    for(const p of g){const i=p.presence.i,q=NET.qs?.[p.peer];if(q&&i&&i.id===NET.m.id&&Array.isArray(i.h)&&Number.isInteger(i.n)){i.h.forEach((b,k)=>{const n=i.n-i.h.length+1+k;if(n>q.got&&Number.isInteger(b)){q.got=n;q.q.push([n,b&16383]);q.at=now}})}}
+    for(const p of g){const i=p.presence.i,q=NET.qs?.[p.peer];if(q&&i&&i.id===NET.m.id&&Array.isArray(i.h)&&Number.isInteger(i.n)){i.h.forEach((b,k)=>{const n=i.n-i.h.length+1+k;if(n>q.got&&Number.isInteger(b)){q.got=n;q.q.push([n,b&65535]);q.at=now}})}}
     return}
   const h=all.find(p=>p.presence.r==='h');if(!h){if(NET.opp&&!NET.gone)NET.gone=now;return}
   NET.gone=0;NET.opp={peer:h.peer};const q=h.presence,m=q.m,me=NET.room.peers().find(p=>p.sameTab)?.peer;
   if(Array.isArray(q.list)){const l=q.list.slice(0,7).map(s=>Array.isArray(s)?[String(s[0]).slice(0,18)]:0);if(JSON.stringify(l)!==JSON.stringify(NET.list)||NET.busy){NET.list=l;NET.busy=0;seatUI()}}
   if(m&&m.id!==NET.m?.id&&Array.isArray(m.s)&&m.s.length>1&&m.s.length<8&&STAGES[m.st]&&m.s.every(s=>Array.isArray(s)&&cleanPick({i:s[1]}))){
-    const k=m.s.findIndex(s=>s[0]===me);if(k<0){if(!q.list&&!NET.busy){NET.busy=1;seatUI()}}else netStartF({id:m.id,st:m.st,s:m.s.map(s=>[s[0],s[1],String(s[2]).slice(0,18)])},k)}
+    const k=m.s.findIndex(s=>s[0]===me);if(k<0){if(!q.list&&!NET.busy){NET.busy=1;seatUI()}}else netStartF({id:m.id,st:m.st,s:m.s.map(s=>[s[0],s[1],String(s[2]).slice(0,18),s[0]===null?null:cleanL(s[1],s[3])])},k)}
   const g=q.g;if(NET.m&&g&&g.id===NET.m.id&&g.n>NET.F&&g.f?.length===G.f.length){NET.F=g.n;NET.snap=g;NET.at=now}}
 function netStepF(){
-  const m=NET.held|NET.edge|S.wk[0]<<9;NET.edge=0;const me=meF(),now=Date.now();
+  const m=NET.held|NET.edge|S.wk[0]<<9|(S.mi||0)<<14;NET.edge=0;const me=meF(),now=Date.now();
   if(netHost()){NET.at=now;feedF(me.in,m);
     for(const f of G.f){const q=NET.qs[NET.m.s[f.side][0]];if(!q)continue;
       // ai rớt mạng thì máy đánh thay, nối lại được thì trả quyền điều khiển
