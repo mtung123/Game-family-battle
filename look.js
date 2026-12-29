@@ -18,7 +18,7 @@ const ARMS=[{n:'Không'},{n:'Giáp bạc',m:'#c9d3e0',t:'#6f7f98',g:'#38b6ff'},{
 const BACKS=[{n:'Không'},{n:'Song kiếm',k:'sk'},{n:'Đại đao',k:'dd'},{n:'Búa chiến',k:'bua'},{n:'Khiên tròn',k:'khien'},{n:'Cung tên',k:'cung'},{n:'Phi tiêu lớn',k:'sao'}];
 
 function cleanL(i,L){const n=(v,a)=>Number.isInteger(v)&&v>0&&v<a.length?v:0;if(!Array.isArray(L))L=[];
-  const m=i===BOSS?[]:[...new Set(Array.isArray(L[0])?L[0]:[])].filter(k=>Number.isInteger(k)&&k>=0&&k<CHARS.length&&k!==BOSS).slice(0,4);
+  const m=[...new Set(Array.isArray(L[0])?L[0]:[])].filter(k=>Number.isInteger(k)&&k>=0&&k<CHARS.length).slice(0,4);
   return[m.length?m:[i],n(L[1],HAIRS),n(L[2],OUTS),n(L[3],ARMS),n(L[4],BACKS),CHARS[i].bird?0:n(L[5],STYS)]}
 // lưu theo tên nhân vật, để thêm bớt nhân vật sau này không bị lệch
 let LOOKS=null;const looks=()=>LOOKS??=store.get('look',{});
@@ -91,10 +91,10 @@ function armHorn(g,A){const co=A.lam?'#ffd23f':A.t;for(const s of[-1,1]){g.save(
 // ---------- Phòng thay đồ ----------
 let lkTab='m',lkT=0;
 const LKT=[['m','Chiêu'],['h','Tóc'],['o','Quần áo'],['a','Giáp'],['w','Vũ khí']],LKI={h:1,o:2,a:3,w:4,s:5},LKA={h:HAIRS,o:OUTS,a:ARMS,w:BACKS};
-function lookUI(){const i=S.sel[0],c=CHARS[i],L=myL(i);if(c.boss&&lkTab==='m')lkTab='h';
-  dlg(`<div class="lkp"><canvas id="lkc"></canvas><b>${esc(nameOf(i))}</b><button data-lk="rnd">Ngẫu nhiên</button><button data-lk="old">Như cũ</button></div><div class="lkr"><div class="lkt" role="tablist">${LKT.filter(t=>!(c.boss&&t[0]==='m')).map(([k,n])=>`<button role="tab" data-lk="t${k}" aria-selected="${lkTab===k}">${c.bird&&k==='h'?'Lông':n}</button>`).join('')}</div><p id="lkn"></p><div class="lkg ${lkTab}"></div><button class="big" data-lk="ok">Xong</button></div>`);
+function lookUI(){const i=S.sel[0],c=CHARS[i],L=myL(i);
+  dlg(`<div class="lkp"><canvas id="lkc"></canvas><b>${esc(nameOf(i))}</b><button data-lk="rnd">Ngẫu nhiên</button><button data-lk="old">Như cũ</button></div><div class="lkr"><div class="lkt" role="tablist">${LKT.map(([k,n])=>`<button role="tab" data-lk="t${k}" aria-selected="${lkTab===k}">${c.bird&&k==='h'?'Lông':n}</button>`).join('')}</div><p id="lkn"></p><div class="lkg ${lkTab}"></div><button class="big" data-lk="ok">Xong</button></div>`);
   $('dlg').firstElementChild.classList.add('look');const g=document.querySelector('.lkg');
-  if(lkTab==='m')g.innerHTML=[i,...CHARS.keys()].filter((k,n)=>k!==BOSS&&(n===0||k!==i)).map(k=>`<button data-lkm="${k}"><canvas></canvas><span>${CHARS[k].mv}<small>${esc(nameOf(k))}</small></span><i></i></button>`).join('');
+  if(lkTab==='m')g.innerHTML=[i,...CHARS.keys()].filter((k,n)=>n===0||k!==i).map(k=>`<button data-lkm="${k}"><canvas></canvas><span>${CHARS[k].mv}<small>${esc(nameOf(k))}</small></span><i></i></button>`).join('');
   else g.innerHTML=(lkTab==='h'&&!c.bird?`<h3>Kiểu tóc</h3>${STYS.map((o,n)=>`<button data-lkv="${n}" data-lkf="s"><canvas></canvas><b>${o.n}</b></button>`).join('')}<h3>Màu tóc</h3>`:'')+LKA[lkTab].map((o,n)=>`<button data-lkv="${n}">${lkTab==='h'?`<i class="sw" style="background:${o[1]||(c.bird?c.top:c.hc||(c.hair==='white'?'#dcd9d6':'#241d24'))}"></i>`:'<canvas></canvas>'}<b>${lkTab==='h'?o[0]:o.n}</b></button>`).join('');
   g.querySelectorAll('canvas').forEach((q,n)=>{if(lkTab==='m')return moveIcon(q,+q.parentNode.dataset.lkm);const l=L.slice();l[lkTab==='h'?5:LKI[lkTab]]=n;mini(q,i,l,lkTab)});lookMark()}
 // ô nhỏ: chính nhân vật đang mặc thử, vẽ phẳng cho nhẹ
@@ -109,7 +109,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-lk],[data-
   if(d.lkv!==undefined){L[LKI[d.lkf||lkTab]]=+d.lkv;lookSet(i,L);if(lkTab==='h'&&!d.lkf)document.querySelectorAll('.lkg canvas').forEach((q,n)=>{const l=L.slice();l[5]=n;mini(q,i,l,'h')});return}
   if(d.lk==='open')return lookUI();if(d.lk==='ok'){$('dlg').hidden=true;return selectUI()}
   if(d.lk==='old'){lookSet(i,[[i],0,0,0,0,0]);return lookUI()}
-  if(d.lk==='rnd'){const r=a=>Math.random()*a.length|0,p=[...CHARS.keys()].filter(k=>k!==BOSS&&k!==i).sort(()=>Math.random()-.5);lookSet(i,[[i,...p.slice(0,3)],r(HAIRS),r(OUTS),1+Math.random()*(ARMS.length-1)|0,1+Math.random()*(BACKS.length-1)|0,r(STYS)]);return lookUI()}
+  if(d.lk==='rnd'){const r=a=>Math.random()*a.length|0,p=[...CHARS.keys()].filter(k=>k!==i).sort(()=>Math.random()-.5);lookSet(i,[[i,...p.slice(0,3)],r(HAIRS),r(OUTS),1+Math.random()*(ARMS.length-1)|0,1+Math.random()*(BACKS.length-1)|0,r(STYS)]);return lookUI()}
   lkTab=d.lk[1];lookUI()});
 const lookBtn=()=>'<button class="lkb" data-lk="open">Chọn chiêu, đồ</button>';
 const mvNames=(i,L)=>L[0].length<2?CHARS[L[0][0]].mv:'Mang '+L[0].length+' tuyệt chiêu';

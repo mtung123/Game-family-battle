@@ -1,7 +1,7 @@
 // Hành trình vượt ải: bản đồ 10 vùng, phần thưởng từng ải, túi đồ và kho báu cuối đường. Dùng chung cho bản 2D và 3D.
 // ---------- Các vùng: mỗi vùng hai ải, ải lẻ thưởng vũ khí, ải chẵn học được tuyệt chiêu của người canh ----------
 const LANDS=[
- {st:'sen',n:'Hồ sen',t:['Trùm Sữa ôm kho báu của cả nhà đi mất. Lên đường thôi!','Qua cây cầu gỗ là ra khỏi hồ.']},
+ {st:'sen',n:'Hồ sen',t:['Bà Nội giữ kho báu của cả nhà trên Lâu đài Mây, thắng hết các ải thì bà trao cho. Lên đường thôi!','Qua cây cầu gỗ là ra khỏi hồ.']},
  {st:'tre',n:'Rừng tre',t:['Tre mọc dày, chỉ có một lối mòn.','Có tiếng sột soạt sau bụi tre.']},
  {st:'suoi',n:'Suối khoáng nóng',t:['Ngâm chân một lát rồi đánh tiếp.','Hơi nước mù mịt, coi chừng bị úp.']},
  {st:'bien',n:'Bãi biển',t:['Thuyền đậu sẵn, nhưng có người giữ chèo.','Thắng trận này là được ra khơi.']},
@@ -10,7 +10,7 @@ const LANDS=[
  {st:'tuyet',n:'Núi tuyết',t:['Lạnh quá, đánh cho ấm người.','Người tuyết cũng đứng lại xem.']},
  {st:'lua',n:'Núi lửa',t:['Dung nham sôi hai bên đường.','Đi nhanh kẻo cháy đế dép.']},
  {st:'vutru',n:'Vũ trụ',t:['Mượn tên lửa bay lên tận mặt trăng.','Nhảy ở đây cao gấp đôi.']},
- {st:'laudai',n:'Lâu đài Mây Sữa',t:['Cổng lâu đài đây rồi, còn một người gác.','Trùm Sữa đang ngồi trên rương kho báu.']}];
+ {st:'laudai',n:'Lâu đài Mây',t:['Cổng lâu đài đây rồi, còn một người gác.','Bà Nội ngồi trên rương kho báu, chờ xem con cháu giỏi tới đâu.']}];
 // b: loại vũ khí gốc (0 đao, 1 kiếm, 2 gậy, 3 dây), m: sức đánh, r: tầm với
 const WX=[
  {id:'gaysen',b:2,n:'Gậy Sen Hồng',c:'#ff8fc4',m:1.12,r:1.04,d:'Đánh đau hơn gậy thường 12%'},
@@ -74,7 +74,7 @@ function paintMap(c){c.width=MW*2;c.height=MH*2;const g=c.getContext('2d');g.sca
 let mapAt=0;
 function lootIcon(c,l){const k=typeof l==='number'?loot(l):l;c.width=c.height=132;const g=c.getContext('2d');g.lineCap=g.lineJoin='round';g.translate(66,66);if(k.k==='t'){chest(g,0,40,.95,1);return}
   if(k.k==='w'){g.rotate(-.75);if(k.w.b===3){g.scale(2,2);prop(g,k.w.id,-4,-12,0,1)}else{g.scale(.98,.98);prop(g,k.w.id,k.w.b===2?-22:-44,0,0,1)}return}
-  const q=k.c,n={katana:'katana',water:'water',boss:'bubble',archery:'arrow',books:'book',beam:'star'}[q.k]||({rainbow:'star',vsign:'star',ebasket:'ebasket',silk:'lotus',quake:'quake'}[q.prop]||q.prop);
+  const q=k.c,n={katana:'katana',water:'water',archery:'arrow',books:'book',beam:'star'}[q.k]||({rainbow:'star',vsign:'star',ebasket:'ebasket',silk:'lotus',quake:'quake'}[q.prop]||q.prop);
   for(let i=0;i<10;i++){const a=i*.628;line(g,[[Math.cos(a)*42,Math.sin(a)*42],[Math.cos(a)*56,Math.sin(a)*56]],6,i%2?'#ff8fc4':'#ffd23f')}prop(g,n,0,0,0,n==='star'?2.6:n==='quake'?1:1.35)}
 function mapUI(walk){showCoins();const cur=Math.min(20,P.lv+1);S.lv=Math.max(1,Math.min(S.lv,cur));if(!owns(S.sel[0]))S.sel[0]=0;
   const from=walk?Math.max(1,S.lv-1):S.lv,at=l=>{const[x,y]=NODE(l);return`left:${x/MW*100}%;top:${y/MH*100}%`};
@@ -84,7 +84,7 @@ function mapUI(walk){showCoins();const cur=Math.min(20,P.lv+1);S.lv=Math.max(1,M
   if(walk)setTimeout(()=>{if(screen!=='map')return;const h=$('hero');h.classList.add('walk');h.style.cssText=at(S.lv);sfx('jump');box.scrollTo({top:go(S.lv),behavior:calm?'auto':'smooth'});setTimeout(()=>h.classList.remove('walk'),1300)},350)}
 function mapCard(){const l=S.lv,L=LANDS[(l-1)>>1],k=loot(l),i=LEVELS[l-1],got=P.lv>=l&&!(l===20&&!P.tr);
   document.querySelectorAll('.node').forEach(n=>n.classList.toggle('on',+n.dataset.l===l));
-  $('mapcard').innerHTML=`<div class="foe"><canvas></canvas><div><small>Ải ${l}, ${L.n}</small><b>${esc(nameOf(i))}${i===BOSS?', trùm cuối':''}</b><p>${L.t[(l-1)%2]}</p></div></div>
+  $('mapcard').innerHTML=`<div class="foe"><canvas></canvas><div><small>Ải ${l}, ${L.n}</small><b>${esc(nameOf(i))}${l===20?', trùm cuối':''}</b><p>${L.t[(l-1)%2]}</p></div></div>
   <div class="prize ${got?'got':''}"><canvas></canvas><div><small>${got?'Đã lấy được':'Thắng sẽ được'}</small><b>${k.k==='m'?'Tuyệt chiêu ':''}${k.n}</b>${coin('+'+(P.lv>=l?again(l):prize(l)+(l===20&&!P.tr?TREASURE:0)))}</div></div>
   <div class="mapbtn"><button class="big" id="bmapgo">Vào ải ${l}</button><div class="row"><button id="bhero">Đổi võ sĩ</button><button id="bbag">Túi đồ</button></div></div>`;
   face($('mapcard').querySelector('.foe canvas'),i);lootIcon($('mapcard').querySelector('.prize canvas'),l)}
@@ -93,7 +93,7 @@ function openMap(walk){show('map');mapUI(walk)}
 function bagUI(){P.eq??={w:[null,null,null,null],k:null};const me=CHARS[S.sel[0]],mv=[me,...movesGot().filter(c=>c.id!==me.id)];
   const cur=mv.some(c=>c.id===P.eq.k)?P.eq.k:me.id;
   dlg(`<h2>Túi đồ</h2><p>Đồ lấy được trên đường, dùng trong Vượt ải và Đấu tự do.</p>${WEP.map((w,b)=>{const L=WX.map((v,i)=>[v,i]).filter(([v,i])=>v.b===b&&hasW(i));return`<div class="bagrow"><b>${w[0]}</b><div><button data-eqw="${b}:" aria-pressed="${!P.eq.w[b]}">${w[0]} thường</button>${L.map(([v])=>`<button data-eqw="${b}:${v.id}" aria-pressed="${P.eq.w[b]===v.id}">${v.n}<small>${v.d}</small></button>`).join('')}</div></div>`}).join('')}
-  <div class="bagrow"><b>Tuyệt chiêu</b><div>${mv.map(c=>`<button data-eqk="${c.id}" aria-pressed="${cur===c.id}">${c.boss?'3 chiêu của Trùm Sữa':c.mv}<small>${c===me?'Chiêu gốc của '+esc(nameOf(S.sel[0])):'Học từ '+esc(nameOf(byId(c.id)))}</small></button>`).join('')}</div></div><button class="big" data-a="close">Xong</button>`);$('dlg').firstChild.classList.add('bag')}
+  <div class="bagrow"><b>Tuyệt chiêu</b><div>${mv.map(c=>`<button data-eqk="${c.id}" aria-pressed="${cur===c.id}">${c.mv}<small>${c===me?'Chiêu gốc của '+esc(nameOf(S.sel[0])):'Học từ '+esc(nameOf(byId(c.id)))}</small></button>`).join('')}</div></div><button class="big" data-a="close">Xong</button>`);$('dlg').firstChild.classList.add('bag')}
 // ---------- Màn nhận thưởng sau trận ----------
 function rewardHTML(l,first){if(!first)return'';const k=loot(l);if(k.k==='t')return'';P.eq??={w:[null,null,null,null],k:null};if(k.k==='w')P.eq.w[k.w.b]=k.w.id;
   return`<div class="newloot"><canvas data-loot="${l}"></canvas><div><small>${k.k==='w'?'Vũ khí mới, đã trang bị':'Tuyệt chiêu mới'}</small><b>${k.n}</b><p>${k.k==='w'?k.w.d:'Học từ '+esc(nameOf(LEVELS[l-1]))}</p>${k.k==='m'?`<button data-eqk="${k.c.id}" data-keep="1">Dùng chiêu này</button>`:''}</div></div>`}
@@ -101,7 +101,7 @@ function rewardHTML(l,first){if(!first)return'';const k=loot(l);if(k.k==='t')ret
 let chestRun=0;
 function treasure(){const w=$('dlg');w.innerHTML='<div role="dialog" aria-modal="true" class="hoard"><canvas></canvas><h2>Kho báu to đùng!</h2><p id="hoardt">Chạm vào rương để mở.</p></div>';w.hidden=false;const c=w.querySelector('canvas'),run=++chestRun;c.width=720;c.height=640;const g=c.getContext('2d');g.lineCap=g.lineJoin='round';
   let t0=0,k=0;const B=[],open=()=>{if(t0)return;t0=k;sfx('big');setTimeout(()=>sfx('win'),250);P.tr=1;P.coins+=TREASURE;P.earned+=TREASURE;save();showCoins();
-    setTimeout(()=>{if(run!==chestRun)return;$('hoardt').outerHTML=`<p class="got">Nhận ${coin('+'+TREASURE)} Đang có ${coin(P.coins)}</p><p>Học được cả 3 tuyệt chiêu của Trùm Sữa. Cả nhà ăn mừng to!</p><button data-eqk="trum" data-keep="1">Dùng chiêu của trùm</button><button class="big" data-a="map">Về bản đồ</button><button data-a="shop">Vào cửa hàng</button>`},calm?0:1500)};
+    setTimeout(()=>{if(run!==chestRun)return;$('hoardt').outerHTML=`<p class="got">Nhận ${coin('+'+TREASURE)} Đang có ${coin(P.coins)}</p><p>Học được tuyệt chiêu ${CHARS[LEVELS[19]].mv} của ${esc(nameOf(LEVELS[19]))}. Cả nhà ăn mừng to!</p><button data-eqk="${LADDER[19]}" data-keep="1">Dùng chiêu này</button><button class="big" data-a="map">Về bản đồ</button><button data-a="shop">Vào cửa hàng</button>`},calm?0:1500)};
   c.onclick=open;const fr=()=>{if(run!==chestRun||!c.isConnected)return;k++;const o=t0?Math.min(1,(k-t0)/22):0;g.setTransform(1,0,0,1,0,0);g.fillStyle='#3a1452';g.fillRect(0,0,720,640);g.save();g.translate(360,400);
     g.rotate(k*.004);for(let i=0;i<16;i++){g.rotate(Math.PI/8);g.beginPath();g.moveTo(0,0);g.lineTo(-52,-760);g.lineTo(52,-760);g.fillStyle=i%2?`rgba(255,210,63,${.1+.25*o})`:`rgba(255,143,196,${.08+.18*o})`;g.fill()}g.restore();
     const sh=!t0&&k%70>50?Math.sin(k*1.4)*5:0;dot(g,360+sh,556,250,'#1a062855',26);g.save();chest(g,360+sh,560,4.1+(t0?Math.max(0,.35-(k-t0)*.02):0),o);g.restore();

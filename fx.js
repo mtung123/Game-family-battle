@@ -4,7 +4,7 @@
 const CH=26,ENAME=['Vòng Xoáy!','Mưa Sao!','Nhảy Dậm!','Cột Sáng!'];
 const PALS=[['#ff4f7b','#ffd23f','#ffffff'],['#38c6ff','#a6ff7a','#ffffff'],['#b070ff','#ff8fd8','#fff3b0'],['#ff8a3d','#ffe36e','#ff4b3e'],['#36e0a8','#4aa8ff','#f4ff9a'],['#ff5ad0','#7f8cff','#8ffcff'],['#ffd23f','#5fd07a','#ff7ab0'],['#6f7bff','#38e0ff','#ffd0f0']];
 const palIx=f=>(f.i+(f.sv||0)*3)%8,pal=f=>PALS[palIx(f)];
-const THM={water:'water',feather:'feather',bag:'lotus',silk:'lotus',quake:'quake',rainbow:'star',vsign:'star',beam:'star',arrow:'star'},theme=f=>f.c.boss?'bubble':f.c.k==='katana'?'star':THM[f.c.prop]||f.c.prop||'star';
+const THM={water:'water',feather:'feather',bag:'lotus',silk:'lotus',quake:'quake',rainbow:'star',vsign:'star',beam:'star',arrow:'star'},theme=f=>f.c.k==='katana'?'star':THM[f.c.prop]||f.c.prop||'star';
 const clamp01=v=>Math.max(0,Math.min(1,v));
 // ---------- Màn bồi: trả về true khi xong ----------
 const near=(f,o,x,r,h)=>Math.abs(o.x-x)<r&&o.y<h;

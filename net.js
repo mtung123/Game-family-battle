@@ -50,7 +50,9 @@ function netStep(){
   if(NET.n%2===0)send({i:{n:NET.n,id:NET.m.id,h:h.slice(-32).map(e=>e[1])}})}
 
 const send=p=>NET&&NET.room.presence(p).catch(()=>{});
-const cleanPick=p=>p&&Number.isInteger(p.i)&&p.i>=0&&p.i<=N?{i:p.i,nm:String(p.nm??'').slice(0,14)||CHARS[p.i].n,L:cleanL(p.i,p.L)}:null;
+// máy kia còn mở bản cũ, chọn võ sĩ không còn trong bản này: cho đứng tạm bằng võ sĩ đầu danh sách để trận vẫn vào được
+const mkPick=(i,p)=>({i,nm:String(p.nm??'').slice(0,14)||CHARS[i].n,L:cleanL(i,p.L)});
+const cleanPick=p=>p&&Number.isInteger(p.i)&&p.i>=0?mkPick(p.i<N?p.i:0,p):null;
 const myPick=()=>({i:S.sel[0],nm:nameOf(S.sel[0]),L:myL(S.sel[0])});
 function netPeers(){
   if(!NET)return;if(NET.ffa)return peersF();const role=netHost()?'g':'h',all=NET.room.peers().filter(p=>!p.sameTab&&p.presence.c===NET.code&&p.presence.r===role);
@@ -111,7 +113,7 @@ async function netJoin(code,role){
 function netLeave(){if(!NET)return;const n=NET;NET=null;n.off?.();n.room.presence({c:null,r:null,w:null,t:null,list:null,pick:null,m:null,g:null,i:null}).catch(()=>{});if(n.room.leave)n.room.leave().catch(()=>{});if(S.mode==='net'||n.ffa)S.mode='level'}
 function netState(){const s=NET?.room.state?.();return s?'Máy chủ ghép phòng: '+(s.server?'đã nối':'chưa nối')+'. Trạm chuyển tiếp: '+(s.relay?'đã nối':'chưa nối')+'.':''}
 setInterval(()=>{const e=$('netst');if(e)e.textContent=netState()},1000);
-function oppHTML(){const p=NET?.pick;if(p){const c=CHARS[p.i];return`<div class="slot opp" data-opp="1"><canvas></canvas><div><label>Đối thủ</label><b class="big2">${esc(p.nm)}</b></div><div class="info"><b>${c.boss?'3 tuyệt chiêu, hóa khổng lồ':mvNames(p.i,p.L)}</b>${c.q?`<small>${c.q}</small>`:''}${bars(c)}</div></div>`}
+function oppHTML(){const p=NET?.pick;if(p){const c=CHARS[p.i];return`<div class="slot opp" data-opp="1"><canvas></canvas><div><label>Đối thủ</label><b class="big2">${esc(p.nm)}</b></div><div class="info"><b>${mvNames(p.i,p.L)}</b>${c.q?`<small>${c.q}</small>`:''}${bars(c)}</div></div>`}
   return`<div class="slot opp wait" data-opp="1"><label>${netHost()?'Số phòng, đọc cho đối thủ nhập':'Đang tìm chủ phòng, nhờ chủ phòng giữ game đang mở'}</label><b class="code" data-net="room">${NET?.code||''}</b>${netHost()?'<button data-net="copy">Gửi link mời</button>':''}<small id="netst">${netState()}</small></div>`}
 function oppSlot(){roomLive();const o=document.querySelector('.slot.opp');if(!o)return;o.outerHTML=oppHTML();const c=document.querySelector('.slot.opp canvas');if(c)face(c,NET.pick.i,1,NET.pick.L);netFoot()}
 function netFoot(){$('bgo').disabled=!netHost()||!NET?.pick;$('bgo').textContent=netGuest()?'Chờ chủ phòng bắt đầu':NET?.pick?'Vào trận':'Đang chờ đối thủ'}

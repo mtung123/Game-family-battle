@@ -33,7 +33,7 @@ function controlF(f,o){
     if(air){f.vx=Math.max(-7,Math.min(7,f.vx+dir*.16));f.vz=Math.max(-3,Math.min(3,f.vz+dz*.1));if(n.p||n.k){n.p=n.k=0;if(near)toward(f,o);set(f,'atk','air');sfx('swing')}return}
     if(dir)f.face=dir;else if(near)toward(f,o);
     if(n.w){n.w=0;f.vz=0;if(f.arm||f.mt<cost){set(f,'draw');f.vx=0}else pop('CHIÊU ĐÃ ĐẦY!',f.x,GY-222*f.c.h,'#ff9fd0');return}
-    if((n.s||n.g)&&f.mt>=cost&&(n.s||grab(f,o))){const th=!n.s;n.s=n.g=0;f.mt-=cost;f.vz=0;toward(f,o);if(th){set(f,'throw');set(o,'held');o.tg=f.side;o.vx=o.vy=o.vz=0;o.face=-f.face;sfx('spec');return}startSp(f);f.ez=o.z;sfx('spec');if(f.c.k!=='boss')pop(f.c.mv+'!',f.x,GY-222*f.c.h,'#ffffff');return}
+    if((n.s||n.g)&&f.mt>=cost&&(n.s||grab(f,o))){const th=!n.s;n.s=n.g=0;f.mt-=cost;f.vz=0;toward(f,o);if(th){set(f,'throw');set(o,'held');o.tg=f.side;o.vx=o.vy=o.vz=0;o.face=-f.face;sfx('spec');return}startSp(f);f.ez=o.z;sfx('spec');pop(f.c.mv+'!',f.x,GY-222*f.c.h,'#ffffff');return}
     if(n.b){if(near)toward(f,o);set(f,'block');return}
     if(n.p||n.k){if(near)toward(f,o);f.vz*=.4;swing(f,n.p?'p':'k');return}
     const v=(2.6+f.c.spd*.32)*(run?1.65:1)*(dir&&dz?.8:1);
@@ -88,7 +88,7 @@ function winF(){const a=alive().sort((p,q)=>q.hp-p.hp);G.w=a[0]||null;for(const 
 const winText=()=>say(G.w?(G.w.side===G.me?'Bạn':G.w.nm)+' thắng hiệp '+G.round+'!':'Hòa!',1700);
 const champText=()=>say((G.w===meF()?'Bạn':G.w?.nm||'')+' vô địch!',1700);
 // ---------- Giữa hai hiệp: xem điểm và chọn thêm chiêu ----------
-let PICK=null;const PKT=35*60,freeMv=f=>[...CHARS.keys()].filter(k=>k!==BOSS&&!f.mvs.includes(k)),needMv=f=>Math.min(f.gain,freeMv(f).length);
+let PICK=null;const PKT=35*60,freeMv=f=>[...CHARS.keys()].filter(k=>!f.mvs.includes(k)),needMv=f=>Math.min(f.gain,freeMv(f).length);
 function fillMv(f,l,n){const r=freeMv(f).filter(k=>!l.includes(k));while(l.length<n&&r.length)l.push(r.splice(Math.random()*r.length|0,1)[0]);return l}
 function addMv(f,l){if(f.dn)return;l=[...new Set(Array.isArray(l)?l:[])].filter(k=>freeMv(f).includes(k)).slice(0,needMv(f));f.mvs=[...f.mvs,...l];f.dn=1}
 const botPick=f=>addMv(f,fillMv(f,[],needMv(f)));
@@ -180,7 +180,7 @@ function peersF(){
   NET.gone=0;NET.opp={peer:h.peer};const q=h.presence,m=q.m,me=NET.room.peers().find(p=>p.sameTab)?.peer;
   if(Array.isArray(q.list)){const l=q.list.slice(0,7).map(s=>Array.isArray(s)?[String(s[0]).slice(0,18)]:0);if(JSON.stringify(l)!==JSON.stringify(NET.list)||NET.busy){NET.list=l;NET.busy=0;seatUI()}}
   if(m&&m.id!==NET.m?.id&&Array.isArray(m.s)&&m.s.length>1&&m.s.length<8&&STAGES[m.st]&&m.s.every(s=>Array.isArray(s)&&cleanPick({i:s[1]}))){
-    const k=m.s.findIndex(s=>s[0]===me);if(k<0){if(!q.list&&!NET.busy){NET.busy=1;seatUI()}}else netStartF({id:m.id,st:m.st,s:m.s.map(s=>[s[0],s[1],String(s[2]).slice(0,18),s[0]===null?null:cleanL(s[1],s[3])])},k)}
+    const k=m.s.findIndex(s=>s[0]===me);if(k<0){if(!q.list&&!NET.busy){NET.busy=1;seatUI()}}else netStartF({id:m.id,st:m.st,s:m.s.map(s=>[s[0],s[1]<N?s[1]:0,String(s[2]).slice(0,18),s[0]===null?null:cleanL(s[1]<N?s[1]:0,s[3])])},k)}
   const g=q.g;if(NET.m&&g&&g.id===NET.m.id&&g.n>NET.F&&g.f?.length===G.f.length){NET.F=g.n;NET.snap=g;NET.at=now}}
 function netStepF(){
   const m=NET.held|NET.edge|S.wk[0]<<9|(S.mi||0)<<14;NET.edge=0;const me=meF(),now=Date.now();
