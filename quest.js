@@ -10,7 +10,7 @@ const LANDS=[
  {st:'tuyet',n:'Núi tuyết',t:['Lạnh quá, đánh cho ấm người.','Người tuyết cũng đứng lại xem.']},
  {st:'lua',n:'Núi lửa',t:['Dung nham sôi hai bên đường.','Đi nhanh kẻo cháy đế dép.']},
  {st:'vutru',n:'Vũ trụ',t:['Mượn tên lửa bay lên tận mặt trăng.','Nhảy ở đây cao gấp đôi.']},
- {st:'laudai',n:'Lâu đài Mây',t:['Cổng lâu đài đây rồi, còn một người gác.','Bà Nội ngồi trên rương kho báu, chờ xem con cháu giỏi tới đâu.']}];
+ {st:'laudai',n:'Lâu đài Mây',t:['Cổng lâu đài đây rồi, còn một người gác.','Bà Nội ngồi trên rương kho báu. Máu gấp đôi, gần thua thì hóa khổng lồ!']}];
 // b: loại vũ khí gốc (0 đao, 1 kiếm, 2 gậy, 3 dây), m: sức đánh, r: tầm với
 const WX=[
  {id:'gaysen',b:2,n:'Gậy Sen Hồng',c:'#ff8fc4',m:1.12,r:1.04,d:'Đánh đau hơn gậy thường 12%'},
@@ -86,9 +86,9 @@ function mapCard(){const l=S.lv,L=LANDS[(l-1)>>1],k=loot(l),i=LEVELS[l-1],got=P.
   document.querySelectorAll('.node').forEach(n=>n.classList.toggle('on',+n.dataset.l===l));
   $('mapcard').innerHTML=`<div class="foe"><canvas></canvas><div><small>Ải ${l}, ${L.n}</small><b>${esc(nameOf(i))}${l===20?', trùm cuối':''}</b><p>${L.t[(l-1)%2]}</p></div></div>
   <div class="prize ${got?'got':''}"><canvas></canvas><div><small>${got?'Đã lấy được':'Thắng sẽ được'}</small><b>${k.k==='m'?'Tuyệt chiêu ':''}${k.n}</b>${coin('+'+(P.lv>=l?again(l):prize(l)+(l===20&&!P.tr?TREASURE:0)))}</div></div>
-  <div class="mapbtn"><button class="big" id="bmapgo">Vào ải ${l}</button><div class="row"><button id="bhero">Đổi võ sĩ</button><button id="bbag">Túi đồ</button></div></div>`;
+  <div class="mapbtn"><button class="big" id="bmapgo">Vào ải ${l}</button>${l===20?'<button class="coopb" data-coop="new">Mời bạn cùng đánh</button>':''}<div class="row"><button id="bhero">Đổi võ sĩ</button><button id="bbag">Túi đồ</button></div></div>`;
   face($('mapcard').querySelector('.foe canvas'),i);lootIcon($('mapcard').querySelector('.prize canvas'),l)}
-function openMap(walk){show('map');mapUI(walk)}
+function openMap(walk){netLeave();S.mode='level';show('map');mapUI(walk)}
 // ---------- Túi đồ ----------
 function bagUI(){P.eq??={w:[null,null,null,null],k:null};const me=CHARS[S.sel[0]],mv=[me,...movesGot().filter(c=>c.id!==me.id)];
   const cur=mv.some(c=>c.id===P.eq.k)?P.eq.k:me.id;

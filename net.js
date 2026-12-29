@@ -51,14 +51,14 @@ function netStep(){
 
 const send=p=>NET&&NET.room.presence(p).catch(()=>{});
 // máy kia còn mở bản cũ, chọn võ sĩ không còn trong bản này: cho đứng tạm bằng võ sĩ đầu danh sách để trận vẫn vào được
-const mkPick=(i,p)=>({i,nm:String(p.nm??'').slice(0,14)||CHARS[i].n,L:cleanL(i,p.L)});
+const mkPick=(i,p)=>({i,nm:String(p.nm??'').slice(0,14)||CHARS[i].n,L:cleanL(i,p.L),X:cleanX(p.X)});
 const cleanPick=p=>p&&Number.isInteger(p.i)&&p.i>=0?mkPick(p.i<N?p.i:0,p):null;
-const myPick=()=>({i:S.sel[0],nm:nameOf(S.sel[0]),L:myL(S.sel[0])});
+const myPick=()=>({i:S.sel[0],nm:nameOf(S.sel[0]),L:myL(S.sel[0]),X:myX()});
 function netPeers(){
   if(!NET)return;if(NET.ffa)return peersF();const role=netHost()?'g':'h',all=NET.room.peers().filter(p=>!p.sameTab&&p.presence.c===NET.code&&p.presence.r===role);
   let o=all.find(p=>p.peer===NET.opp?.peer)||(NET.opp&&NET.m?null:all[0]);const had=NET.opp?.peer,now=Date.now();
   if(!o){if(NET.opp&&!NET.gone)NET.gone=now;return}
-  NET.gone=0;const q=o.presence;if(netGuest()&&q.t){NET.ffa=1;S.mode='ffa';selectUI();return peersF()}const pick=cleanPick(q.pick);
+  NET.gone=0;const q=o.presence;if(netGuest()&&q.t){NET.ffa=1;NET.coop=q.t===2;S.mode='ffa';selectUI();return peersF()}const pick=cleanPick(q.pick);
   if(netGuest()){const me=NET.room.peers().find(p=>p.sameTab)?.peer;if(q.w&&me&&q.w!==me){netLeave();return netMsg('Phòng đã đủ người','Tạo phòng khác để chơi nhé.')}}
   const changed=had!==o.peer||JSON.stringify(pick)!==JSON.stringify(NET.pick);NET.opp={peer:o.peer};NET.pick=pick;
   if(netHost()){if(had!==o.peer)send({w:o.peer});const i=q.i;
@@ -70,7 +70,9 @@ function netPeers(){
 function netStart(m){Object.assign(NET,{m,F:0,n:0,ack:0,got:0,q:[],gHeld:0,held:0,edge:0,hist:[],snap:null,ev:[],evN:0,seen:0,lastPh:'intro1',at:Date.now()});
   const a=cleanPick(m.a),b=cleanPick(m.b);ME=(netHost()?a:b).L;S.mi=0;audio();show('fight');pads();start(a.i,b.i,{stage:m.st,L:[a.L,b.L]});G.f[0].nm=a.nm;G.f[1].nm=b.nm;hud(true)}
 function netGo(){if(!netHost()||!NET.pick)return;const m={id:(NET.m?.id||0)+1,a:myPick(),b:NET.pick,st:S.stage};netStart(m);send({m,g:null})}
-setInterval(()=>{if(!NET)return;const now=Date.now();if(NET.gone&&now-NET.gone>4000){const m=NET.m;NET.opp=NET.pick=null;NET.gone=0;
+setInterval(()=>{if(!NET)return;const now=Date.now();
+  // đánh trùm xong, chủ phòng đi rồi: cứ để yên bảng thưởng, không báo gì
+  if(NET.coop&&NET.gone&&now-NET.gone>4000&&screen==='fight'&&G.phase==='end'){netLeave();const w=document.querySelector('#dlg .waith');if(w)w.textContent='Chủ phòng đã rời đi.';return}if(NET.gone&&now-NET.gone>4000){const m=NET.m;NET.opp=NET.pick=null;NET.gone=0;
     if(m&&screen==='fight'&&G.phase!=='end'){netLeave();netMsg(m.s?'Chủ phòng đã rời trận':'Đối thủ đã rời trận','Tạo phòng mới để đấu tiếp nhé.')}
     else if(netHost()){send({w:null});if(screen==='select')oppSlot()}else{netLeave();netMsg('Chủ phòng đã rời đi','Tạo phòng mới để đấu tiếp nhé.')}}
   if(!NET)return;if(screen==='fight'&&G.phase!=='end'){const slow=now-NET.at>1200;if(slow!==!!NET.slow){NET.slow=slow;say(slow?'Đang chờ đối thủ':'',slow?0:1)}}},500);
@@ -88,8 +90,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-num]');if(
 addEventListener('keydown',e=>{if($('dlg').hidden||!document.querySelector('#dlg .kp'))return;const n=/^\d$/.test(e.key)?e.key:e.key==='Backspace'?'x':'';if(n){e.preventDefault();e.stopImmediatePropagation();typeNum(n)}},true);
 // Bảng số phòng ở máy người tạo: số thật to, ai vào thì hiện tên ngay
 const roomWho=()=>(NET.ffa?(NET.seats||[]).map(s=>s.nm):NET.pick?[NET.pick.nm]:[]);
-const whoHTML=()=>{const w=roomWho();return w.length?`<b>Đã vào:</b> ${w.map(esc).join(', ')}`:'Đang chờ mọi người vào...'};
-function roomUI(){if(!netHost())return;dlg(`<div class="myroom"><p>${NET.ffa?'Phòng loạn đấu':'Phòng đấu đôi'}. Số phòng của bạn là</p><b class="num">${NET.code}</b><p>Bảo mọi người mở game, bấm <b>Nhập số phòng</b> rồi bấm số này.</p><p class="who">${whoHTML()}</p></div><button class="big" data-net="go" ${roomWho().length?'':'hidden'}>Vào trận</button><div class="row"><button data-net="copy">Gửi link mời</button><button data-a="close">Chọn võ sĩ</button></div>`)}
+const whoHTML=()=>{const w=roomWho();return w.length?`<b>Đã vào:</b> ${w.map(esc).join(', ')}`:NET.coop?'Đang chờ bạn vào...':'Đang chờ mọi người vào...'};
+function roomUI(){if(!netHost())return;dlg(`<div class="myroom"><p>${NET.coop?'Phòng đánh trùm':NET.ffa?'Phòng loạn đấu':'Phòng đấu đôi'}. Số phòng của bạn là</p><b class="num">${NET.code}</b><p>Bảo ${NET.coop?'một bạn':'mọi người'} mở game, bấm <b>Nhập số phòng</b> rồi bấm số này.</p><p class="who">${whoHTML()}</p>${NET.coop?`<p>Hai người cùng phe đánh ${esc(nameOf(LEVELS[19]))}.</p>`:''}</div><button class="big" data-net="go" ${roomWho().length?'':'hidden'}>Vào trận</button><div class="row"><button data-net="copy">Gửi link mời</button><button data-a="close">Chọn võ sĩ</button></div>`)}
 function roomLive(){const e=document.querySelector('#dlg .myroom .who');if(!e||$('dlg').hidden||!NET)return;e.innerHTML=whoHTML();document.querySelector('#dlg [data-net=go]').hidden=!roomWho().length}
 // Máy người vào: chờ thấy chủ phòng; lâu quá thì nhắc xem lại số nhưng vẫn tìm tiếp
 function findUI(late){dlg(`<div class="finding"><h2>Đang vào phòng ${NET.code}</h2><p>${late?'Chưa thấy phòng này. Xem lại số phòng, và nhờ người tạo phòng giữ game đang mở.':'Chờ vài giây nhé.'}</p></div>${late?'<button class="big" data-net="enter">Nhập lại số</button>':''}<button data-net="cancel">Hủy</button>`)}
