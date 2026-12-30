@@ -2149,7 +2149,9 @@ const touch=matchMedia('(pointer:coarse)').matches;app.classList.toggle('touch',
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 // d: số khung hình giữa hai quyết định, a: độ hung hăng, b: tỉ lệ đỡ, m: hệ số sát thương của máy
 const DIFF=[{n:'Dễ',d:36,a:.28,b:.08,m:.65},{n:'Vừa',d:22,a:.5,b:.3,m:.9},{n:'Khó',d:12,a:.72,b:.58,m:1},{n:'Siêu khó',d:6,a:.9,b:.82,m:1.15}];
-let S={wk:store.get('wk',[0,1]),mode:'level',lv:1,sel:[0,byId('aodo')],act:0,stage:0,diff:0,muted:store.get('muted',false)};
+// sàn chòi cá đứng đầu danh sách chọn và được chọn sẵn; số thứ tự trong STAGES giữ nguyên vì gửi qua mạng
+const HUTI=STAGES.findIndex(s=>s.id==='choica');
+let S={wk:store.get('wk',[0,1]),mode:'level',lv:1,sel:[0,byId('aodo')],act:0,stage:HUTI,diff:0,muted:store.get('muted',false)};
 let G=null,quiet=false,paused=false,screen='title',tick=0;
 
 // ---------- Âm thanh ----------
@@ -2737,7 +2739,7 @@ function selectUI(){
     const cl=(map?n+1===S.lv:S.sel[0]===i&&!(free&&!net&&S.act&&S.sel[1]===i))?'p0':(!map&&free&&!net&&!ffa&&S.sel[1]===i)?'p1':'';return`<button class="tile ${lock?'lock':''} ${cl} ${map&&n===19?'boss':''}" data-${map?'l':'i'}="${map?n+1:i}" aria-label="${esc(nameOf(i))}${lock?', chưa mở':''}"><canvas></canvas><b>${esc(nameOf(i))}</b>${tag?`<span>${tag}</span>`:''}</button>`}).join('')+(free?'<button class="tile rnd" data-i="-1" aria-label="Ngẫu nhiên"><i>?</i><b>Ngẫu nhiên</b></button>':'');
   document.querySelectorAll('#roster canvas').forEach((c,n)=>face(c,list[n]));
   $('ostage').hidden=lv||netGuest()||!!NET?.coop;$('bgo').disabled=false;$('odiff').hidden=S.mode!=='cpu'&&!(ffa&&!netGuest()&&!NET?.coop);
-  $('ostage').innerHTML=STAGES.map((s,i)=>`<button data-v="${i}" aria-pressed="${S.stage===i}">${s.n}</button>`).join('');{const o=$('ostage'),b=o.children[S.stage];if(b)o.scrollLeft=b.offsetLeft-o.offsetLeft-o.clientWidth/3}
+  $('ostage').innerHTML=[HUTI,...STAGES.keys()].filter((i,k)=>!k||i!==HUTI).map(i=>`<button data-v="${i}" aria-pressed="${S.stage===i}">${STAGES[i].n}</button>`).join('');{const o=$('ostage'),b=o.querySelector('[aria-pressed=true]');if(b)o.scrollLeft=b.offsetLeft-o.offsetLeft-o.clientWidth/3}
   $('odiff').innerHTML=DIFF.map((s,i)=>`<button data-v="${i}" aria-pressed="${S.diff===i}">${s.n}</button>`).join('');
   $('bgo').innerHTML=lv?`Vào ải ${S.lv} ${coin('+'+(S.lv>P.lv?prize(S.lv):again(S.lv)))}`:'Vào trận';if(net){netFoot();send({pick:myPick()})}if(ffa){footF();send({pick:myPick()});if(NET&&netHost())peersF()}}
 function shopUI(){showCoins();
