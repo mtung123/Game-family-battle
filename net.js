@@ -7,7 +7,7 @@ const IS3D=1,OTHER='./';
 const newCode=()=>String(IS3D?5000+Math.floor(Math.random()*5000):1000+Math.floor(Math.random()*4000)),otherVer=c=>OTHER&&(c[0]>'4')!==!!IS3D;
 let NET=null,roomP=null;
 const BIT={l:1,r:2,d:4,u:8,p:16,k:32,s:64,n:128,w:256,g:2048},EDGE=2424;
-const FK=['x','y','vx','vy','face','hp','gh','mt','guard','st','t','mv','inv','combo','stun','lie','done','wins','walk','flash','run','pd','ld','sT','grown','turn','pn','kn','wn','arm','wk','sv','et','ex','mi'];
+const FK=['x','y','vx','vy','face','hp','gh','mt','guard','st','t','mv','inv','combo','stun','lie','done','wins','walk','flash','run','pd','ld','sT','grown','turn','pn','kn','wn','arm','wk','sv','et','ex','mi','b','fd'];
 const PK=['k','x','y','vx','vy','g','r','dmg','push','kd','life','rot','s','spin','ground','rain','lift','bn','q','wv'];
 const r2=v=>typeof v==='number'?Math.round(v*100)/100:v??null;
 const netHost=()=>NET?.role==='h',netGuest=()=>NET?.role==='g';
@@ -17,9 +17,9 @@ function feed(n,m){for(const k of['l','r','d','n'])n[k]=m&BIT[k]?1:0;for(const k
 
 function pack(){return{n:NET.F,id:NET.m.id,ack:NET.ack,ph:G.phase,pt:G.pt,rd:G.round,tm:G.time,sp:G.stop,sl:G.slow,
   f:G.f.map(f=>[...FK.map(k=>r2(f[k])),['l','r','d','u','p','k','s','n','w','g'].map(k=>+f.in[k]||0),r2(f.c.h)]),
-  p:G.proj.slice(-10).map(p=>[p.own.side,...PK.map(k=>r2(p[k]))]),ev:NET.ev}}
+  p:G.proj.slice(-10).map(p=>[p.own.side,...PK.map(k=>r2(p[k]))]),ev:NET.ev,fi:G.fi?[G.fi.t,G.fi.k,G.fi.s]:0}}
 function unpack(s){
-  G.phase=s.ph;G.pt=s.pt;G.round=s.rd;G.time=s.tm;G.stop=s.sp;G.slow=s.sl;
+  G.phase=s.ph;G.pt=s.pt;G.round=s.rd;G.time=s.tm;G.stop=s.sp;G.slow=s.sl;G.fi=s.fi?{t:s.fi[0],k:s.fi[1],s:s.fi[2]}:null;
   s.f.forEach((a,i)=>{const f=G.f[i];FK.forEach((k,j)=>f[k]=a[j]);['l','r','d','u','p','k','s','n','w','g'].forEach((k,j)=>f.in[k]=a[FK.length][j]);f.c.h=+a[FK.length+1]||1;setMv(f,f.mi||0)});
   G.proj=s.p.map(a=>{const p={own:G.f[a[0]]};PK.forEach((k,j)=>p[k]=a[j+1]);return p});
   if(s.ph==='ko'||s.ph==='end'||s.ph==='show'){const[a,b]=G.f;G.w=s.ph!=='ko'?(a.wins===b.wins?null:a.wins>b.wins?a:b):a.hp===b.hp?null:a.hp>b.hp?a:b}}
@@ -42,8 +42,8 @@ function netStep(){
     feed(G.f[1].in,g);step();NET.F++;if(NET.F%2===0||G.phase==='end')send({g:pack()});return}
   const h=NET.hist;h.push([++NET.n,m]);if(h.length>90)h.shift();
   const s=NET.snap;NET.snap=null;quiet=true;
-  try{if(s){const old=G.f.map(f=>[f.x+(f.ox||0),f.y+(f.oy||0)]);unpack(s);replaySelf(G.f[1],h.filter(([n])=>n>s.ack&&n>NET.n-45).map(e=>e[1]),feed);tick++;NET.dry=0;NET.lag=Math.round((NET.n-s.ack)*16.7);
-      G.f.forEach((f,i)=>{f.ox=glide(old[i][0]-f.x,420);f.oy=glide(old[i][1]-f.y,300)})}
+  try{if(s){const old=G.f.map(f=>[f.x+(f.ox||0),tot(f)+(f.oy||0)]);unpack(s);replaySelf(G.f[1],h.filter(([n])=>n>s.ack&&n>NET.n-45).map(e=>e[1]),feed);tick++;NET.dry=0;NET.lag=Math.round((NET.n-s.ack)*16.7);
+      G.f.forEach((f,i)=>{f.ox=glide(old[i][0]-f.x,420);f.oy=glide(old[i][1]-tot(f),300)})}
     else if((NET.dry=(NET.dry||0)+1)<14||G.phase!=='fight'){feed(G.f[1].in,m);step()}else{tick++;replaySelf(G.f[1],[m],feed)}}finally{quiet=false}
   for(const f of G.f){f.ox=(f.ox||0)*.85;f.oy=(f.oy||0)*.8}ease();
   if(s){replay(s.ev);announce()}

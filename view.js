@@ -27,9 +27,9 @@ function person(i,side,L){const q=G.ffa?.62:1,k=i+'/'+side+'/'+q+'/'+(L?L.slice(
 // ---------- Hiệu ứng: xin lại từng khung hình, cái nào không được xin thì ẩn ----------
 const pool=new Map();let frame=0;
 // loạn đấu: mỗi võ sĩ đứng ở một hàng riêng. LAY là lớp của người đang vẽ, OZ là độ sâu của lớp đó
-let OZ=0,LAY=scene;const layers=[],zm=z=>(z/200-.5)*3.5;
-function layer(n,z){const g=layers[n]??=scene.add(new T.Group()).children.at(-1);g.position.z=OZ=z;g.updateMatrixWorld();LAY=g}
-const flat=()=>{OZ=0;LAY=scene};
+let OZ=0,OY=0,LAY=scene;const layers=[],zm=z=>(z/200-.5)*3.5;
+function layer(n,z,y=0){const g=layers[n]??=scene.add(new T.Group()).children.at(-1);g.position.z=OZ=z;g.position.y=OY=y;g.updateMatrixWorld();LAY=g}
+const flat=()=>{OZ=OY=0;LAY=scene};
 function fx(k,make){let o=pool.get(k);if(!o){o=make();pool.set(k,o)}if(o.parent!==LAY)LAY.add(o);o.visible=true;o.f=frame;return o}
 const put=(k,name,x,y,z,s=1)=>{const o=fx(k,()=>item(name));o.position.set(x,y,z);o.scale.setScalar(s);o.rotation.set(0,0,0);return o};
 const basic=(c,o={})=>new T.MeshBasicMaterial({color:c,toneMapped:false,...o}),ADD={transparent:true,depthWrite:false,blending:T.AdditiveBlending};
@@ -42,9 +42,9 @@ const solid=new Many(cyl,white,500),glow=new Many(cyl,basic('#ffffff',{...ADD,op
 let sg=null;item('star').traverse(o=>o.isMesh&&(sg=o));const stars=new Many(sg.geometry,sg.material,120);
 const mt=new T.Matrix4(),q0=new T.Quaternion(),up=V(0,1,0),va=V(0,0,0),vb=V(0,0,0),vc=V(0,0,0),vz=V(0,0,0),cols={};
 const col=c=>cols[c]??=new T.Color(c.length>7?c.slice(0,7):c);
-function stroke(M,a,b,r,c){va.set(a[0],a[1],a[2]+OZ);vb.set(b[0],b[1],b[2]+OZ);vc.copy(vb).sub(va);const l=vc.length()||.001;q0.setFromUnitVectors(up,vc.divideScalar(l));mt.compose(va.add(vb).multiplyScalar(.5),q0,vc.set(r,l,r));M.add(mt,col(c))}
+function stroke(M,a,b,r,c){va.set(a[0],a[1]+OY,a[2]+OZ);vb.set(b[0],b[1]+OY,b[2]+OZ);vc.copy(vb).sub(va);const l=vc.length()||.001;q0.setFromUnitVectors(up,vc.divideScalar(l));mt.compose(va.add(vb).multiplyScalar(.5),q0,vc.set(r,l,r));M.add(mt,col(c))}
 const line=(p,w,c,M=solid)=>{for(let i=1;i<p.length;i++)stroke(M,p[i-1],p[i],w,c)};
-function dot(M,x,y,z,s,c,rz=0){q0.setFromAxisAngle(vc.set(.3,.5,.8).normalize(),rz);mt.compose(va.set(x,y,z+OZ),q0,vb.set(s,s,s));M.add(mt,col(c))}
+function dot(M,x,y,z,s,c,rz=0){q0.setFromAxisAngle(vc.set(.3,.5,.8).normalize(),rz);mt.compose(va.set(x,y+OY,z+OZ),q0,vb.set(s,s,s));M.add(mt,col(c))}
 let rayT;const rays=()=>{const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.translate(128,128);for(let i=0;i<12;i++){g.rotate(TAU/12);const q=g.createLinearGradient(0,0,0,-126);q.addColorStop(0,'#fff');q.addColorStop(1,'#fff0');g.fillStyle=q;g.beginPath();g.moveTo(0,0);g.lineTo(-17,-126);g.lineTo(17,-126);g.fill()}return new T.CanvasTexture(c)};
 const RB=['#ff4b3e','#ffd23f','#5fd07a','#4aa8ff','#b070ff'];
 // ---------- Võ sĩ ----------
@@ -52,8 +52,12 @@ function flash(P,v){if(P.fl===v)return;P.fl=v;for(const m of P.mats)if(m.emissiv
 function holdItem(P,key,bone,name,on,set){let o=P.hold[key];if(!o){if(!on)return;o=P.hold[key]=item(name);(P.B||P.tips)[bone].add(o);set(o)}o.visible=on}
 const hand0=a=>a.y*U;
 // hình của tuyệt chiêu từ fx.js: vòng sáng trên sàn, cột sáng, đạo cụ bay và hạt sáng
+// mặt cắt ngọn sóng cuộn về phía trước, cao 1, dày theo trục z
+const waveGeo=()=>{const s=new T.Shape();s.moveTo(-1.5,0);s.bezierCurveTo(-1.1,.12,-.78,.62,-.2,.9);s.bezierCurveTo(.16,1.08,.66,.98,.74,.72);s.bezierCurveTo(.78,.56,.58,.52,.52,.62);s.bezierCurveTo(.4,.76,.14,.66,.1,.44);s.bezierCurveTo(.08,.2,.26,.04,.48,0);const g=new T.ExtrudeGeometry(s,{depth:3,bevelEnabled:false,curveSegments:18});g.translate(0,0,-1.5);return g};
 function drawFx(L,b){let i=0;for(const o of L){const n=b+'E'+o.k+(o.n||'')+i++;
   if(o.k==='dot'){const s=o.s/U;dot(dots,wx(o.x),Math.max(.02,o.y/U),o.z/U,s*.62,o.c);dot(halos,wx(o.x),Math.max(.02,o.y/U),o.z/U,s*1.5,o.c)}
+  else if(o.k==='wave'){const m=fx(b+'Ew'+o.n,mesh(waveGeo,()=>new T.MeshStandardMaterial({color:'#3fa9ee',emissive:'#1a6fc0',emissiveIntensity:.35,roughness:.12,transparent:true,side:T.DoubleSide}))),k=o.h/U,D=o.d/U;m.material.opacity=.86*o.a;m.position.set(wx(o.x),-D,0);m.scale.set(o.s*Math.min(1.25,k*.72),k+D,G.ffa?.62:1);const X=wx(o.x),W2=G.ffa?.95:1.5;
+    for(let j=0;j<34;j++){const z=(j/33-.5)*2*W2,w=Math.sin(j*2.1+o.t*.35);dot(dots,X+o.s*(.5+w*.12)*k*.72,k*(.84+Math.sin(j*1.3+o.t*.2)*.06),z,.085+.035*Math.abs(w),'#ffffff');if(j%2)dot(dots,X+o.s*(.05+w*.1)*k*.72,k*(1+Math.sin(j+o.t*.3)*.03),z,.07,'#dff6ff');if(j%2)dot(dots,X+o.s*.5,.06-D,z,.1+.04*w,'#ffffff')}}
   else if(o.k==='prop'){const m=put(n,o.n,wx(o.x),Math.max(.05,o.y/U),o.z/U,o.s*(o.n==='star'?1.6:1));o.s>2.8?m.rotation.set(0,0,-o.r):m.rotation.set(o.r*.6,o.r,o.r*.4)}
   else if(o.k==='ring'){const m=fx(b+'Er'+i,mesh(()=>new T.TorusGeometry(1,.03,6,56),()=>basic('#ffffff',{transparent:true,depthWrite:false})));m.material.color.set(o.c);m.material.opacity=clamp01(o.a);const r=Math.max(.05,o.r/U);m.position.set(wx(o.x),Math.max(.025,o.y/U),0);m.rotation.set(Math.PI/2,0,0);m.scale.set(r,r,Math.max(.6,o.w*.25))}
   // cột nước bọt bọc quanh đối thủ: thành nước trong, mặt nước sủi bọt
@@ -68,6 +72,18 @@ function swipe(f,x,y,h,b){const m=MV[f.mv],q=(f.t-m.s+1)/(m.a+5),a={ph:[1,.62,1.
   const up=a[0]?a[3]*f.face>0:a[3]>0;g.geometry.setDrawRange(up?0:240-n,n)}
 // Khán giả ở màn kết: dựng dần từ lúc biết trận sắp xong để không khựng hình
 const fans=new Map();
+// ---------- Sàn chòi cá: cái chòi, đội quân người cá, vòng báo và vết bẩn ----------
+function drawHut(){const h=world.hut,D=DK();if(!h||!D)return;const back=hutBack();h.scale.set((D.x1-D.x0)/420,D.h/112,1);h.position.z=back?-2.5:0;h.roof.visible=back||cam.position.y<3.5&&Math.cos(C.yaw)>.2;
+  const F=G.fi;if(!F)return;const t=F.t,ez=q=>{q=clamp01(q);return q*q*(3-2*q)},r=ez((t-18)/42)*(1-ez((t-(FISHT-56))/46)),L=drops(),ZF=-3.95,Y0=.42;
+  for(let i=0;i<FISHES;i++){const X=wx(fishX(i));if(r<=.01){for(let k=0;k<6;k++){const u=(t*.035+k*.17+i*.3)%1;dot(dots,X+Math.sin(k*2.3)*.3,-.4+u*.12,ZF+Math.cos(k*1.7)*.2,.03+k%3*.02,'#ffffff')}continue}
+    const n=L.find(d=>d.i===i&&d.t0>=t-7),q=n?n.t0-t:99,arm=q<20&&q>0?1-q/20*.5:q<=0?.1+(q+7)/7*.2:.45+Math.sin(t*.1+i)*.06,y=lerp(-2.1,Y0,r)+Math.sin(t*.09+i)*.03,face=F.k===0?-.35:F.k===1?.35:Math.sin(i*2)*.2,b=put('fm'+i,'fishman',X,y,ZF,1.18);b.rotation.y=face;
+    const a=put('fa'+i,'fisharm',X+Math.cos(face)*.43,y+.74,ZF-Math.sin(face)*.43,1.18);a.rotation.order='YXZ';a.rotation.set(lerp(1.9,-.45,arm),face,-.28);
+    if(n&&q>0){const v=V(.06,.92,.1).applyEuler(a.rotation).multiplyScalar(1.18);put('fp'+i,'poop',a.position.x+v.x,a.position.y+v.y,a.position.z+v.z,1.1)}
+    const m=fx('fw'+i,mesh(()=>new T.RingGeometry(.5,.62,40),()=>basic('#ffffff',{transparent:true,opacity:.7,depthWrite:false})));m.rotation.x=-Math.PI/2;m.position.set(X,-.4,ZF);m.scale.setScalar(1+Math.sin(t*.12+i)*.08)}
+  let k=0;for(const d of L){const j=k++,q=t-d.t0-FLY,Z=G.ffa?zm(d.z):0,H=floorAt(d.x,d.z)/U,X=wx(d.x);
+    if(q>=-44&&q<0){const u=1+q/44,m=fx('dm'+j,mesh(()=>new T.RingGeometry(.36,.46,36),()=>basic('#ff4b3e',{transparent:true,opacity:.95,depthWrite:false}))),s=fx('ds'+j,mesh(()=>new T.CircleGeometry(.36,28),()=>basic('#ff4b3e',{transparent:true,opacity:.3,depthWrite:false})));m.material.color.set(tick%10<5?'#ff4b3e':'#ffd23f');for(const o of[m,s]){o.rotation.x=-Math.PI/2;o.position.set(X,H+.025,Z)}s.scale.setScalar(Math.max(.05,u))}
+    else if(q>=0&&q<80)for(const[a,b,s]of[[0,0,.24],[.24,.05,.09],[-.22,-.08,.08],[.08,.2,.07]]){va.set(1,1,1);const m=fx('dp'+j+a,mesh(()=>new T.SphereGeometry(1,14,8),()=>new T.MeshStandardMaterial({color:'#7a4c22',roughness:.6})));m.position.set(X+a,H+.01,Z+b);m.scale.set(s,.03*Math.min(1,(80-q)/25)+.002,s)}
+    const p=dropAt(d,t,F.k);if(p){const u=(t-d.t0)/FLY,o=put('dq'+j,'poop',wx(p.x),p.y/U,F.k===2?u<.42?ZF:Z:lerp(ZF,Z,u),1.25);o.rotation.set(p.r*.6,p.r*.4,p.r)}}}
 function drawFans(){const on=cheering(),soon=on||G.phase==='ko'&&champ();if(!soon){if(fans.size&&G.phase!=='ko'){for(const p of fans.values()){scene.remove(p.root);p.dispose()}fans.clear()}return}
   const list=crowd();if(!on){if(frame%14===0){const p=list.find(p=>!fans.has(p.i));if(p)addFan(p.i)}return}
   for(const p of list){const a=fanAt(p),P=fans.get(p.i)||addFan(p.i);P.root.visible=a.show;if(!a.show)continue;const k=p.c.h/CHARS[p.i].h;P.root.scale.setScalar(k);P.root.position.set(wx(a.x),a.y/U,[-.3,-.95,-.45][p.row]);P.root.rotation.set(0,a.run?a.face*Math.PI/2:a.face*(.75-p.row*.12),0);P.pose(a.ps,{air:a.y>0,flap:p.c.bird&&a.y>0?Math.sin(tick*.75)*30:undefined,nod:0});P.setMood('win')}}
@@ -91,7 +107,7 @@ function drawF(f,o){
   const kr=roo(f);if(c.k==='roo'&&!P.roo){P.roo=buildRoo(c);P.roo.root.traverse(o=>{if(o.isMesh)o.layers.mask=P.fig.layers.mask});P.root.add(P.roo.root);P.mats.push(...P.roo.mats)}if(P.roo){P.roo.root.visible=!!kr;P.fig.visible=!kr;if(kr)P.roo.pose(kr)}
   const wa=wheelA(f);if(wa){const q=H*.52;P.root.rotation.x=wa;P.root.position.set(x-Math.sin(f.yaw)*Math.sin(wa)*q,y+98*h/U-Math.cos(wa)*q,-Math.cos(f.yaw)*Math.sin(wa)*q);bolts(f).forEach((b,i)=>{for(let j=1;j<b.p.length;j++){const A=[wx(b.p[j-1][0]),b.p[j-1][1]/U,0],B=[wx(b.p[j][0]),b.p[j][1]/U,0];stroke(glow,A,B,b.w*.0055,i%2?'#38c6ff':'#7a6cff');stroke(solid,A,B,b.w*.0019,'#8fe9ff')}})}
   P.pose(f.pose,{air:f.y>0,flap:c.bird&&f.y>0&&f.st!=='down'?Math.sin(tick*.75)*30:undefined,nod:clamp((f.y-o.y)/400,-.3,.3)*(lay?0:1)});P.setMood(f.expr);const bl=(tick+f.side*70)%210<7&&(f.expr==='calm'||f.expr==='angry');if(bl!==!!P.bl){P.bl=bl;P.blink(bl)}flash(P,f.flash>0);
-  const hand=i=>(P.root.updateMatrixWorld(true),(P.B||P.tips)[i].getWorldPosition(V(0,0,0)).sub(vz.set(0,0,OZ)));
+  const hand=i=>(P.root.updateMatrixWorld(true),(P.B||P.tips)[i].getWorldPosition(V(0,0,0)).sub(vz.set(0,OY,OZ)));
   if(c.boss){if(f.st!=='sit'){const m=fx(b+'ray',mesh(()=>new T.PlaneGeometry(3.1,3.1),()=>basic('#ffd23f',{map:rayT??=rays(),transparent:true,opacity:.32,depthWrite:false})));m.material.color.set(f.grown?'#ff5a8a':'#ffd23f');m.scale.setScalar(h);m.position.set(x,y+H*.55,0);va.copy(cam.position).sub(m.position).setY(0).normalize();m.position.addScaledVector(va,-.55);m.quaternion.copy(cam.quaternion);m.rotateZ(tick*.008)}}
   // chiêu xoay, chạy, bay, kiếm, súng nước, ánh nhìn
   if(P.chai)P.chai.visible=!(on&&c.k==='candy'&&t>121&&!f.et);
@@ -114,7 +130,7 @@ function drawF(f,o){
   if(c.k==='katana'){const g=o=>{o.position.set(0,-.07,0);o.rotation.set(0,0,-Math.PI/2);const w=new T.Quaternion().setFromAxisAngle(V(1,0,0),-.45);o.quaternion.premultiply(w)};holdItem(P,'k1',7,'katana',on,g);holdItem(P,'k2',10,'katana',on,g);
     if(on){const fire=t>=46&&t<62,aim=t<36?0:Math.min(1,(t-36)/8),kk=t>0,m=put(b+'k3','katana',x+face*lerp(-.35,.25,aim),y+H+lerp(.42,.2,aim)+Math.sin(t*.3)*.04,0,Math.max(.01,Math.min(1,t/10)));m.visible=kk;m.rotation.order='YXZ';m.rotation.y=face>0?0:Math.PI;m.rotation.z=t<36?-t*.42:lerp(-(t*.42%TAU)+TAU,-.12,aim);
       for(const[a0,dn]of[[14,1],[28,0]]){const q=(t-a0)/9;if(q<=0||q>1)continue;for(const[i,r0,r1,cc,op]of[[0,1.0,1.5,'#4fd8ff',.45],[1,1.18,1.42,'#ffffff',.95]]){const m=fx(b+'cut'+i,mesh(()=>new T.RingGeometry(r0,r1,40,1,-.75,2.3),()=>basic(cc,{transparent:true,depthWrite:false,side:T.DoubleSide})));m.position.set(x+face*.15,y+1.05*h,0);m.scale.set(face*h,h,1);m.rotation.set(dn?.35:-.35,0,0);if(!i)m.material.color.set(pal(f)[dn]);m.material.opacity=op*(1-q*q);const n=Math.max(1,Math.min(1,q*1.8)*40|0)*6;m.geometry.setDrawRange(dn?240-n:0,n)}}
-      P.root.updateMatrixWorld(true);m.updateMatrixWorld(true);const tips=[m,P.hold.k1,P.hold.k2].map(o=>o.localToWorld(V(1.0,.055,0)).sub(vz.set(0,0,OZ)));if(t>36&&t<62)for(const v of tips){dot(halos,v.x,v.y,v.z,(fire?.11:.03+(t-36)*.006)+Math.random()*.03,'#ffd23f');dot(dots,v.x,v.y,v.z,fire?.035:.02,'#fffbe0')}
+      P.root.updateMatrixWorld(true);m.updateMatrixWorld(true);const tips=[m,P.hold.k1,P.hold.k2].map(o=>o.localToWorld(V(1.0,.055,0)).sub(vz.set(0,OY,OZ)));if(t>36&&t<62)for(const v of tips){dot(halos,v.x,v.y,v.z,(fire?.11:.03+(t-36)*.006)+Math.random()*.03,'#ffd23f');dot(dots,v.x,v.y,v.z,fire?.035:.02,'#fffbe0')}
       if(fire){const w=t>56?.55:1;for(let n=0;n<3;n++){const pts=[];for(let i=0;i<=11;i++){const q=i/11,j=i&&i<11?.42:0;const v=tips[(n+2)%3];pts.push([lerp(v.x,x+face*6.1,q),lerp(v.y,.95+(n-1)*.28,q)+(Math.random()-.5)*j,v.z*(1-q)+(Math.random()-.5)*j])}if(n===1){line(pts,.15*w,pal(f)[0],glow);line(pts,.075*w,pal(f)[0],glow);line(pts,.036*w,'#fffbe0')}else{line(pts,.07*w,pal(f)[1],glow);line(pts,.02*w,'#e8fdff')}}sun.color.set('#fff0b0')}}}
   const grip=o=>{o.position.set(0,-.07,0);o.rotation.set(0,0,-Math.PI/2);o.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),-.3))},wn=wname(f),rp=f.st==='atk'&&f.arm&&f.wk===3&&f.mv[0]==='w';
   if(P.wn&&P.wn!==wn&&P.hold[P.wn])P.hold[P.wn].visible=false;P.wn=null;
@@ -122,11 +138,11 @@ function drawF(f,o){
   if(rp){const a=P.B?hand(7):V(x+face*.35,y+H*.6,0),q=rope(f,a.x*U+480,a.y*U),c=wvar(f)?.c||(f.c.kid?'#ff7ab0':'#d9a055'),p=q.p.map(([X,Y],i)=>[wx(X),Y/U,a.z*(1-i/q.p.length)]);line(p,.016,c);if(q.o){const O=q.o,s=[];for(let i=0;i<=16;i++){const k=i/16*TAU;s.push([wx(O.x)+Math.cos(k)*O.r/U,O.y/U+Math.sin(k)*.02,(O.y>hand0(a)?a.z:0)+Math.sin(k)*O.r/U])}line(s,.017,c)}}
   const E=spFx(f);if(E)drawFx(E,b);
   if(f.st==='atk')swipe(f,x,y,h,b);
-  if(f.st==='kneel'||f.st==='flee'){P.root.updateMatrixWorld(true);const o=P.B?P.B[4].getWorldPosition(V(0,0,0)).sub(vz.set(0,0,OZ)):V(x+face*.35,y+H*.55,0);for(let i=0;i<8;i++){const q=(tick*.03+i/8)%1,s=i%2?1:-1;dot(dots,o.x+face*(.14+q*.12),o.y+.1+q*.25-q*q*.95,o.z+s*(.05+q*.2),.026-.01*q,'#8fdcff')}}
+  if(f.st==='kneel'||f.st==='flee'||soaked(f)&&f.st!=='down'&&f.st!=='sp'){P.root.updateMatrixWorld(true);const o=P.B?P.B[4].getWorldPosition(V(0,0,0)).sub(vz.set(0,OY,OZ)):V(x+face*.35,y+H*.55,0);for(let i=0;i<8;i++){const q=(tick*.03+i/8)%1,s=i%2?1:-1;dot(dots,o.x+face*(.14+q*.12),o.y+.1+q*.25-q*q*.95,o.z+s*(.05+q*.2),.026-.01*q,'#8fdcff')}}
   if(c.soft&&f.hp>0&&(f.flash||f.st==='hurt'||f.st==='bub'||f.st==='held')){const m=fx(b+'shield',mesh(()=>new T.SphereGeometry(1,32,24),()=>new T.MeshStandardMaterial({color:'#fff3e6',transparent:true,opacity:.36,roughness:.05,emissive:'#ffcfae',emissiveIntensity:.35,depthWrite:false})));m.position.set(x,y+H*.5,0);m.scale.set(H*.56,H*.62,H*.56);dot(dots,x+va.set(...cam.position).sub(m.position).normalize().x*H*.35,y+H*.86,va.z*H*.35,.05,'#ffffff')}
   if(f.st==='frozen'){const m=fx(b+'ice',mesh(()=>new T.BoxGeometry(1,1,1,1,1,1),()=>new T.MeshStandardMaterial({color:'#8fe3ff',transparent:true,opacity:.45,roughness:.05,metalness:.1,emissive:'#3fb8e8',emissiveIntensity:.25,depthWrite:false})));m.position.set(x,y+H*.55,0);m.scale.set(1.05*h,H*1.12,.95*h);const E=(sx,sz)=>stroke(solid,[x+sx*.52*h,y,sz*.47*h],[x+sx*.52*h,y+H*1.1,sz*.47*h],.012,'#ffffff');E(1,1);E(-1,1);E(1,-1);E(-1,-1)}
   if(f.st==='dizzy')for(let i=0;i<4;i++){const a=tick*.1+i*1.57;const m=put(b+'dz'+i,'star',x+Math.cos(a)*.34,y+H+.12+Math.sin(a*2)*.04,Math.sin(a)*.34,.75);m.rotation.y=a*2}
-  f.top=f.y>0&&(f.st==='held'||f.st==='fly')?y+.6:y+(f.st==='down'&&f.y<30?.55:f.st==='sit'?H*.68:f.st==='block'?H*.84:H*.97)+.1;f.X=x;f.Z=OZ}
+  f.top=f.y>0&&(f.st==='held'||f.st==='fly')?y+.6:y+(f.st==='down'&&f.y<30?.55:f.st==='sit'?H*.68:f.st==='block'?H*.84:H*.97)+.1;f.top+=OY;f.X=x;f.Z=OZ}
 // ---------- Dây võ đài ----------
 // Võ sĩ dừng ở x = ±4.58 m; dây ở ±5 m, sâu ±2.9 m. Mặt dây nằm giữa máy quay và võ sĩ thì ẩn đi.
 // Đấu hai người sàn hẹp hơn: cả vòng dây co lại theo wall()
@@ -136,7 +152,7 @@ for(const[ax,s]of[[0,1],[0,-1],[1,1],[1,-1]]){const g=new T.Group(),ms=[];RC.for
 for(const x of[-1,1])for(const z of[-1,1]){const g=new T.Group(),a=(geo,c,y)=>{const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:c,roughness:.5}));m.position.y=y;m.castShadow=m.receiveShadow=true;g.add(m)};a(new T.CylinderGeometry(.075,.085,1.36,16),x*z>0?'#e8313a':'#2f6fe0',.68);a(new T.SphereGeometry(.1,16,12),'#ffd23f',1.4);a(new T.CylinderGeometry(.17,.2,.07,20),'#2b1630',.035);g.position.set(x*5,0,z*RZ);ringG.add(g);posts.push(g)}
 function ropes(){const p=cam.position;RX=(W/2-(G.ffa?45:wall()))/U+.42;ringG.scale.x=RX/5;for(const q of sides){const out=q.ax?q.s*p.x-RX:q.s*p.z-RZ;q.o=lerp(q.o,out>-.3?0:1,.18);
     if(q.ax){const i=q.s>0?1:0;bows[i]=lerp(bows[i],G.f.some(f=>f.y<130&&(q.s>0?f.x>W-wall()-5:f.x<wall()+5))?1:0,.2)}
-    for(const m of q.ms){m.visible=q.o>.04;m.material.opacity=q.o;m.material.depthWrite=q.o>.9;m.castShadow=q.o>.5;if(q.ax)m.morphTargetInfluences[0]=bows[q.s>0?1:0]}}
+    for(const m of q.ms){m.visible=q.o>.04&&!(DK()&&!hutBack()&&!q.ax&&q.s<0);m.material.opacity=q.o;m.material.depthWrite=q.o>.9;m.castShadow=q.o>.5;if(q.ax)m.morphTargetInfluences[0]=bows[q.s>0?1:0]}}
   // cột che ngay trước mặt thì ẩn
   const cx=p.x-C.x-C.px,cz=p.z-C.pz-C.cz,l=Math.hypot(cx,cz)||1;for(const g of posts){const x=g.position.x*RX/5-C.x-C.px,z=g.position.z-C.pz-C.cz,al=(x*cx+z*cz)/l,off=Math.abs(x*cz-z*cx)/l;g.visible=!(al>.6&&al<l+.4&&off<1.1)}}
 // ---------- Máy quay ----------
@@ -150,7 +166,7 @@ function cameraF(asp){
   const port=asp<1.05,vf=port?52:asp>2?34:38;cam.fov=vf;cam.aspect=asp;still();
   const yaw=C.yaw,s=Math.sin(yaw),c=Math.cos(yaw),tv=Math.tan(vf*D2/2),th=tv*asp,pit=clamp((port?.62:.46)+C.pit,.04,1.38);
   let need=5;for(const X of[-4.55,4.55])for(const Z of[zm(0),zm(ZM)]){const w=Math.abs(X*c-Z*s),t=X*s+Z*c;need=Math.max(need,(w+.35)/th+t*Math.cos(pit),(Math.abs(t)*Math.sin(pit)+1.15)/tv+t*Math.cos(pit))}
-  C.dist=need;const d=C.dist/C.z,ty=.85;C.m=2*d*tv;
+  C.dist=need;const hut=DK()&&!cheering(),d=C.dist/C.z*(hut?1.12:1),ty=hut?1.35:.85;C.m=2*d*tv;
   cam.position.set(C.px+s*Math.cos(pit)*d,Math.max(.35,ty+C.py+Math.sin(pit)*d),C.pz+c*Math.cos(pit)*d);const sh=shakeCam();cam.lookAt(C.px+sh,ty+C.py,C.pz);cam.updateProjectionMatrix();cam.updateMatrixWorld();aim2()}
 const seen1=f=>!(f.dead&&f.dt>100);
 function camera(asp,sf){
@@ -158,8 +174,8 @@ function camera(asp,sf){
   const demo=G.demo,port=asp<1.05,vf=port?54:asp>2?34:38;cam.fov=vf;cam.aspect=asp;if(demo)C.yaw+=calm?0:.0028;still();
   const yaw=C.yaw,sn=Math.abs(Math.sin(yaw)),cs=Math.abs(Math.cos(yaw)),end=cheering(),span=end?(port?4.2:3.6):demo?5:(W-2*wall())/U,tv=Math.tan(vf*D2/2),th=tv*asp;
   // vừa đủ rộng để thấy hai dây đài, đủ cao để thấy người đang nhảy
-  const need=Math.max((span*cs+(port?.9:1.5))/2/th,(end||demo?2.7:4)/2/tv)+span*sn*.5+.3;C.dist=end&&C.dist?lerp(C.dist,need,.09):need;
-  const d=C.dist/C.z,pit=clamp(.1+.3*sn*sn+C.pit,-.02,1.38),ty=port?1.25:Math.max(.8,Math.min(1.35,d*tv-.72));
+  const hut=DK()&&!end,need=Math.max((span*cs+(port?.9:1.5))/2/th,(hut?5:end||demo?2.7:4)/2/tv)+span*sn*.5+.3;C.dist=end&&C.dist?lerp(C.dist,need,.09):need;
+  const d=C.dist/C.z,pit=clamp(.1+.3*sn*sn+C.pit,-.02,1.38),ty=hut?port?1.8:2:port?1.25:Math.max(.8,Math.min(1.35,d*tv-.72));
   C.m=2*d*tv;cam.position.set(C.px+Math.sin(yaw)*Math.cos(pit)*d,Math.max(.35,ty+C.py+Math.sin(pit)*d),C.pz+Math.cos(yaw)*Math.cos(pit)*d);
   const sh=shakeCam();cam.lookAt(C.px+sh,ty+C.py,C.pz);cam.updateProjectionMatrix();cam.updateMatrixWorld();aim2()}
 function aim2(){
@@ -181,7 +197,7 @@ function draw(g,w,h,dpr,tp=0){
   R.shadowMap.needsUpdate=!!(frame&1);if(!quietTune)tune(performance.now());
   if(w!==pw||h!==ph||want!==pr){pw=w;ph=h;pr=want;R.setPixelRatio(want);R.setSize(w,h,false)}
   sun.color.set(world.light[0]);if(!calm)for(const f of world.ticks)f(tick);
-  const[a,b]=G.f;for(const f of G.f){f.x+=f.ox||0;f.y+=f.oy||0}const[sl,sr]=safe(),sx=C.sx=lerp(C.sx||0,(sl+sr-w)/2,.12);tp||Math.abs(sx)>.5?cam.setViewOffset(w,h-tp,-sx,-tp,w,h):cam.clearViewOffset();camera(w/(h-tp),(sr-sl)/w);for(const p of cast.values())p.root.visible=false;if(G.ffa)for(const f of G.f){if(!seen1(f))continue;layer(f.side,zm(f.z+(f.oz||0)));drawF(f,foe(f));if(f.side===G.me&&!f.dead){const m=fx('me',mesh(()=>new T.RingGeometry(.4,.47,40),()=>basic('#ff4b3e',{transparent:true,opacity:.9,depthWrite:false})));m.rotation.x=-Math.PI/2;m.position.set(wx(f.x),.02,0)}flat()}else{drawF(a,b);drawF(b,a)}drawFans();for(const f of G.f){f.x-=f.ox||0;f.y-=f.oy||0}
+  const[a,b]=G.f;for(const f of G.f){f.x+=f.ox||0;f.y+=f.oy||0}const[sl,sr]=safe(),sx=C.sx=lerp(C.sx||0,(sl+sr-w)/2,.12);tp||Math.abs(sx)>.5?cam.setViewOffset(w,h-tp,-sx,-tp,w,h):cam.clearViewOffset();camera(w/(h-tp),(sr-sl)/w);for(const p of cast.values())p.root.visible=false;if(G.ffa)for(const f of G.f){if(!seen1(f))continue;layer(f.side,zm(f.z+(f.oz||0)),(f.b||0)/U);drawF(f,foe(f));if(f.side===G.me&&!f.dead){const m=fx('me',mesh(()=>new T.RingGeometry(.4,.47,40),()=>basic('#ff4b3e',{transparent:true,opacity:.9,depthWrite:false})));m.rotation.x=-Math.PI/2;m.position.set(wx(f.x),.02,0)}flat()}else if(DK()){layer(0,0,(a.b||0)/U);drawF(a,b);layer(1,0,(b.b||0)/U);drawF(b,a);flat()}else{drawF(a,b);drawF(b,a)}drawHut();drawFans();for(const f of G.f){f.x-=f.ox||0;f.y-=f.oy||0}
   const n={};for(const p of G.proj){const i=n[p.k]=(n[p.k]||0)+1,Z=G.ffa?zm(p.z):0,m=put('p'+p.k+i,p.k,wx(p.x),wy(p.y),Z,p.s*(p.ground&&p.k==='quake'?1.2:1));if(p.k==='quake')m.position.y=0;
     if(p.k==='ebasket')for(const b of ballBolts(p,GY-p.y))for(let j=1;j<b.p.length;j++){const A=[wx(b.p[j-1][0]),b.p[j-1][1]/U,Z],B=[wx(b.p[j][0]),b.p[j][1]/U,Z];stroke(glow,A,B,.028,'#38c6ff');stroke(solid,A,B,.011,'#c8f6ff')}
     if(p.k==='dragon'){m.position.y=wy(p.y-wave(p,0));dragonAt(p).forEach((s,i)=>{if(!i)return;const X=wx(s.x),Y=wy(p.y-s.y),R=s.r/U;dot(dots,X,Y,Z+s.z/U,R,i%2?'#ff3d14':'#ff7a1f');dot(halos,X,Y,Z+s.z/U,R*1.9,'#ff6a1f');if(i%2)for(const q of[-.5,.5])dot(dots,X-Math.sign(p.vx)*.03,Y+R*1.05,Z+s.z/U+q*R,R*.4,'#ffd23f');dot(dots,X-Math.sign(p.vx)*.05,Y+R*(1.5+(tick+i*3)%6*.22),Z+s.z/U,R*.22,'#ffe07a')})}
@@ -191,7 +207,7 @@ function draw(g,w,h,dpr,tp=0){
   for(const d of G.dust){d.a++;d.x+=d.vx;d.y+=d.vy;d.vy+=.4;const q=1-d.a/26,z=(d.r-3)*.03*d.a**.7+(G.ffa?zm(d.z):0);if(d.c==='star')dot(stars,wx(d.x),Math.max(.03,wy(d.y)),z,Math.max(.01,.75*q),'#ffffff',d.a*.25+d.r);else dot(dots,wx(d.x),Math.max(.03,wy(d.y)),z,Math.max(.004,.05*q),d.c)}G.dust=G.dust.filter(d=>d.a<26);
   for(const M of[solid,glow,dots,halos,stars])M.end();for(const o of pool.values())if(o.f!==frame)o.visible=false;
   R.render(scene,cam);
-  for(const f of G.f)if(f.top){const z=G.ffa?f.Z:0,[x,y]=proj(f.X,f.top,z,w,h),[,q]=proj(f.X,f.y/U,z,w,h),r=Math.abs(q-y)*.2;f.sb=[x-r,x+r,Math.min(y,q),Math.max(y,q)]}
+  for(const f of G.f)if(f.top){const z=G.ffa?f.Z:0,[x,y]=proj(f.X,f.top,z,w,h),[,q]=proj(f.X,tot(f)/U,z,w,h),r=Math.abs(q-y)*.2;f.sb=[x-r,x+r,Math.min(y,q),Math.max(y,q)]}
   // chữ nổi và tên, vẽ phẳng đè lên hình 3D
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);snowStorm(g,w,h);g.textAlign='center';g.lineJoin='round';const land=w>h,INK='#2b1630';
   if(G.ffa){if(G.phase!=='show'&&G.phase!=='end')tagsF(g,w,h,tp)}else if(!G.demo&&!cheering()){const T2=G.f.map(f=>{const[x,y]=proj(f.X,f.top,0,w,h),Y=Math.max(tp+(land?24:124),y-8);f.ty=f.ty===undefined||Math.abs(f.ty-Y)>220?Y:lerp(f.ty,Y,.4);return[clamp(x,46,w-46),f.ty,f]});

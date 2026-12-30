@@ -1,4 +1,4 @@
-// Mười sàn đấu 3D, nhìn được đủ 360 độ. Trục x là trục hai võ sĩ, z dương là phía khán giả. Bán kính 9 m quanh tâm để trống cho camera.
+// Mười một sàn đấu 3D, nhìn được đủ 360 độ. Trục x là trục hai võ sĩ, z dương là phía khán giả. Bán kính 9 m quanh tâm để trống cho camera.
 import * as T from './three.module.min.js';
 import{Mesh,canvas,tex,curve,rnd,std,sst,tube,mul,TAU,lerp}from './people.js';
 const V=(x,y,z)=>new T.Vector3(x,y,z);
@@ -56,6 +56,39 @@ function islands(S,L,c){for(const[x,z,r,h]of L)S.add(rockGeo(x,.3,3),S.mat(c,{fl
 function lamp(S,x,z){S.prop(x,0,z,.8,p=>{S.add(new T.CylinderGeometry(.06,.1,4.6,10),'#30303a',0,2.3,0,{p,cs:1});S.add(new T.BoxGeometry(1.3,.08,.12),'#30303a',.5,4.6,0,{p});S.add(new T.SphereGeometry(.17,12,8),new T.MeshBasicMaterial({color:'#fff0c4'}),1.05,4.5,0,{p});S.add(new T.CircleGeometry(2.4,32),new T.MeshBasicMaterial({color:'#ffdf9a',transparent:true,opacity:.14,depthWrite:false}),1.05,.02,0,{p,r:UP})},Math.atan2(z,-x)+Math.PI*0)}
 // ---------- Năm sàn ----------
 const BUILD={
+ // Chòi cá ven sông: sông ở z âm, bờ cỏ ở phía khán giả. S.hut là cái chòi, view.js co giãn theo mặt chòi trong luật và đẩy lùi ở màn kết
+ choica(S){const R=rnd(88);S.light=['#fff3d2',2.9,[6,10,7],'#dcf3ff','#7fa65a',1.25];S.fog=['#d6eef4',34,105];
+  S.sky((g,W)=>{vg(g,W,[0,'#2b8fe0'],[.36,'#86cdf6'],[.5,'#eaf8ff'],[1,'#8fcfc8']);const q=g.createRadialGradient(W*.68,210,16,W*.68,210,300);q.addColorStop(0,'#fffdf0');q.addColorStop(.12,'#fff6c8');q.addColorStop(.2,'#fff6c866');q.addColorStop(1,'#fff6c800');g.fillStyle=q;g.fillRect(W*.68-300,0,600,520);g.save();g.translate(W*.68,210);for(let i=0;i<14;i++){g.rotate(.449);g.beginPath();g.moveTo(0,0);g.lineTo(-20,-420);g.lineTo(20,-420);g.fillStyle='#ffffff14';g.fill()}g.restore();for(let i=0;i<13;i++)cloud(g,(i*171+60)%W,250+(i*61)%160,80+(i*37)%90);hills(g,W,540,60,'#9ccbb0',1.2);hills(g,W,550,36,'#6fae7d',2.6)});
+  S.water(new T.PlaneGeometry(220,60),'#2bb8bd',-.42,{z:-33,rep:[30,9],b:2.4});
+  const gr=tex(canvas(512,512,(g,W)=>{const R=rnd(3);g.fillStyle='#74b64c';g.fillRect(0,0,W,W);for(let i=0;i<5200;i++){g.strokeStyle=['#5a9c3a','#8fcf62','#4f8f38','#a3da76'][i%4];g.lineWidth=2;const x=R()*W,y=R()*W;g.beginPath();g.moveTo(x,y);g.lineTo(x+R()*8-4,y-6-R()*8);g.stroke()}}),{rep:[26,14]});
+  S.add(new T.BoxGeometry(220,1.4,80),std({map:gr,roughness:1}),0,-.7,36.85);S.add(new T.BoxGeometry(220,.5,.7),'#b98f58',0,-.36,-3.3,{r:[.5,0,0]});
+  // bờ bên kia
+  S.add(new T.BoxGeometry(220,1,40),'#7cbb5a',0,-.7,-52);for(let i=0;i<20;i++)tree(S,-66+i*7+R()*3,-35-R()*7,4+R()*3,i%2?'#4f9a58':'#6bb05e',i+1);
+  for(const[x,z,c]of[[-26,-34,'#e8604a'],[-11,-35,'#d98a3a'],[13,-34.5,'#c9543f'],[29,-35,'#e08a4a']]){S.add(new T.BoxGeometry(3.4,2.4,2.6),'#fbf1dc',x,.9,z);S.add(new T.ConeGeometry(2.9,1.6,4).rotateY(Math.PI/4),c,x,2.9,z,{s:[1,1,.85]});S.add(new T.BoxGeometry(.7,1.3,.1),'#7a5a3e',x,.4,z+1.33)}
+  for(let i=0;i<13;i++){const a=.15+i/12*(Math.PI-.3),r=17+(i%3)*4;tree(S,Math.cos(a)*r,Math.sin(a)*r+4,4.5+(i*3)%4,i%2?'#4d8f45':'#5fa552',i+30)}
+  // cầu ván, lau sậy, hoa, đá
+  for(let i=0;i<9;i++)S.add(new T.BoxGeometry(1.7,.09,.42),i%2?'#a87848':'#94673a',-7.2,.02,-2.9-i*.47,{cs:1});for(const z of[-3.4,-6.6])for(const s of[-1,1])S.add(new T.CylinderGeometry(.08,.09,1.5,8),'#6d4a2c',-7.2+s*.85,-.2,z,{cs:1});
+  const ST=[],HD=[];for(let i=0;i<90;i++){const x=(i%2?1:-1)*(5.6+R()*9),z=-3.4-R()*1.4,h=.8+R()*.9;if(x<-5.8&&x>-8.8)continue;ST.push([x,-.4+h/2,z,0,[1,h,1],R()*.14-.07,R()*.14-.07]);if(i%3===0)HD.push([x,-.4+h,z,0,1])}S.many(new T.CylinderGeometry(.014,.022,1,5),'#6fa544',ST,{cs:1,tint:1});S.many(new T.CapsuleGeometry(.045,.2,4,8),'#8a5a34',HD);
+  const FL=[[],[]];for(let i=0;i<150;i++){const a=R()*TAU,r=5.6+R()*12,x=Math.cos(a)*r,z=Math.sin(a)*r;if(z<-2.4)continue;FL[i%2].push([x,.09,z,R()*6,.7+R()*.7])}S.many(new T.SphereGeometry(.05,7,5),'#ffffff',FL[0]);S.many(new T.SphereGeometry(.05,7,5),'#ff9fcb',FL[1]);
+  S.many(rockGeo(4),S.mat('#a3a08f',{flatShading:true}),[...Array(16)].map(()=>[(R()-.5)*34,-.2,-3.5-R()*.5,R()*6,.2+R()*.35]),{cs:1,tint:1});
+  // cái chòi: rộng 4,42 m, mặt cao 1,18 m, sâu từ z = -2.05 tới .36
+  const h=S.hut=new T.Group();S.g.add(h);const w=4.42,H=1.18,zb=-2.05,zf=.36,zm=(zb+zf)/2,dp=zf-zb,o={p:h,cs:1},wd=tex(canvas(256,256,(g,W)=>{const R=rnd(8);for(let i=0;i<8;i++){g.fillStyle=mul('#c48d54',.86+R()*.28);g.fillRect(0,i*32,W,32);g.fillStyle='#5a341866';g.fillRect(0,i*32,W,2.5);for(let k=0;k<5;k++){g.fillStyle='#7a4c2433';g.fillRect(R()*W,i*32+5+R()*22,50+R()*60,1.6)}}}),{rep:[2,1.4]});
+  S.add(new T.BoxGeometry(w,.1,dp),std({map:wd,roughness:.8}),0,H-.05,zm,o);S.add(new T.BoxGeometry(w+.1,.14,.08),'#8e5f38',0,H-.1,zf+.02,o);for(const s of[-1,1])S.add(new T.BoxGeometry(.08,.14,dp),'#8e5f38',s*(w/2+.02),H-.1,zm,o);
+  for(const x of[-1,-.34,.34,1])for(const z of[zb+.12,zf-.1])S.add(new T.CylinderGeometry(.075,.09,H+.5,10),'#6d4527',x*(w/2-.12),H/2-.3,z,o);
+  const PL=[[],[],[]];for(let i=0;i<14;i++)if(i%5!==2)PL[i%3].push([-w/2+.3+i*(w-.6)/13,H/2-.12,zf-.13,0,1]);['#d9bf8c','#cdb07a','#e4cd9c'].forEach((c,i)=>S.many(new T.BoxGeometry(.27,H-.36,.04),c,PL[i],{p:h,cs:1}));S.add(new T.BoxGeometry(w-.2,H-.2,.04),'#3b2a20',0,H/2-.1,zb+.2,{p:h});
+  for(const s of[-1,1])S.add(new T.BoxGeometry(.04,H-.34,dp-.3),'#cbb07c',s*(w/2-.08),H/2-.1,zm,o);
+  const sign=(x,y,z,W,Hh,f)=>S.add(new T.BoxGeometry(W,Hh,.05),[0,1,2,3,4,5].map(i=>i===4?std({map:tex(canvas(256,Math.round(256*Hh/W),(g,w,h)=>{g.fillStyle='#b98046';g.fillRect(0,0,w,h);g.strokeStyle='#6d4527';g.lineWidth=10;g.strokeRect(5,5,w-10,h-10);f(g,w,h)})),roughness:.8}):S.mat('#8e5f38')),x,y,z,o);
+  sign(-.92,.6,zf+.02,.5,.44,(g,w,h)=>{const e=(x,y,a,b,c,r=0)=>{g.fillStyle=c;g.beginPath();g.ellipse(x,y,a,b,r,0,7);g.fill()};for(const s of[-1,1]){e(w/2+s*24,h*.3,15,46,'#fff',s*.18);e(w/2+s*24,h*.32,7,30,'#ffb3cf',s*.18)}e(w/2,h*.63,54,46,'#fff');for(const s of[-1,1])e(w/2+s*20,h*.58,7,7,'#2b1630');e(w/2,h*.68,8,6,'#ff7aa8')});
+  sign(.92,.6,zf+.02,.5,.44,(g,w,h)=>{g.fillStyle='#ffd23f';g.beginPath();g.arc(w/2,h/2,66,0,7);g.fill();g.fillStyle='#2b1630';for(const s of[-1,1]){g.beginPath();g.arc(w/2+s*24,h*.42,9,0,7);g.fill()}g.lineWidth=10;g.strokeStyle='#2b1630';g.beginPath();g.arc(w/2,h*.52,36,.3,2.84);g.stroke()});
+  // tầng trên: cột, lan can sau, vách lửng, mái tôn xanh nghiêng
+  const top=H+2.42;for(const x of[-1,-.34,.34,1])S.add(new T.CylinderGeometry(.055,.065,top-H,10),'#6d4527',x*(w/2-.14),(top+H)/2,zb+.12,o);S.add(new T.BoxGeometry(w*.55,.07,.07),'#8e5f38',0,H+.42,zb+.12,o);const rl=[];for(let i=0;i<13;i++)rl.push([(i/12-.5)*w*.55,H+.21,zb+.12,0,1]);S.many(new T.BoxGeometry(.045,.42,.045),'#7a5130',rl,{p:h,cs:1});
+  for(const s of[-1,1])S.add(new T.BoxGeometry(.86,.6,.05),'#ecd9ac',s*(w/2-.6),H+.3,zb+.12,o);
+  sign(0,top-.34,zb+.22,1.3,.36,(g,w,h)=>{g.fillStyle='#4a2a14';g.font='800 44px sans-serif';g.textAlign='center';g.fillText('CHÒI CÁ',w/2,h*.72)});
+  for(let i=0;i<3;i++)S.add(new T.CylinderGeometry(.09,.09,.2,18),'#ffffff',-w/2+.32,H+.85+i*.26,zb+.26,{p:h,cs:1,r:[0,0,Math.PI/2]});
+  for(const[x,y]of[[.55,.86],[.32,1.18]]){S.add(new T.CylinderGeometry(.13,.095,.24,18),'#e8343a',w/2-x,H+y,zb+.3,o);S.add(new T.TorusGeometry(.11,.01,6,20,Math.PI),'#dddddd',w/2-x,H+y+.12,zb+.3,{p:h})}
+  const rf=new T.Group();h.add(rf);h.roof=rf;const rm=new Mesh();rm.grid(2,120,(i,j)=>[(j-.5)*(w+.9),top+.28-(1-i)*.42+.024*Math.sin(j*TAU*30),lerp(zb-.45,zf+.35,i),j,i]);S.add(rm.build(),std({color:'#2fa866',side:T.DoubleSide,roughness:.45,metalness:.15}),0,0,0,{p:rf,cs:1});for(const x of[-1,1])S.add(new T.CylinderGeometry(.04,.05,top-H+.2,8),'#6d4527',x*(w/2-.08),(top+H)/2+.1,zf-.08,{p:rf,cs:1});
+  // hai cái thang
+  for(const s of[-1,1]){const x=s*(w/2+.12);for(const z of[-.95,-.45])S.add(new T.CylinderGeometry(.03,.03,H+.5,8),'#a5713f',x+s*.08,(H+.3)/2,z,{p:h,cs:1,r:[0,0,s*.12]});for(let i=0;i<5;i++)S.add(new T.CylinderGeometry(.025,.025,.5,8),'#d19a60',x+s*(.16-i*.032),.16+i*.23,-.7,{p:h,cs:1,r:[Math.PI/2,0,0]})}},
  // ---------- Sàn của hành trình ----------
  tre(S){const R=rnd(41);S.light=['#fff6cf',2.6,[5,11,5],'#e4ffd0','#6f8a4a',1.2];S.fog=['#cfe6b4',16,62];
   S.sky((g,W)=>{vg(g,W,[0,'#bfe6c8'],[.4,'#e6f5c8'],[.52,'#d3e8b0'],[1,'#8fb070']);for(let i=0;i<90;i++){const x=R()*W,w=8+R()*16;g.fillStyle=['#8fba6a66','#78a85666','#a8cc8066'][i%3];g.fillRect(x,120+R()*120,w,480)}});
@@ -144,4 +177,4 @@ const BUILD={
   house(S,-24,24,2.3,9,5,{lit:1.6});house(S,25,24,-2.3,9,5,{lit:1.6});islands(S,[[-30,-62,14,11],[10,-76,12,15],[40,-60,14,9]],'#2f3a78');boat(S,-12,-26,.4,1.5);for(let i=0;i<12;i++)tree(S,-46+i*8,40+(i*7)%9,8+(i*3)%4,'#2a5a4a',i+1)}
 };
 export function buildWorld(id){const S=new Stage();BUILD[id](S);S.props=S.g.children.filter(o=>o.userData.r);
-  S.dispose=()=>S.g.traverse(o=>{o.geometry&&o.geometry!==frond&&o.geometry.dispose();const m=o.material;if(m){if(m.map!==blob)m.map?.dispose();m.dispose()}});return S}
+  S.dispose=()=>S.g.traverse(o=>{o.geometry&&o.geometry!==frond&&o.geometry.dispose();for(const m of[].concat(o.material||[])){if(m.map!==blob)m.map?.dispose();m.dispose()}});return S}
