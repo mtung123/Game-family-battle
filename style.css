@@ -276,3 +276,5 @@ header .wallet,header button{flex:0 0 auto}.is-low #select #ostage{flex:0 1 auto
 .hp.x2{background:linear-gradient(#ff9a4a,#e0531f)}.hp.x2::after{content:'×2';position:absolute;inset:0;display:grid;place-items:center end;padding-right:6px;font:800 11px/1 "Be Vietnam Pro",sans-serif;color:var(--ink)}
 #ros s.x2{background:#ff7a3a}#ros .bs s i{background:#ffd23f}#ros .bs s.e i{background:#8fd0ff}
 .coopb{font-size:15px;line-height:1.15;padding:8px 10px}
+
+#pads .stick,#pads .key{transition:opacity .18s}#pads .stick.dim,#pads .key.dim{opacity:.3}

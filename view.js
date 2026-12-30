@@ -77,7 +77,7 @@ function drawF(f,o){
   f.pose=mix(f.pose,p,sp);f.rot=lerp(f.rot,rot,.25);
   const x=wx(f.x)+(f.flash?(tick%2?.03:-.03):0),y=f.y/U,face=f.face,spin=on&&c.k==='spin'&&t>8&&t<46,H=P.top*k,lay=Math.min(1,Math.abs(f.rot)/84);
   const to=face*Math.PI/2;if(P.root.parent!==LAY)LAY.add(P.root);if(G.ffa){const go=f.st==='idle'&&f.y<=0&&Math.abs(f.vx)+Math.abs(f.vz)>.6,ta=go?Math.atan2(f.vx,f.vz*1.6):to;f.yaw=f.yaw===undefined?ta:f.yaw+norm(ta-f.yaw)*.28}else f.yaw=f.yaw===undefined||Math.abs(f.yaw)>4?to:lerp(f.yaw,to,.28);
-  P.root.visible=!(f.inv>0&&!c.boss&&!on&&tick%6<3);P.root.scale.setScalar(k);P.root.position.set(x,y+lay*.13*k,0);P.root.rotation.set(0,0,0);P.root.rotation.order='YXZ';P.root.rotation.y=f.yaw+(spin?t*.75:0)-wspin(f)*face;P.root.rotation.x=f.rot*D2;
+  P.root.visible=true;if(f.inv>0&&!c.boss&&!on){const m=fx('inv'+f.side,mesh(()=>new T.RingGeometry(.3,.5,40),()=>basic('#8ff0ff',{transparent:true,opacity:.75,depthWrite:false})));m.rotation.x=-Math.PI/2;m.position.set(wx(f.x),.025,0)}P.root.scale.setScalar(k);P.root.position.set(x,y+lay*.13*k,0);P.root.rotation.set(0,0,0);P.root.rotation.order='YXZ';P.root.rotation.y=f.yaw+(spin?t*.75:0)-wspin(f)*face;P.root.rotation.x=f.rot*D2;
   // bị nhấc hay đang bay thì lộn quanh giữa người chứ không quanh bàn chân
   if(f.st==='fly'||f.st==='held'&&f.y>0){const r=f.rot*D2,q=H*.5;P.root.position.set(x-Math.sin(f.yaw)*Math.sin(r)*q,y+.26*k-Math.cos(r)*q,-Math.cos(f.yaw)*Math.sin(r)*q)}
   // bóng rổ điện, chưởng, mũi khoan
@@ -128,39 +128,39 @@ function drawF(f,o){
   f.top=f.y>0&&(f.st==='held'||f.st==='fly')?y+.6:y+(f.st==='down'&&f.y<30?.55:f.st==='sit'?H*.68:f.st==='block'?H*.84:H*.97)+.1;f.X=x;f.Z=OZ}
 // ---------- Dây võ đài ----------
 // Võ sĩ dừng ở x = ±4.58 m; dây ở ±5 m, sâu ±2.9 m. Mặt dây nằm giữa máy quay và võ sĩ thì ẩn đi.
-const RX=5,RZ=2.9,RC=['#e8313a','#f6f6f6','#2f6fe0'],ringG=new T.Group(),sides=[],posts=[],bows=[0,0];scene.add(ringG);
-for(const[ax,s]of[[0,1],[0,-1],[1,1],[1,-1]]){const g=new T.Group(),ms=[];RC.forEach((c,i)=>{const mk=b=>new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:9},(_,k)=>{const q=k/4-1,sag=.42+i*.36-.03*(1-q*q),o=b*(1-q*q);return ax?V(s*(RX+o),sag,q*RZ):V(q*RX,sag,s*RZ)})),24,.026,7),geo=mk(0);if(ax)geo.morphAttributes.position=[mk(.38).attributes.position];
+// Đấu hai người sàn hẹp hơn: cả vòng dây co lại theo wall()
+let RX=5;const RZ=2.9,RC=['#e8313a','#f6f6f6','#2f6fe0'],ringG=new T.Group(),sides=[],posts=[],bows=[0,0];scene.add(ringG);
+for(const[ax,s]of[[0,1],[0,-1],[1,1],[1,-1]]){const g=new T.Group(),ms=[];RC.forEach((c,i)=>{const mk=b=>new T.TubeGeometry(new T.CatmullRomCurve3(Array.from({length:9},(_,k)=>{const q=k/4-1,sag=.42+i*.36-.03*(1-q*q),o=b*(1-q*q);return ax?V(s*(5+o),sag,q*RZ):V(q*5,sag,s*RZ)})),24,.026,7),geo=mk(0);if(ax)geo.morphAttributes.position=[mk(.38).attributes.position];
     const m=new T.MeshStandardMaterial({color:c,roughness:.55,transparent:true}),q=new T.Mesh(geo,m);q.castShadow=true;q.frustumCulled=false;g.add(q);ms.push(q)});ringG.add(g);sides.push({ax,s,ms,o:1})}
-for(const x of[-1,1])for(const z of[-1,1]){const g=new T.Group(),a=(geo,c,y)=>{const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:c,roughness:.5}));m.position.y=y;m.castShadow=m.receiveShadow=true;g.add(m)};a(new T.CylinderGeometry(.075,.085,1.36,16),x*z>0?'#e8313a':'#2f6fe0',.68);a(new T.SphereGeometry(.1,16,12),'#ffd23f',1.4);a(new T.CylinderGeometry(.17,.2,.07,20),'#2b1630',.035);g.position.set(x*RX,0,z*RZ);ringG.add(g);posts.push(g)}
-function ropes(){const p=cam.position;for(const q of sides){const out=q.ax?q.s*p.x-RX:q.s*p.z-RZ;q.o=lerp(q.o,out>-.3?0:1,.18);
-    if(q.ax){const i=q.s>0?1:0;bows[i]=lerp(bows[i],G.f.some(f=>f.y<130&&(q.s>0?f.x>W-50:f.x<50))?1:0,.2)}
+for(const x of[-1,1])for(const z of[-1,1]){const g=new T.Group(),a=(geo,c,y)=>{const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:c,roughness:.5}));m.position.y=y;m.castShadow=m.receiveShadow=true;g.add(m)};a(new T.CylinderGeometry(.075,.085,1.36,16),x*z>0?'#e8313a':'#2f6fe0',.68);a(new T.SphereGeometry(.1,16,12),'#ffd23f',1.4);a(new T.CylinderGeometry(.17,.2,.07,20),'#2b1630',.035);g.position.set(x*5,0,z*RZ);ringG.add(g);posts.push(g)}
+function ropes(){const p=cam.position;RX=(W/2-(G.ffa?45:wall()))/U+.42;ringG.scale.x=RX/5;for(const q of sides){const out=q.ax?q.s*p.x-RX:q.s*p.z-RZ;q.o=lerp(q.o,out>-.3?0:1,.18);
+    if(q.ax){const i=q.s>0?1:0;bows[i]=lerp(bows[i],G.f.some(f=>f.y<130&&(q.s>0?f.x>W-wall()-5:f.x<wall()+5))?1:0,.2)}
     for(const m of q.ms){m.visible=q.o>.04;m.material.opacity=q.o;m.material.depthWrite=q.o>.9;m.castShadow=q.o>.5;if(q.ax)m.morphTargetInfluences[0]=bows[q.s>0?1:0]}}
   // cột che ngay trước mặt thì ẩn
-  const cx=p.x-C.x-C.px,cz=p.z-C.pz-C.cz,l=Math.hypot(cx,cz)||1;for(const g of posts){const x=g.position.x-C.x-C.px,z=g.position.z-C.pz-C.cz,al=(x*cx+z*cz)/l,off=Math.abs(x*cz-z*cx)/l;g.visible=!(al>.6&&al<l+.4&&off<1.1)}}
+  const cx=p.x-C.x-C.px,cz=p.z-C.pz-C.cz,l=Math.hypot(cx,cz)||1;for(const g of posts){const x=g.position.x*RX/5-C.x-C.px,z=g.position.z-C.pz-C.cz,al=(x*cx+z*cz)/l,off=Math.abs(x*cz-z*cx)/l;g.visible=!(al>.6&&al<l+.4&&off<1.1)}}
 // ---------- Máy quay ----------
 const C={cz:0,yaw:0,pit:0,dist:0,x:0,y:1.1,lift:0,z:1,px:0,py:0,pz:0,to:null,used:store.get('cam4',0)};
 const norm=a=>((a+Math.PI)%TAU+TAU)%TAU-Math.PI;
-// loạn đấu: máy quay đứng cao hơn và lùi ra vừa đủ để thấy mọi người còn trên đài
-function cameraF(asp,sf){
-  const on=G.f.filter(seen1),port=asp<1.05,vf=port?52:asp>2?34:38;cam.fov=vf;cam.aspect=asp;if(C.to!==null){C.yaw=lerp(C.yaw,C.to,.16);if(Math.abs(C.yaw-C.to)<.01)C.yaw=C.to,C.to=null}
-  const yaw=C.yaw,s=Math.sin(yaw),c=Math.cos(yaw),tv=Math.tan(vf*D2/2),th=tv*asp*(touch&&!port?Math.max(.55,sf):1),pit=clamp((port?.62:.46)+C.pit,.04,1.38),X=on.map(f=>wx(f.x)),Z=on.map(f=>zm(f.z)),mx=(Math.min(...X)+Math.max(...X))/2,mz=(Math.min(...Z)+Math.max(...Z))/2;
-  let need=G.phase==='show'?5:6;on.forEach((f,i)=>{const x=X[i]-mx,z=Z[i]-mz,w=Math.abs(x*c-z*s),t=x*s+z*c;need=Math.max(need,(w+.75)/th+t*Math.cos(pit),(Math.abs(t)*Math.sin(pit)+1.15+Math.min(.8,f.y/U*.5))/tv+t*Math.cos(pit))});
-  if(!C.dist){C.dist=need;C.x=mx;C.cz=mz}C.dist=lerp(C.dist,need,need>C.dist?.14:.05);C.x=lerp(C.x,mx,.14);C.cz=lerp(C.cz,mz,.14);C.z=lerp(C.z,Math.min(1.5,ZOOM.v),.35);const d=C.dist/C.z,ty=.85;
-  C.m=2*d*tv;cam.position.set(C.x+C.px+s*Math.cos(pit)*d,Math.max(.35,ty+C.py+Math.sin(pit)*d),C.cz+C.pz+c*Math.cos(pit)*d);const sh=G.shake>.5?(G.shake=Math.min(8,G.shake)*.86,(Math.random()-.5)*G.shake*.011):0;cam.position.x+=sh;cam.position.y+=sh*.7;cam.lookAt(C.x+C.px+sh,ty+C.py,C.cz+C.pz);cam.updateProjectionMatrix();cam.updateMatrixWorld();aim2()}
+// Máy quay đứng yên, luôn thấy trọn sàn đấu; người chơi tự xoay, thu phóng và kéo. Loạn đấu thì đứng cao hơn để thấy chiều sâu.
+const still=()=>{if(C.to!==null){C.yaw=lerp(C.yaw,C.to,.16);if(Math.abs(C.yaw-C.to)<.01)C.yaw=C.to,C.to=null}C.x=C.cz=0;C.z=lerp(C.z,G.demo||cheering()?1:ZOOM.v,.35);
+  const L=Math.max(0,RX-1.2);C.px=clamp(C.px,-L,L);C.pz=clamp(C.pz,-RZ,RZ);C.py=clamp(C.py,-1,1.6);if(cheering())C.px=C.pz=C.py=0};
+const shakeCam=()=>{const sh=G.shake>.5?(G.shake=Math.min(4,G.shake)*.8,(Math.random()-.5)*G.shake*.008):0;cam.position.x+=sh;cam.position.y+=sh*.7;return sh};
+function cameraF(asp){
+  const port=asp<1.05,vf=port?52:asp>2?34:38;cam.fov=vf;cam.aspect=asp;still();
+  const yaw=C.yaw,s=Math.sin(yaw),c=Math.cos(yaw),tv=Math.tan(vf*D2/2),th=tv*asp,pit=clamp((port?.62:.46)+C.pit,.04,1.38);
+  let need=5;for(const X of[-4.55,4.55])for(const Z of[zm(0),zm(ZM)]){const w=Math.abs(X*c-Z*s),t=X*s+Z*c;need=Math.max(need,(w+.35)/th+t*Math.cos(pit),(Math.abs(t)*Math.sin(pit)+1.15)/tv+t*Math.cos(pit))}
+  C.dist=need;const d=C.dist/C.z,ty=.85;C.m=2*d*tv;
+  cam.position.set(C.px+s*Math.cos(pit)*d,Math.max(.35,ty+C.py+Math.sin(pit)*d),C.pz+c*Math.cos(pit)*d);const sh=shakeCam();cam.lookAt(C.px+sh,ty+C.py,C.pz);cam.updateProjectionMatrix();cam.updateMatrixWorld();aim2()}
 const seen1=f=>!(f.dead&&f.dt>100);
 function camera(asp,sf){
-  if(G.ffa)return cameraF(asp,sf);C.cz=0;
-  const[a,b]=G.f,demo=G.demo,port=asp<1.05,vf=port?54:asp>2?34:38;cam.fov=vf;cam.aspect=asp;
-  if(demo)C.yaw+=calm?0:.0028;else if(C.to!==null){C.yaw=lerp(C.yaw,C.to,.16);if(Math.abs(C.yaw-C.to)<.01)C.yaw=C.to,C.to=null}
-  const ease=G.phase==='intro'&&G.round===1&&!calm?1-Math.min(1,G.pt/58):0,yaw=C.yaw+ease*ease*1.5,sn=Math.abs(Math.sin(yaw)),cs=Math.abs(Math.cos(yaw));
-  const x0=wx(a.x),x1=wx(b.x),sep=cheering()?(port?4.2:3.6):Math.abs(x1-x0),tv=Math.tan(vf*D2/2),th=tv*asp,pad=touch&&!port&&!demo,tall=Math.max(a.c.h,b.c.h);
-  const need=Math.max((pad?Math.min((sep*cs+1.15)/sf,(sep*cs+3.5)*1.6):sep*cs+(port?1.75:2.3))/2/th,(port?2.5:pad?2.45:2.35)*Math.max(1,tall)/2/tv)+sep*sn*.5+.3,k=G.phase==='ko'&&G.slow>0?.8:1,chg=G.f.some(f=>f.st==='sp'&&f.t<=0),thr=G.f.some(f=>f.st==='held'&&f.y>0||f.st==='fly'&&f.y>50);
-  const nd=thr?Math.max(need,3.5/2/tv):need*k*(chg?.86:1);C.dist=C.dist?lerp(C.dist,nd,thr?.16:.09):nd;C.x=lerp(C.x,cheering()?0:(x0+x1)/2,demo?.1:.14);
-  C.z=lerp(C.z,demo?1:Math.min(1.5,ZOOM.v),.35);const base=thr&&!port?1.32:(port?1.18:pad?.8:asp>2?1.0:1.12)*Math.max(1,tall*.95),topY=Math.max(...G.f.map(f=>f.y+(f.st==='fly'||f.st==='held'?60:f.c.h*178)))/U+.35+(G.f.some(f=>f.st==='sp'&&f.c.prop==='vsign'&&f.y>10)?.6:0),dz=C.dist/C.z,over=topY-(base+dz*tv*(port?.62+clamp((C.z-1)*.5,0,.22):.86));C.lift=lerp(C.lift,Math.max(0,over),.22);
-  const pit=clamp(.1+.3*sn*sn+C.pit+ease*.1,-.02,1.38),ty=base+C.lift,d=dz;
-  C.m=2*d*tv;cam.position.set(C.x+C.px+Math.sin(yaw)*Math.cos(pit)*d,Math.max(.35,ty+C.py+Math.sin(pit)*d),C.pz+Math.cos(yaw)*Math.cos(pit)*d);
-  const sh=G.shake>.5?(G.shake*=.86,(Math.random()-.5)*G.shake*.011):0;cam.position.x+=sh;cam.position.y+=sh*.7;cam.lookAt(C.x+C.px+sh,ty+C.py,C.pz);cam.updateProjectionMatrix();cam.updateMatrixWorld();
-  aim2()}
+  if(G.ffa)return cameraF(asp);
+  const demo=G.demo,port=asp<1.05,vf=port?54:asp>2?34:38;cam.fov=vf;cam.aspect=asp;if(demo)C.yaw+=calm?0:.0028;still();
+  const yaw=C.yaw,sn=Math.abs(Math.sin(yaw)),cs=Math.abs(Math.cos(yaw)),end=cheering(),span=end?(port?4.2:3.6):demo?5:(W-2*wall())/U,tv=Math.tan(vf*D2/2),th=tv*asp;
+  // vừa đủ rộng để thấy hai dây đài, đủ cao để thấy người đang nhảy
+  const need=Math.max((span*cs+(port?.9:1.5))/2/th,(end||demo?2.7:4)/2/tv)+span*sn*.5+.3;C.dist=end&&C.dist?lerp(C.dist,need,.09):need;
+  const d=C.dist/C.z,pit=clamp(.1+.3*sn*sn+C.pit,-.02,1.38),ty=port?1.25:Math.max(.8,Math.min(1.35,d*tv-.72));
+  C.m=2*d*tv;cam.position.set(C.px+Math.sin(yaw)*Math.cos(pit)*d,Math.max(.35,ty+C.py+Math.sin(pit)*d),C.pz+Math.cos(yaw)*Math.cos(pit)*d);
+  const sh=shakeCam();cam.lookAt(C.px+sh,ty+C.py,C.pz);cam.updateProjectionMatrix();cam.updateMatrixWorld();aim2()}
 function aim2(){
   ropes();
   // vật lớn nằm giữa máy quay và võ sĩ thì ẩn đi
@@ -190,6 +190,7 @@ function draw(g,w,h,dpr,tp=0){
   for(const d of G.dust){d.a++;d.x+=d.vx;d.y+=d.vy;d.vy+=.4;const q=1-d.a/26,z=(d.r-3)*.03*d.a**.7+(G.ffa?zm(d.z):0);if(d.c==='star')dot(stars,wx(d.x),Math.max(.03,wy(d.y)),z,Math.max(.01,.75*q),'#ffffff',d.a*.25+d.r);else dot(dots,wx(d.x),Math.max(.03,wy(d.y)),z,Math.max(.004,.05*q),d.c)}G.dust=G.dust.filter(d=>d.a<26);
   for(const M of[solid,glow,dots,halos,stars])M.end();for(const o of pool.values())if(o.f!==frame)o.visible=false;
   R.render(scene,cam);
+  for(const f of G.f)if(f.top){const z=G.ffa?f.Z:0,[x,y]=proj(f.X,f.top,z,w,h),[,q]=proj(f.X,f.y/U,z,w,h),r=Math.abs(q-y)*.2;f.sb=[x-r,x+r,Math.min(y,q),Math.max(y,q)]}
   // chữ nổi và tên, vẽ phẳng đè lên hình 3D
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);snowStorm(g,w,h);g.textAlign='center';g.lineJoin='round';const land=w>h,INK='#2b1630';
   if(G.ffa){if(G.phase!=='show'&&G.phase!=='end')tagsF(g,w,h,tp)}else if(!G.demo&&!cheering()){const T2=G.f.map(f=>{const[x,y]=proj(f.X,f.top,0,w,h),Y=Math.max(tp+(land?24:124),y-8);f.ty=f.ty===undefined||Math.abs(f.ty-Y)>220?Y:lerp(f.ty,Y,.4);return[clamp(x,46,w-46),f.ty,f]});
@@ -208,7 +209,7 @@ const quarter=s=>{const n=Math.round((C.to??C.yaw)/(Math.PI/2))+s,m=((n%4)+4)%4;
 function seen(){if(!C.used){C.used=1;store.set('cam4',1)}document.getElementById('tip').hidden=true}
 VIEW.rot=a=>{if(screen!=='fight')return;C.to=null;C.yaw+=a;seen()};
 VIEW.tilt=dy=>{if(screen!=='fight')return;C.pit=clamp(C.pit+dy*.0065,-.16,1.25);seen()};
-VIEW.pan=(dx,dy)=>{if(screen!=='fight')return;const m=(C.m||5)/(ph||400);const L=Math.min(pw||400,ph||400)*.17*m;C.px-=dx*m*Math.cos(C.yaw);C.pz+=dx*m*Math.sin(C.yaw);const r=Math.hypot(C.px,C.pz);if(r>L){C.px*=L/r;C.pz*=L/r}C.py=clamp(C.py+dy*m,-L,L);seen()};
+VIEW.pan=(dx,dy)=>{if(screen!=='fight')return;const m=(C.m||5)/(ph||400);C.px-=dx*m*Math.cos(C.yaw);C.pz+=dx*m*Math.sin(C.yaw);C.py+=dy*m;seen()};
 // chuột chỉ có một con trỏ nên kéo là xoay
 VIEW.drag=(dx,dy)=>{C.to=null;C.yaw-=dx*.007;C.pit=clamp(C.pit+dy*.004,-.16,1.25);if(screen==='fight')seen()};
 VIEW.reset=()=>{C.to=Math.round(C.yaw/TAU)*TAU;C.pit=0;C.px=C.py=C.pz=0};

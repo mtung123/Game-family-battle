@@ -1,4 +1,5 @@
 // Xoay ngang ngay trong trang: điện thoại vẫn đứng dọc nhưng cả game nằm ngang, dùng khi máy khóa xoay hoặc app chat không cho xoay.
+// Chỉ trận đấu mới xoay; menu, chọn võ sĩ và bản đồ luôn đứng theo máy.
 // Bố cục đi theo các lớp is-por, is-tall, is-wide, is-low trên thẻ html thay cho @media, vì @media chỉ biết hướng thật của máy.
 const TURN={on:false,want:false,fresh:null};
 try{TURN.want=localStorage.getItem('dccn-turn')==='1'}catch{}
@@ -9,7 +10,7 @@ function insets(){if(!document.body)return;if(!probe){probe=document.createEleme
 function layout(){
   // bàn phím đang mở làm màn hình ngắn lại, đừng đổi hướng lúc đó
   if(document.activeElement?.tagName==='INPUT')return;
-  const h=document.documentElement,w0=innerWidth,h0=innerHeight,can=matchMedia('(pointer:coarse)').matches&&h0>w0,was=TURN.on;TURN.on=can&&TURN.want;
+  const h=document.documentElement,w0=innerWidth,h0=innerHeight,can=matchMedia('(pointer:coarse)').matches&&h0>w0,was=TURN.on;TURN.on=can&&TURN.want&&document.getElementById('app')?.dataset.screen==='fight';
   const w=TURN.on?h0:w0,t=TURN.on?w0:h0,c=(k,v)=>h.classList.toggle(k,v);
   c('canturn',can);c('turn',TURN.on);c('is-tall',t>=w);c('is-wide',w>t);c('is-por',t>=w||w<=560);c('is-low',w>t&&t<=560);h.style.setProperty('--vw',w/100+'px');
   insets();c('is-app',!TURN.on&&w>t&&t<=560&&INS.t>=52);
@@ -28,7 +29,7 @@ if(window.visualViewport){let zt=0;visualViewport.addEventListener('resize',()=>
 // Cử chỉ trên sàn đấu, giống Google Maps. Một ngón: dời chỗ nhìn. Hai ngón: chụm mở để thu phóng, xoắn để xoay, cùng trượt lên xuống để đổi độ cao góc nhìn.
 // ZOOM.v: 1 là cỡ thường, lớn hơn là gần hơn. Chạm hai lần để về như cũ. VIEW là nơi mỗi bản game gắn phản ứng riêng.
 const VIEW={pan(){},rot(){},tilt(){},drag(){},reset(){}};
-const ZOOM={v:1,min:.6,max:1.8,by(k){this.v=Math.max(this.min,Math.min(this.max,this.v*k))}};
+const ZOOM={v:1,min:.8,max:2.6,by(k){this.v=Math.max(this.min,Math.min(this.max,this.v*k))}};
 function pinchOn(el){const P=new Map();let tap=0,moved=false,g=null;
   const two=()=>{const[a,b]=P.values();return{d:Math.hypot(a.x-b.x,a.y-b.y)||1,a:Math.atan2(b.y-a.y,b.x-a.x),y:(a.y+b.y)/2,ya:a.y,yb:b.y}},turn=a=>Math.atan2(Math.sin(a),Math.cos(a));
   el.addEventListener('pointerdown',e=>{if(e.target.closest('button,.key,.stick')||P.size>1)return;P.set(e.pointerId,{x:ptX(e),y:ptY(e)});if(P.size===1)moved=false;else{moved=true;const s=two();g={s,l:s,rot:false,zoom:false,tilt:false}}});

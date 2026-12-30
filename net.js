@@ -42,10 +42,10 @@ function netStep(){
     feed(G.f[1].in,g);step();NET.F++;if(NET.F%2===0||G.phase==='end')send({g:pack()});return}
   const h=NET.hist;h.push([++NET.n,m]);if(h.length>90)h.shift();
   const s=NET.snap;NET.snap=null;quiet=true;
-  try{if(s){const old=G.f.map(f=>[f.x+(f.ox||0),f.y+(f.oy||0)]),t0=tick;unpack(s);for(const[n,b]of h)if(n>s.ack&&n>NET.n-45){feed(G.f[1].in,b);step()}tick=t0+1;NET.lag=Math.round((NET.n-s.ack)*16.7);
+  try{if(s){const old=G.f.map(f=>[f.x+(f.ox||0),f.y+(f.oy||0)]);unpack(s);replaySelf(G.f[1],h.filter(([n])=>n>s.ack&&n>NET.n-45).map(e=>e[1]),feed);tick++;NET.dry=0;NET.lag=Math.round((NET.n-s.ack)*16.7);
       G.f.forEach((f,i)=>{f.ox=glide(old[i][0]-f.x,420);f.oy=glide(old[i][1]-f.y,300)})}
-    else{feed(G.f[1].in,m);step()}}finally{quiet=false}
-  for(const f of G.f){f.ox=(f.ox||0)*.85;f.oy=(f.oy||0)*.8}
+    else if((NET.dry=(NET.dry||0)+1)<14||G.phase!=='fight'){feed(G.f[1].in,m);step()}else{tick++;replaySelf(G.f[1],[m],feed)}}finally{quiet=false}
+  for(const f of G.f){f.ox=(f.ox||0)*.85;f.oy=(f.oy||0)*.8}ease();
   if(s){replay(s.ev);announce()}
   if(NET.n%2===0)send({i:{n:NET.n,id:NET.m.id,h:h.slice(-32).map(e=>e[1])}})}
 

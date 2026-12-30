@@ -104,10 +104,23 @@ document.addEventListener('contextmenu',e=>{e.target.closest('#pads,#stage')&&e.
 
 // ---------- Trận đấu ----------
 // Trùm cuối máu gấp đôi: thanh máu vẫn tính từ 0 tới 100, mỗi đòn trúng chỉ trừ một nửa (và nhận nhẹ hơn 15% như trước)
+// mép sàn: võ sĩ không ra khỏi đây. Đấu hai người sàn hẹp hơn để cả sàn nằm gọn trong màn hình
+const wall=()=>G.ffa?48:STAGES[G.stage].e||150;
 const BOSSD=.425;
+// Máy khách khi đấu qua mạng chỉ tự đoán trước đường đi của chính mình (SOLO). Ai trúng ai là do chủ phòng quyết, nên không có cảnh văng đi rồi giật về
+let SOLO=null,soloStop=0;const guess=()=>quiet&&!!NET,FREE_ST=['idle','block','atk','draw','sp','climb'];
+function stepSolo(){const f=SOLO,o=foe(f);if(G.phase!=='fight'||f.dead)return;if(soloStop>0){soloStop--;return}
+  if(G.ffa){setZ(f.z);controlF(f,o);bodyF(f,o)}else{control(f,o);body(f,o);
+    // không đi xuyên qua đối thủ, kẻo chủ phòng lại đẩy ngược về
+    const e=f.x-o.x;if(Math.abs(e)<46&&Math.abs(f.y-o.y)<100&&![f,o].some(q=>['down','held','throw','fly'].includes(q.st)))f.x=o.x+(e>0||!e&&f.side?46:-46);f.x=Math.max(wall(),Math.min(W-wall(),f.x))}
+  for(const p of G.proj)if(p.own===f)flyP(p,[])}
+// Chỗ võ sĩ hiện trên màn hình máy khách không bao giờ nhảy quá xa trong một khung hình: lệch thì chạy nhanh tới chỗ đúng
+function ease(){for(const f of G.f){const p=f.vu;let x=f.x+(f.ox||0),y=f.y+(f.oy||0),z=(f.z||0)+(f.oz||0);if(p&&G.phase==='fight'&&p[3]===G.round){const lim=(a,b,m)=>b+Math.max(-m,Math.min(m,a-b));x=lim(x,p[0],19);y=lim(y,p[1],23);z=lim(z,p[2],8);f.ox=x-f.x;f.oy=y-f.y;f.oz=z-(f.z||0)}f.vu=[x,y,z,G.round]}}
+// chạy lại các phím bấm chủ phòng chưa kịp nhận, chỉ cho võ sĩ của mình
+function replaySelf(f,l,put){if(!FREE_ST.includes(f.st))return;SOLO=f;soloStop=G.stop;try{for(const m of l){put(f.in,m);stepSolo()}}finally{SOLO=null}}
 function fighter(i,side,cpu,L){const f=gear({i,L,mvs:L?.[0],c:{...dress(CHARS[i],L),kid:CHARS[i].h<.9},up:!cpu&&S.mode!=='two'&&S.mode!=='net'&&S.mode!=='ffa'?P.up:null,side,cpu,wins:0,in:newIn(),pose:POSE.idle});if(L)setMv(f,0);return f}
 function reset(f){f.c.h=CHARS[f.i].h;Object.assign(f,{grown:0,turn:0,pn:0,kn:0,wn:0,arm:0,et:0,ex:0,wk:f.cpu?Math.random()*4|0:S.mode==='net'?f.wk||0:S.wk[f.side]||0,x:f.side?620:340,y:0,vx:0,vy:0,face:f.side?-1:1,hp:100,gh:100,mt:f.mt||40,guard:100,st:'idle',t:0,mv:null,inv:0,combo:0,flash:0,rot:0,aiT:20,in:newIn(),expr:'calm',pose:POSE.idle})}
-function start(a,b,opt){ZOOM.v=1;VIEW.reset();G={f:[fighter(a,0,opt.cpu0,opt.L?.[0]),fighter(b,1,opt.cpu1,opt.L?.[1])],stage:opt.stage,demo:opt.demo,D:opt.D||DIFF[1],round:0,proj:[],pop:[],dust:[],shake:0,stop:0,slow:0,cam:null,far:520};G.f.forEach((f,p)=>f.nm=opt.demo?nameOf(f.i):nameAt(p));
+function start(a,b,opt){ZOOM.v=1;VIEW.reset();G={f:[fighter(a,0,opt.cpu0,opt.L?.[0]),fighter(b,1,opt.cpu1,opt.L?.[1])],stage:opt.stage,demo:opt.demo,D:opt.D||DIFF[1],round:0,proj:[],pop:[],dust:[],shake:0,stop:0,slow:0,cam:null};G.f.forEach((f,p)=>f.nm=opt.demo?nameOf(f.i):nameAt(p));
   // võ sĩ canh ải 20 là trùm cuối: khó bị hất ngã, gần thua thì hóa khổng lồ
   if(!opt.demo&&S.mode==='level'&&S.lv===20)G.f[1].c.boss=1;window.View?.start(!!opt.demo);round()}
 function round(){G.round++;G.f.forEach(reset);G.proj=[];G.phase=G.demo?'fight':'intro';G.pt=0;G.time=(G.f[1].c.boss?99:60)*60;hud(true);if(!G.demo){say('Hiệp '+G.round);sfx('bell')}}
@@ -126,6 +139,7 @@ function swing(f,b){const w=f.arm&&b==='p',c=w?'wn':b+'n',L=w?[0,1,2].map(i=>'w'
 const BUSY=['down','grow','sit','throw','held','fly','bub','kneel','pat'];
 const SOFT=['BỤP!','PÓC!','BOING!'],POW=['BỐP!','BINH!','CHÁT!','BỘP!','HỰ!','ÁI!'];
 function hit(a,d,o){
+  if(guess())return 0;
   if(d.inv>0||BUSY.includes(d.st)||G.phase!=='fight')return 0;
   if(G.ffa){if(d.dead||ally(a,d)||!o.mul&&!o.pz&&Math.abs(a.z-d.z)>BAND+(o.sp?14:0))return 0;d.by=a.side;if(o.sp&&!o.mul)for(const e of G.f)if(e!==a&&e!==d&&!e.dead&&Math.abs(e.x-d.x)<70&&Math.abs(e.z-d.z)<BAND)hit(a,e,{...o,mul:1})}
   const dir=o.dir??a.face,pw=.76+a.c.pow*.04,df=(1.18-d.c.def*.03)*(d.cpu&&!mate(d)&&G.D.df||1),ai=a.cpu&&!G.demo&&!mate(a)?G.D.m:1;
@@ -140,12 +154,12 @@ function hit(a,d,o){
   else if(d.c.boss){set(d,'hurt');d.stun=kd?18:11;if(kd){d.combo=0;d.inv=40}}
   else if(d.hp>0&&wv?.ice&&o.kd&&d.combo<5){set(d,'frozen');puff(d.x,GY-90*d.c.h,12,'#d8f6ff');pop('ĐÓNG BĂNG!',d.x,GY-d.y-205*d.c.h,'#8fe3ff')}
   else if(kd){set(d,'down');d.vy=o.lift||6;d.vx=dir*Math.max(5,o.push||5);d.combo=0}else{set(d,'hurt');d.stun=stun}
-  G.stop=kd?8:4;if(!calm&&!quiet&&(!G.ffa||a===meF()||d===meF()))G.shake=kd?9:4;sfx(kd?'big':'hit');if(!G.ffa||kd)pop(d.c.soft?SOFT[Math.random()*3|0]:POW[Math.random()*POW.length|0],hx,hy-26,kd?'#ff6b3d':'#ffd23f');puff(hx,hy,kd?9:5,'star');
+  G.stop=kd?5:3;if(!calm&&!quiet&&(!G.ffa||a===meF()||d===meF()))G.shake=kd?9:4;sfx(kd?'big':'hit');if(!G.ffa||kd)pop(d.c.soft?SOFT[Math.random()*3|0]:POW[Math.random()*POW.length|0],hx,hy-26,kd?'#ff6b3d':'#ffd23f');puff(hx,hy,kd?9:5,'star');
   if(d.hp<=0&&G.phase==='fight')finish();return 1}
 // ---------- Vật: đứng sát nhau mà bấm tuyệt chiêu thì nhấc bổng rồi quăng, trẻ nhỏ thì chỉ bong bóng nảy ra xa ----------
 const NEAR=80;
-const grab=(f,o)=>Math.abs(o.x-f.x)<NEAR&&(!G.ffa||!o.dead&&Math.abs(o.z-f.z)<BAND)&&o.y<20&&!(o.inv>0)&&!BUSY.includes(o.st);
-function slam(a,d,n){if(G.phase!=='fight')return;d.by=a.side;const ai=a.cpu&&!G.demo&&!mate(a)?G.D.m:1;d.hp=Math.max(0,d.hp-n*(.76+a.c.pow*.04)*(1.18-d.c.def*.03)*(d.cpu&&!mate(d)&&G.D.df||1)*ai*(d.c.boss?BOSSD:1)*(a.up?1+a.up.dmg*.12:1));gain(d,n);d.combo=0;d.flash=5}
+const grab=(f,o)=>!guess()&&Math.abs(o.x-f.x)<NEAR&&(!G.ffa||!o.dead&&Math.abs(o.z-f.z)<BAND)&&o.y<20&&!(o.inv>0)&&!BUSY.includes(o.st);
+function slam(a,d,n){if(guess()||G.phase!=='fight')return;d.by=a.side;const ai=a.cpu&&!G.demo&&!mate(a)?G.D.m:1;d.hp=Math.max(0,d.hp-n*(.76+a.c.pow*.04)*(1.18-d.c.def*.03)*(d.cpu&&!mate(d)&&G.D.df||1)*ai*(d.c.boss?BOSSD:1)*(a.up?1+a.up.dmg*.12:1));gain(d,n);d.combo=0;d.flash=5}
 function toss(f,o){const t=f.t;f.vx=0;
   if(o.c.soft){if(o.st==='held'){o.x=lerp(o.x,f.x+f.face*52,.2);if(t===14){sfx('jump');pop('BOING!',o.x,GY-190*o.c.h,'#ffd23f');slam(f,o,12);if(o.hp<=0){set(o,'sit');finish()}else{set(o,'bub');o.vx=f.face*9;o.vy=7.5;o.y=.1}}}return t>34}
   if(o.st==='held'){
@@ -292,7 +306,7 @@ function step(){
   if(G.phase==='show')ending();
   body(a,b);body(b,a);
   const dx=b.x-a.x,min=46;if(Math.abs(dx)<min&&Math.abs(a.y-b.y)<100&&!['down','held','throw','fly'].some(s=>a.st===s||b.st===s)){const p=(min-Math.abs(dx))/2*(dx>=0?1:-1);a.x-=p;b.x+=p}
-  for(const f of G.f){const o=G.f[1-f.side];f.x=Math.max(45,Math.min(W-45,f.x));if(Math.abs(f.x-o.x)>G.far)f.x=o.x+Math.sign(f.x-o.x)*G.far}
+  for(const f of G.f){const o=G.f[1-f.side];f.x=Math.max(wall(),Math.min(W-wall(),f.x));}
   for(const p of G.proj)flyP(p,[G.f[1-p.own.side]]);
   G.proj=G.proj.filter(p=>p.life>0&&p.x>-60&&p.x<W+60);
   if(G.phase==='ko'&&G.pt>150&&!quiet){const w=G.f.find(f=>f.wins>=2);if(G.demo)demo();else if(champ()&&!quiet)showOff();else if(w)end();else round()}
@@ -398,17 +412,19 @@ function poseOf(f){
      case'spin':p=f.c.pre==='cover'?POSE.cover:{...POSE.idle,aF:[92,0],aB:[-92,0]}}}
   f.expr=e;return[p,sp,rot]}
 // Hình 3D nằm trong view.js. Ở đây chỉ giữ khoảng cách xa nhất giữa hai võ sĩ, vì nó thuộc luật chơi.
-function draw(){if(!cw)return;G.far=S.mode==='net'?510:cw<ch?430:540;View.draw(ctx,cw,ch,dpr,topPad())}
+function draw(){if(!cw)return;View.draw(ctx,cw,ch,dpr,topPad())}
 let last={};
 // máu trùm là hai thanh chồng nhau: hết thanh trên mới tới thanh dưới
 const hpv=f=>!f.c.boss?[f.hp/100,f.gh/100]:f.hp>50?[f.hp/50-1,Math.max(0,f.gh/50-1)]:[f.hp/50,Math.min(1,f.gh/50)];
 function hud(full){if(!G)return;if(G.ffa)return hudF(full);app.classList.toggle('finale',cheering());G.f.forEach((f,i)=>{const[hp,gh]=hpv(f);$('h'+i).style.transform=`scaleX(${hp})`;$('g'+i).style.transform=`scaleX(${gh})`;$('m'+i).style.transform=`scaleX(${f.mt/100})`;$('mt'+i).classList.toggle('rdy',f.mt>=(f.c.cost||50));$('h'+i).closest('.side').classList.toggle('low',f.hp<25);$('h'+i).parentNode.classList.toggle('x2',!!f.c.boss&&f.hp>50);if(full){$('n'+i).textContent=fname(f)+(f.cpu&&!G.demo?' (máy)':S.mode==='net'&&!G.demo&&i===(netGuest()?1:0)?' (bạn)':'');$('w'+i).innerHTML=[0,1].map(k=>`<u class="${f.wins>k?'y':''}"></u>`).join('')}});const t=NET?'∞':Math.ceil(G.time/60);if(last.t!==t||full)$('clock').textContent=last.t=t}
 let prev=0,acc=0;function loop(t){requestAnimationFrame(loop);const dt=Math.min(100,t-prev);prev=t;if(screen==='select'||screen==='shop'||screen==='map'||!G||!window.View)return;if(paused){draw();return}pace(dt);
   // đồng hồ của iPhone làm tròn tới 1 phần nghìn giây: nới 4 để mỗi khung hình đi đúng một nhịp, không lúc đứng lúc nhảy hai
-  acc+=dt;let n=0;while(acc>=12.6&&n++<5){acc-=16.667;if(NET&&screen==='fight'&&(S.mode==='net'||G.ffa)){if(G.phase!=='end'||NET.snap)G.ffa?netStepF():netStep();else tick++}else step()}if(acc>50)acc=0;draw();if(screen==='fight'){hud();applause()}}
+  acc+=dt;let n=0;while(acc>=12.6&&n++<5){acc-=16.667;if(NET&&screen==='fight'&&(S.mode==='net'||G.ffa)){if(G.phase!=='end'||NET.snap)G.ffa?netStepF():netStep();else tick++}else step()}if(acc>50)acc=0;draw();if(screen==='fight'){hud();applause();if(tick%4===0)dimPads()}}
+// võ sĩ đứng sau nút nào thì nút đó mờ đi; f.sb là khung của võ sĩ trên màn hình
+function dimPads(){if(!touch)return;const o=boxOf(cv);for(const e of document.querySelectorAll('#pads .stick,#pads .key')){const b=boxOf(e),l=b.left-o.left,t=b.top-o.top;e.classList.toggle('dim',!!b.width&&G.f.some(f=>f.sb&&!f.dead&&f.sb[0]<l+b.width&&f.sb[1]>l&&f.sb[2]<t+b.height&&f.sb[3]>t))}}
 
 // ---------- Màn hình ----------
-function show(s){chestRun++;screen=s;app.dataset.screen=s;$('dlg').hidden=true;paused=false;$('say').textContent='';ptr.clear();sticks.clear();heldLR.clear()}
+function show(s){chestRun++;screen=s;app.dataset.screen=s;layout();$('dlg').hidden=true;paused=false;$('say').textContent='';ptr.clear();sticks.clear();heldLR.clear()}
 function demo(){const a=Math.random()*N|0;let b;do b=Math.random()*N|0;while(b===a);start(a,b,{D:DIFF[1],cpu0:1,cpu1:1,demo:1,stage:Math.random()*STAGES.length|0})}
 function title(){netLeave();show('title');demo();showCoins()}
 // Ảnh chân dung chụp sẵn từ mô hình 3D: 6 ô một hàng, trên là ô mặt 256x256, dưới là ô toàn thân 260x320

@@ -13,7 +13,7 @@ const meF=()=>G.f[G.me],alive=()=>G.f.filter(f=>!f.dead),setZ=z=>{ZR=z};
 const toward=(f,o)=>{f.face=o.x>=f.x?1:-1};
 
 function startF(seats,me,opt){ZOOM.v=1;VIEW.reset();const n=seats.length,q=D3?n>4?.82:.9:n>4?.7:.8;
-  G={ffa:1,coop:opt.coop,me,f:seats.map((s,k)=>fighter(s.i,k,s.cpu,s.L)),stage:opt.stage,D:opt.D||DIFF[1],round:1,proj:[],pop:[],dust:[],shake:0,stop:0,slow:0,cam:null,far:9999,phase:'intro',pt:0,time:99*60,out:0,w:null};
+  G={ffa:1,coop:opt.coop,me,f:seats.map((s,k)=>fighter(s.i,k,s.cpu,s.L)),stage:opt.stage,D:opt.D||DIFF[1],round:1,proj:[],pop:[],dust:[],shake:0,stop:0,slow:0,cam:null,phase:'intro',pt:0,time:99*60,out:0,w:null};
   if(G.coop){G.f.at(-1).c.boss=1;G.f.forEach((f,k)=>f.c.boss||wearX(f,seats[k].X))}
   G.f.forEach((f,k)=>{Object.assign(f,{q,nm:seats[k].nm,mvs:[...(s0(seats[k]))],pts:0,gain:0,dn:0,ko:0})});ME=[meF().mvs];placeF();
   window.View?.start?.(false);hud(true);say('Hiệp 1');sfx('bell')}
@@ -60,6 +60,14 @@ function thinkF(f,o){
   if(d>rch||!row){if(Math.random()<.5+D.a*.5){if(d>rch*.8)n[dir>0?'r':'l']=1;if(Math.abs(dz)>14)n[dz>0?'d':'u']=1;if(d>240&&Math.random()<D.a)n.n=1;f.aiT=Math.min(f.aiT,14)}return}
   if(Math.random()<D.a+.12){if(r<.55){n.p=8;f.aiT=Math.min(f.aiT,9)}else if(r<.9)n.k=8;else{n.j=8;n[dir>0?'r':'l']=1;f.jk=1}}
   else if(r<.4){n[dir>0?'l':'r']=1;n[r<.2?'u':'d']=1}else if(r<.4+D.b*.3)n.b=1}
+// một nhịp của một võ sĩ, kể cả phần chạy theo chiều sâu của sàn
+function bodyF(f,o){
+    body(f,o);if(!f.vz)f.vz=0;
+    // tự sang cùng hàng với người đang nhắm khi ra đòn, nên không cần ngắm
+    if(f.st==='atk'&&f.y<=0){f.vz=0;const e=o.z-f.z;if(f.t<=MV[f.mv].s&&Math.abs(e)<80&&Math.abs(o.x-f.x)<200)f.z+=Math.max(-4,Math.min(4,e))}
+    else if(f.st==='sp'){f.vz=0;if(f.et===1)f.ez=o.z;if(f.t<=0||f.et){if(f.t<=0)f.ez=o.z;f.z+=Math.max(-5,Math.min(5,f.ez-f.z))}}
+    else if(f.st==='held'){f.vz=0;f.z=o.z}else if(f.st!=='idle')f.vz*=.85;
+    f.z=Math.max(0,Math.min(ZM,f.z+f.vz));const m=lerp(86,48,f.z/ZM);f.x=Math.max(m,Math.min(W-m,f.x))}
 function stepF(){
   G.pt++;const F=G.f,guest=netGuest(),live=!quiet;
   if(G.phase==='intro'&&G.pt===62&&live){G.phase='fight';say('Đánh!',700)}
@@ -67,12 +75,7 @@ function stepF(){
   else for(const f of F)if(f.st==='idle'||f.st==='block'){f.vx=f.vz=0;if(f.st==='block')set(f,'idle')}
   for(const f of F){
     if(f.dead){if(f.dt<999)f.dt++;if(f.dt===100&&live&&G.phase==='fight'){setZ(f.z);puff(f.x,GY-30,10,'#fff')}}
-    setZ(f.z);const o=foe(f);body(f,o);if(!f.vz)f.vz=0;
-    // tự sang cùng hàng với người đang nhắm khi ra đòn, nên không cần ngắm
-    if(f.st==='atk'&&f.y<=0){f.vz=0;const e=o.z-f.z;if(f.t<=MV[f.mv].s&&Math.abs(e)<80&&Math.abs(o.x-f.x)<200)f.z+=Math.max(-4,Math.min(4,e))}
-    else if(f.st==='sp'){f.vz=0;if(f.et===1)f.ez=o.z;if(f.t<=0||f.et){if(f.t<=0)f.ez=o.z;f.z+=Math.max(-5,Math.min(5,f.ez-f.z))}}
-    else if(f.st==='held'){f.vz=0;f.z=o.z}else if(f.st!=='idle')f.vz*=.85;
-    f.z=Math.max(0,Math.min(ZM,f.z+f.vz));const m=lerp(86,48,f.z/ZM);f.x=Math.max(m,Math.min(W-m,f.x));
+    setZ(f.z);const o=foe(f);bodyF(f,o);
     // người bị quăng va trúng ai thì người đó ngã theo
     if(f.st==='fly'&&f.y<90)for(const e of F)if(e!==f&&e!==o&&!e.dead&&Math.abs(e.x-f.x)<50&&Math.abs(e.z-f.z)<BAND)hit(o,e,{dmg:6,push:6,kd:1,mul:1,dir:Math.sign(f.vx)||1,x:e.x,y:GY-90*e.c.h})}
   for(let i=0;i<F.length;i++)for(let j=i+1;j<F.length;j++){const a=F[i],b=F[j];if([a,b].some(f=>f.dead||['down','held','throw','fly'].includes(f.st))||Math.abs(a.y-b.y)>80)continue;
@@ -214,10 +217,10 @@ function netStepF(){
       let g=q.held;if(q.q.length){g=0;for(let i=drain(q,q.q);i--;){const e=q.q.shift();g=(g&EDGEF)|e[1];q.ack=e[0]}q.held=g&HELDF}feedF(f.in,g)}
     step();NET.F++;if(NET.F%(G.f.length>4?4:3)===0||G.phase==='end')send({g:packF()});if(G.phase==='end')peersF();return}
   const h=NET.hist;h.push([++NET.n,m]);if(h.length>90)h.shift();const s=NET.snap;NET.snap=null;quiet=true;
-  try{if(s){const old=G.f.map(f=>[f.x+(f.ox||0),f.z+(f.oz||0),f.y+(f.oy||0)]),t0=tick,ack=s.ak?.[G.me]||0;unpackF(s);for(const[n,b]of h)if(n>ack&&n>NET.n-45){feedF(me.in,b);step()}tick=t0+1;NET.lag=Math.round((NET.n-ack)*16.7);
+  try{if(s){const old=G.f.map(f=>[f.x+(f.ox||0),f.z+(f.oz||0),f.y+(f.oy||0)]),ack=s.ak?.[G.me]||0;unpackF(s);replaySelf(me,h.filter(([n])=>n>ack&&n>NET.n-45).map(e=>e[1]),feedF);tick++;NET.dry=0;NET.lag=Math.round((NET.n-ack)*16.7);
       G.f.forEach((f,i)=>{f.ox=glide(old[i][0]-f.x,420);f.oz=glide(old[i][1]-f.z,150);f.oy=glide(old[i][2]-f.y,300)})}
-    else{feedF(me.in,m);step()}}finally{quiet=false;ZR=0}
-  for(const f of G.f){f.ox=(f.ox||0)*.85;f.oz=(f.oz||0)*.85;f.oy=(f.oy||0)*.8}
+    else if((NET.dry=(NET.dry||0)+1)<14||G.phase!=='fight'){feedF(me.in,m);step()}else{tick++;replaySelf(me,[m],feedF)}}finally{quiet=false;ZR=0}
+  for(const f of G.f){f.ox=(f.ox||0)*.85;f.oz=(f.oz||0)*.85;f.oy=(f.oy||0)*.8}ease();
   if(s){replay(s.ev);const o=G.f.filter(f=>f.dead).sort((a,b)=>b.dead-a.dead);if(o.length<NET.outs)NET.outs=0;if(o.length>NET.outs){NET.outs=o.length;outF(o[0])}
     if(G.phase!==NET.lastPh){NET.lastPh=G.phase;if(G.phase==='fight')say('Đánh!',700);else if(G.phase==='ko'){hud(true);winText()}else if(G.phase==='pick'){hud(true);pickUI()}else if(G.phase==='intro')newRound();else if(G.phase==='show')champText();else if(G.phase==='end'){hud(true);endF()}}}
   if(NET.n%2===0)send({i:{n:NET.n,id:NET.m.id,h:h.slice(-24).map(e=>e[1])}})}
