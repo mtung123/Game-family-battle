@@ -29,11 +29,13 @@ function startSp(f){f.sv=((f.sv??(f.i%4))+1)%4;set(f,'sp');f.t=-CH;f.et=0;f.inv=
 // đạn của chiêu gốc cũng đổi đường bay theo biến thể
 function twist(f,p){p.q=palIx(f);const free=!p.rain&&!p.ground&&!p.bn&&!p.flat;if(f.sv===1&&free)p.wv=1;if(f.sv===2){p.s*=1.4;p.r*=1.15;if(free)p.vx*=.88}if(f.sv===3&&free){p.vy-=3;p.g=.15}return p}
 // ---------- Hình của tuyệt chiêu, đơn vị luật chơi, y tính từ sàn lên, z sâu vào trong là âm ----------
-function spFx(f){if(f.st!=='sp')return null;const P=pal(f),L=[],e=f.et,t=f.t,h=f.c.h,X=f.x,Y=f.y,S=(x,y,z,s,c)=>L.push({k:'dot',x,y,z,s,c}),R=(x,y,r,c,w,a)=>L.push({k:'ring',x,y,r,c,w,a}),I=(n,x,y,z,s,r)=>L.push({k:'prop',n,x,y,z,s,r}),B=(x,w,H,c,a)=>L.push({k:'pillar',x,w,h:H,c,a}),th=theme(f);
+function spFx(f){if(['an','dua','mua'].includes(f.st)){const L=[];giftFx(f,0,(n,x,y,z,s,r)=>L.push({k:'prop',n,x,y,z,s,r}));return L}if(f.st!=='sp')return null;const P=pal(f),L=[],e=f.et,t=f.t,h=f.c.h,X=f.x,Y=f.y,S=(x,y,z,s,c)=>L.push({k:'dot',x,y,z,s,c}),R=(x,y,r,c,w,a)=>L.push({k:'ring',x,y,r,c,w,a}),I=(n,x,y,z,s,r)=>L.push({k:'prop',n,x,y,z,s,r}),B=(x,w,H,c,a)=>L.push({k:'pillar',x,w,h:H,c,a}),th=theme(f);
   const burst=(x,y,q)=>{if(q<0||q>1)return;R(x,6,30+q*190,P[0],12*(1-q)+2,1-q);R(x,6,18+q*130,P[1],9*(1-q)+2,1-q);for(let i=0;i<16;i++){const a=i*.3927+.2,r=20+q*(120+i%3*34);S(x+Math.cos(a)*r,y+Math.sin(a)*r*.9-q*q*50,(i%4-1.5)*22*q,(1-q)*8+1.5,P[i%3])}};
   if(t<=0&&!e){const q=clamp01((t+CH)/CH);R(X,4,96*(1-q)+34,P[0],7,.9);R(X,4,58*(1-q)+22,P[1],5,.9);B(X,34+q*26,250*q,P[0],.22+.2*q);
     for(let i=0;i<14;i++){const a=i*.45+t*.24,r=(118-i*3)*(1-q)+26;S(X+Math.cos(a)*r,Y+14+((i*17+(t+CH)*5)%190)*h,Math.sin(a)*r,3.5+i%3,P[i%3])}return L}
   if(!e){for(let i=0;i<9;i++){const a=i*.698+t*.17,u=((i*23+t*3)%170);S(X+Math.cos(a)*42,Y+u*h,Math.sin(a)*42,3+i%3,P[i%3])}const q=t%24/24;R(X,4,30+q*60,P[f.sv%3],6*(1-q)+1,.8*(1-q));
+    if(f.c.k==='mom')momFx(f,S,R,I);
+    if(f.c.k==='candy')candyFx(f,S,R,I);
     if(spitting(f))spitFx(f,S,R,I,L);
     if(f.c.k==='roo'&&t>24){for(let i=0;i<24;i++){const a=i*.9+t*.3,u=((i*17+t*7)%100)/100;S(X+f.face*(48+u*125)*h,Y+(75+Math.sin(a)*u*80)*h,Math.cos(a)*u*70,3+i%4,i%3?'#ffffff':'#cfe8ff')}for(let i=0;i<5;i++){const a=i*1.257+t*.16;I('snow',X+f.face*95*h+Math.cos(a)*85*h,Y+(80+Math.sin(a*2)*62)*h,Math.sin(a)*80,.5,a)}}return L}
   if(f.sv===0){ // vật quay quanh người rồi lao tới
@@ -64,6 +66,28 @@ const stormOf=f=>f.st!=='sp'||f.c.k!=='roo'?0:f.et?clamp01(1-f.et/45):clamp01((f
 function snowStorm(g,w,h,part=0){let k=0,d=1;for(const f of G.f){const q=stormOf(f);if(q>k){k=q;d=f.face}}if(!k)return;g.save();g.fillStyle=`rgba(242,248,255,${([.36,.66,.1][part]*k).toFixed(3)})`;g.fillRect(0,0,w,h);if(!calm&&part!==1){g.fillStyle=`rgba(255,255,255,${(.95*k).toFixed(3)})`;g.beginPath();const n=Math.min(210,100+w/7)|0,z=Math.max(.8,Math.min(1.5,w/700));
   for(let i=0;i<n;i++){const v=6+i%5*3,x=(i*i*71.37+i*137.5+tick*v)%(w+60)-30,y=(i*i*43.71+i*89.3+tick*(3+i%4*1.7)+Math.sin(tick*.05+i)*12+40)%(h+40)-20,X=d>0?x:w-x,r=(1.4+i%4*1.1)*z;g.moveTo(X+r,y);g.arc(X,y,r,0,7)}g.fill();
   g.beginPath();for(let i=0;i<26;i++){const x=(i*211+tick*(24+i%3*7))%(w+200)-100,y=(i*67+tick*7)%(h+40)-20,X=d>0?x:w-x;g.moveTo(X,y);g.lineTo(X-d*(34+i%4*14)*z,y-(9+i%3*3)*z)}g.lineWidth=1.8*z;g.lineCap='round';g.strokeStyle=`rgba(255,255,255,${(.6*k).toFixed(3)})`;g.stroke()}g.restore()}
+// ---------- Cơn bão bánh kẹo ----------
+const KEO=['candy','donut','cookie','lolly'];
+function candyFx(f,S,R,I){const t=f.t,C=['#ff8fd0','#ffd23f','#8fe3ff','#b8f59a','#ffffff'],s=f.face;
+  // vòng kẹo quay quanh người
+  if(t<104||t>=122)for(let i=0;i<7;i++){const a=i*.898+t*.13;I(KEO[i%4],f.x+Math.cos(a)*62,f.y+(70+Math.sin(a*2+i)*44)*f.c.h,Math.sin(a)*58,.6,a)}
+  // mưa bánh kẹo
+  if(f.sv%2&&t>14&&t<82)for(let i=0;i<46;i++){const v=9+rnd01(i+50)*7,y=440-((rnd01(i)*460+(t-14)*v)%460),x=f.ex+rnd01(i+200)*270-135;if((t-14)*v<440-y||y<6||t>66&&y>440-(t-66)*22)continue;I(KEO[i%4],x,y,(i%5-2)*28,.6+i%3*.2,t*.12+i)}
+  // món khổng lồ: bóng đổ báo trước chỗ rơi
+  if(t>74&&t<106){R(f.ex,4,124-(t*3%44),'#ff8fd0',7,.9);R(f.ex,4,60,'#ffd23f',5,.8)}
+  if(t>78&&t<118){const u=clamp01((t-84)/22),k=u*u;if(f.sv%2)I('cake',f.ex,460-k*408,0,3.6,0);else{const a=-s*(1-k)*1.9+s*k*.5;I('lolly',f.ex-s*150*Math.cos(k*1.2)+s*52*k,200-k*92,0,4.6,a+s*k*1.1)}
+    for(let i=0;i<10;i++)S(f.ex+Math.cos(i*2.4+t*.3)*70,460-k*400+30+i*13,Math.sin(i*2.4+t*.3)*40,7-i*.5,C[i%5])}
+  // chai rượu trong tay lúc gõ
+  if(t>=122&&t<212){const rv=rivals(f,foe(f)),w=t<136?-.9:t<188?(((t-136)%6)<3?(rv?2:.95):-.75):t<198?-1.5:rv?2.1:1.35,k=Math.max(1,f.c.h/.92),hx=f.x+s*(34+Math.max(0,Math.min(1.3,w))*16)*f.c.h,hy=f.y+(150-Math.max(0,w)*(rv?36:26))*f.c.h;I('chai',hx+s*Math.sin(w)*24*k,hy+Math.cos(w)*30*k,8,1.25*k,s*w);}
+  // kem và kẹo vỡ tung ra
+  if(t>=106&&t<126){const q=(t-106)/20;R(f.ex,6,40+q*220,'#ffffff',16*(1-q)+2,1-q);R(f.ex,6,20+q*150,'#ff8fd0',11*(1-q)+2,1-q);for(let i=0;i<30;i++){const a=i*.2094,r=30+q*(150+i%4*42),y=60+Math.sin(a)*r*.95-q*q*130;if(y<4)continue;if(i%3===0)I(KEO[i%4],f.ex+Math.cos(a)*r,y,(i%5-2)*26*q,.9*(1-q*.5),q*8+i);else S(f.ex+Math.cos(a)*r,y,(i%5-2)*26*q,(1-q)*11+2,C[i%5])}}}
+// ---------- Cái miệng bóng bay của Quyết ----------
+function momFx(f,S,R,I){const t=f.t,h=f.c.h,s=f.face,mx=f.x+s*16*h,my=f.y+150*h;
+  // sóng âm lúc quát
+  if(t>10&&t<62)for(let i=0;i<4;i++){const u=((t*.045+i*.25)%1),r=40+u*210;for(let j=-3;j<4;j++)S(mx+s*Math.cos(j*.2)*r,my+Math.sin(j*.2)*r,0,7*(1-u)+1.5,['#ffd23f','#ff9a3d','#ff4b3e'][i%3])}
+  if(t<126){const g=clamp01((t-10)/56),u=clamp01((t-74)/50),k=.35+g*g*2.5+u*1.1+Math.sin(t*1.1)*(.06+u*.1),up=u*u*(3-2*u);
+    const x=lerp(mx+s*g*34,f.x,up)+Math.sin(t*.13)*16*up,y=lerp(my+g*16,335,up);if(t>66)for(let i=1;i<9;i++)S(lerp(x,mx,i/9)+Math.sin(i+t*.2)*5*up,lerp(y-k*20,my,i/9),0,2.6,'#ffffff');I('mieng',x,y,30,k,Math.sin(t*.5)*.1*(g+u))}
+  if(t>=126)for(let i=0;i<26;i++){const q=(t-126)/5,a=i*.2417,r=40+q*110+i%4*22;S(f.x+Math.cos(a)*r,335+Math.sin(a)*r*.8,(i%5-2)*20,11-q*4,['#ff5f7a','#ffffff','#ffd23f'][i%3])}}
 // ---------- Bão nước miếng ----------
 // miệng của người phun và cột nước bọc quanh đối thủ (w nửa bề rộng, h mực nước, q độ vỡ khi òa ra)
 const spitting=f=>f.st==='sp'&&f.c.k==='spit'&&!f.et&&f.t>0;
@@ -116,7 +140,7 @@ const WMV={w00:{s:9,a:4,r:14,dmg:5.6,reach:100,push:4,stun:22,y:.7},w01:{s:9,a:4
  w30:{s:10,a:4,r:16,dmg:4,reach:148,push:2.5,stun:22,y:.7},w31:{s:10,a:4,r:16,dmg:4,reach:148,push:2.5,stun:22,y:.35},w32:{s:13,a:5,r:16,dmg:4.5,reach:160,push:-9,stun:36,y:.55}};
 for(const k in WMV)if(k[2]<2)WMV[k].nx=1;
 const wtype=f=>f.mv?.[0]==='w'?WT[+f.mv[1]][+f.mv[2]]:'';
-const wname=f=>f.arm&&!(f.st==='down'||f.st==='held'||f.st==='fly'||f.st==='sit'||f.st==='kneel'||f.st==='pat')?(!f.c.kid&&wvar(f)?.id)||WEP[f.wk||0][f.c.kid?2:1]:null;
+const wname=f=>f.arm&&!(f.st==='down'||f.st==='held'||f.st==='fly'||f.st==='sit'||f.st==='kneel'||f.st==='pat'||['flee','cong','ride','mua','dua','an'].includes(f.st))?(!f.c.kid&&wvar(f)?.id)||WEP[f.wk||0][f.c.kid?2:1]:null;
 const gain=(f,n)=>{if(!f.arm)f.mt=Math.min(100,f.mt+n)};
 const WPOSE={C:[{l:-14,aF:[172,24],aB:[150,50],lF:[24,-26],lB:[-20,-16]},{l:26,xa:1.1,aF:[78,-10],aB:[60,30],lF:[42,-34],lB:[-36,-4]}],
  S:[{l:-4,y:-34,aF:[-56,16],aB:[60,90],lF:[22,-22],lB:[-22,-14]},{l:14,y:22,xa:1.1,aF:[98,-4],aB:[-30,60],lF:[38,-28],lB:[-34,-4]}],

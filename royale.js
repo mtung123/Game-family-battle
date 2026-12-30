@@ -66,19 +66,21 @@ function bodyF(f,o){
     // tự sang cùng hàng với người đang nhắm khi ra đòn, nên không cần ngắm
     if(f.st==='atk'&&f.y<=0){f.vz=0;const e=o.z-f.z;if(f.t<=MV[f.mv].s&&Math.abs(e)<80&&Math.abs(o.x-f.x)<200)f.z+=Math.max(-4,Math.min(4,e))}
     else if(f.st==='sp'){f.vz=0;if(f.et===1)f.ez=o.z;if(f.t<=0||f.et){if(f.t<=0)f.ez=o.z;f.z+=Math.max(-5,Math.min(5,f.ez-f.z))}}
-    else if(f.st==='held'){f.vz=0;f.z=o.z}else if(f.st!=='idle')f.vz*=.85;
+    else if(f.st==='held'){f.vz=0;f.z=o.z}else if(f.st!=='idle'&&f.st!=='flee')f.vz*=.85;
     f.z=Math.max(0,Math.min(ZM,f.z+f.vz));const m=lerp(86,48,f.z/ZM);f.x=Math.max(m,Math.min(W-m,f.x))}
 function stepF(){
   G.pt++;const F=G.f,guest=netGuest(),live=!quiet;
   if(G.phase==='intro'&&G.pt===62&&live){G.phase='fight';say('Đánh!',700)}
   if(G.phase==='fight'){for(const f of F){if(f.dead)continue;aim(f);setZ(f.z);const o=foe(f);if(f.cpu&&!guest){thinkF(f,o);if(f.jk&&f.y>60){f.in.k=8;f.jk=0}}controlF(f,o)}G.time--}
   else for(const f of F)if(f.st==='idle'||f.st==='block'){f.vx=f.vz=0;if(f.st==='block')set(f,'idle')}
+  rival();
+  if(G.phase==='show'&&live&&G.w?.c.id==='tuicoi'&&!G.coop){const d=F.find(e=>e.c.id==='chemat');if(d&&(G.pt===40||G.pt===130)){setZ(d.z);pop(G.pt===40?'Cầu xin chị tha cho em!':'Em hâm mộ chị nhất thế giới!',d.x,GY-215*d.c.h,'#8fdcff')}}
   for(const f of F){
     if(f.dead){if(f.dt<999)f.dt++;if(f.dt===100&&live&&G.phase==='fight'){setZ(f.z);puff(f.x,GY-30,10,'#fff')}}
     setZ(f.z);const o=foe(f);bodyF(f,o);
     // người bị quăng va trúng ai thì người đó ngã theo
     if(f.st==='fly'&&f.y<90)for(const e of F)if(e!==f&&e!==o&&!e.dead&&Math.abs(e.x-f.x)<50&&Math.abs(e.z-f.z)<BAND)hit(o,e,{dmg:6,push:6,kd:1,mul:1,dir:Math.sign(f.vx)||1,x:e.x,y:GY-90*e.c.h})}
-  for(let i=0;i<F.length;i++)for(let j=i+1;j<F.length;j++){const a=F[i],b=F[j];if([a,b].some(f=>f.dead||['down','held','throw','fly'].includes(f.st))||Math.abs(a.y-b.y)>80)continue;
+  for(let i=0;i<F.length;i++)for(let j=i+1;j<F.length;j++){const a=F[i],b=F[j];if([a,b].some(f=>f.dead||['down','held','throw','fly','flee'].includes(f.st))||Math.abs(a.y-b.y)>80)continue;
     const dx=b.x-a.x,dz=b.z-a.z;if(Math.abs(dx)<36&&Math.abs(dz)<18){const p=(36-Math.abs(dx))/4*(dx>=0?1:-1);a.x-=p;b.x+=p;const s=dz>=0?.5:-.5;a.z=Math.max(0,a.z-s);b.z=Math.min(ZM,b.z+s)}}
   for(const p of G.proj){setZ(p.z);flyP(p,F.filter(e=>e!==p.own&&!e.dead&&Math.abs(e.z-p.z)<BAND+6))}
   G.proj=G.proj.filter(p=>p.life>0&&p.x>-60&&p.x<W+60);ZR=0;
@@ -137,7 +139,7 @@ function endF(){G.phase='end';if(G.coop){$('dlg').style.pointerEvents='none';set
 // ---------- Thanh máu nhỏ của từng người ----------
 function hudF(full){let r=$('ros');if(!r){r=document.createElement('div');r.id='ros';$('hud').append(r)}app.classList.remove('finale');
   if(full||r.childElementCount!==G.f.length)r.innerHTML=G.f.map((f,i)=>`<div class="${i===G.me?'me':''}${f.c.boss?'bs':''}" style="--c:${FC[i]}"><b>${i===G.me?'Bạn':esc(f.nm)}<u></u></b><s><i></i></s><s class="e"><i></i></s></div>`).join('');
-  G.f.forEach((f,i)=>{const e=r.children[i],b=e.querySelectorAll('i');if(full)e.querySelector('u').textContent=f.pts?G.coop?' '+'★'.repeat(f.pts):' '+f.pts+'đ':'';b[0].style.transform=`scaleX(${hpv(f)[0]})`;b[0].parentNode.classList.toggle('x2',!!f.c.boss&&f.hp>50);b[1].style.transform=`scaleX(${f.mt/100})`;e.classList.toggle('out',!!f.dead);e.classList.toggle('rdy',f.mt>=(f.c.cost||50))});
+  G.f.forEach((f,i)=>{const e=r.children[i],b=e.querySelectorAll('i');if(full)e.querySelector('u').textContent=f.pts?G.coop?' '+'★'.repeat(f.pts):' '+f.pts+'đ':'';b[0].style.transform=`scaleX(${hpv(f)[0]})`;b[1].style.transform=`scaleX(${f.mt/100})`;e.classList.toggle('out',!!f.dead);e.classList.toggle('rdy',f.mt>=(f.c.cost||50))});
   const t=G.round+'/'+ROUNDS;if(last.t!==t||full)$('clock').textContent=last.t=t}
 
 // ---------- Chọn số võ sĩ, phòng chờ ----------
@@ -149,7 +151,7 @@ const ffaMenu=()=>roomMenu('Loạn đấu','Từ 3 đến 7 võ sĩ, đánh 3 hi
 const coopL=()=>[...uniq([nameOf(S.sel[0]),...NET.seats.map(q=>q.nm)]),...(NET.seats.length?[]:['Chỗ trống'])].map(t=>[t]);
 function seatHTML(){if(NET?.coop)return seatC();const g=netGuest(),list=g?(NET.list||[]):[['Bạn'],...uniq([nameOf(S.sel[0]),...(NET?.seats||[]).map(s=>s.nm)]).slice(1).map(t=>[t]),...Array(Math.max(0,totalF()-humans())).fill(0)],bots=list.filter(s=>!s).length;
   return`<div class="seats">${NET?`<div class="rm"><span${g?'':' data-net="room"'}>Số phòng <b class="code">${NET.code}</b></span>${g?'':'<button data-net="copy">Chép link mời</button>'}</div>`:''}<div class="chips">${list.map((s,k)=>s?`<b style="--c:${FC[k]}">${esc(s[0])}</b>`:'').join('')}${bots?`<b class="bot">${bots} máy</b>`:''}</div>${g?`<p>${NET.busy?'Đang có trận, chờ xong sẽ vào trận sau.':'Chờ chủ phòng bắt đầu.'}</p>`:`<div class="stp"><span>Số võ sĩ</span><button data-ffa="-" aria-label="Bớt" ${totalF()<=Math.max(3,humans())?'disabled':''}>−</button><b>${totalF()}</b><button data-ffa="+" aria-label="Thêm" ${totalF()>6?'disabled':''}>+</button></div>`}</div>`}
-function seatC(){const g=netGuest(),l=g?(NET.list||[]):coopL();return`<div class="seats"><div class="rm"><span${g?'':' data-net="room"'}>Số phòng <b class="code">${NET.code}</b></span>${g?'':'<button data-net="copy">Chép link mời</button>'}</div><div class="chips">${l.filter(Boolean).map((s,k)=>`<b style="--c:${FC[k]}">${esc(s[0])}</b>`).join('')}</div><p>Cùng phe đánh trùm ${esc(nameOf(LEVELS[19]))}, máu gấp đôi.${g?NET.busy?' Đang có trận, chờ xong sẽ vào trận sau.':' Chờ chủ phòng bắt đầu.':''}</p></div>`}
+function seatC(){const g=netGuest(),l=g?(NET.list||[]):coopL();return`<div class="seats"><div class="rm"><span${g?'':' data-net="room"'}>Số phòng <b class="code">${NET.code}</b></span>${g?'':'<button data-net="copy">Chép link mời</button>'}</div><div class="chips">${l.filter(Boolean).map((s,k)=>`<b style="--c:${FC[k]}">${esc(s[0])}</b>`).join('')}</div><p>Cùng phe đánh trùm ${esc(nameOf(LEVELS[19]))}.${g?NET.busy?' Đang có trận, chờ xong sẽ vào trận sau.':' Chờ chủ phòng bắt đầu.':''}</p></div>`}
 function seatUI(){roomLive();if(screen!=='select'||S.mode!=='ffa')return;const e=document.querySelector('.seats');if(e)e.outerHTML=seatHTML();footF()}
 function footF(){const g=netGuest();const w=!g&&NET?.coop&&!NET.seats.length;$('bgo').disabled=g||!!w;$('bgo').textContent=g?'Chờ chủ phòng bắt đầu':w?'Chờ bạn vào phòng':'Vào trận'}
 document.addEventListener('click',e=>{if(e.target.closest('[data-coop]')){wantF=2;netJoin(newCode(),'h')}});

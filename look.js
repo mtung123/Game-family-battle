@@ -29,7 +29,7 @@ const plainL=L=>!L||!(L[1]||L[2]||L[3]||L[4]||L[5]);
 function dress(c,L){if(plainL(L))return c;const o={...c,lk:L.slice(1).join()},h=HAIRS[L[1]][1],t=OUTS[L[2]].c;
   if(L[5]&&!c.bird){o.hair=STYS[L[5]].k;o.curl=o.clip=0;if(c.hair==='white')o.hc='#d9d6d2'}
   if(h){if(c.bird)o.top=h;else{o.brow=c.brow||((c.kid??c.h<.9)?'#2e211e':c.hc||'#2a2026');o.hc=h;o.dye=HAIRS[L[1]][2]||.55;o.hl=o.grey=o.salt=0}}
-  if(t){if(c.bird)Object.assign(o,{scarf:t.cape||t.vc||t.top,cape:t.cape});else{const b=c.band;Object.assign(o,PLAIN,t);if(b&&!t.band)o.band=b;if(c.bot==='dress'||c.bot==='gown')o.bag=c.bag}}
+  if(t){if(c.bird)Object.assign(o,{scarf:t.cape||t.vc||t.top,cape:t.cape});else{const b=c.band;Object.assign(o,PLAIN,t);if(b&&!t.band)o.band=b;if(c.bot==='dress'||c.bot==='gown')o.bag=c.bag}if(!c.bird)o.sash=0}
   if(L[3])o.armor=ARMS[L[3]];if(L[4]){o.bk=BACKS[L[4]].k;o.quiver=0}return o}
 
 // ---------- Đổi chiêu trong trận ----------
@@ -48,6 +48,7 @@ function moveIcon(c,i){const s=c.width=c.height=88,g=c.getContext('2d'),m=CHARS[
   if(m.k==='beam'){for(const y of[-9,9])for(const[w,t]of[[13,'#ff8a3d'],[6,'#fff6d0']])line(g,[[-34,y*.5],[36,y*1.6]],w,t);return}
   if(m.k==='roo'){g.save();g.beginPath();g.rect(-44,-44,88,88);g.clip();g.translate(-19,116);g.scale(.84,.84);drawRoo(g,m,{l:0,A:[70,-112,90],B:[62,-104,90],r:0,arm:0,ear:0});g.restore();prop(g,'snow',-29,27,.2,.55);prop(g,'snow',30,-29,.5,.42);return}
   if(m.k==='spit'){prop(g,k,-10,-20,.5,.8);prop(g,k,14,2,.5,1.15);prop(g,k,-16,22,.5,.65);return}
+  if(m.k==='candy'){prop(g,'lolly',-9,-2,-.3,1);prop(g,'donut',20,-17,.2,.62);prop(g,'candy',18,20,-.3,.85);return}
   if(m.k==='chi'||m.k==='rain'&&0)g.scale(.8,.8);
   if(k==='rainbow'){['#ff4b3e','#ffd23f','#5fd07a','#4aa8ff'].forEach((t,j)=>{g.beginPath();g.arc(0,16,34-j*7,Math.PI,0);g.lineWidth=7;g.strokeStyle=t;g.stroke()});return}
   if(k==='silk'){for(const[y,t]of[[-12,'#ff6fa0'],[2,'#ffd45e'],[16,'#ff6fa0']]){g.beginPath();g.ellipse(0,y,30-Math.abs(y)*.4,9,0,.4,5.6);g.lineWidth=7;g.strokeStyle=t;g.stroke()}return}

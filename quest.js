@@ -10,7 +10,7 @@ const LANDS=[
  {st:'tuyet',n:'Núi tuyết',t:['Lạnh quá, đánh cho ấm người.','Người tuyết cũng đứng lại xem.']},
  {st:'lua',n:'Núi lửa',t:['Dung nham sôi hai bên đường.','Đi nhanh kẻo cháy đế dép.']},
  {st:'vutru',n:'Vũ trụ',t:['Mượn tên lửa bay lên tận mặt trăng.','Nhảy ở đây cao gấp đôi.']},
- {st:'laudai',n:'Lâu đài Mây',t:['Cổng lâu đài đây rồi, còn một người gác.','Bà Nội ngồi trên rương kho báu. Máu gấp đôi, gần thua thì hóa khổng lồ!']}];
+ {st:'laudai',n:'Lâu đài Mây',t:['Cổng lâu đài đây rồi, còn một người gác.','Bà Nội ngồi trên rương kho báu. Gần thua thì hóa khổng lồ đấy!']}];
 // b: loại vũ khí gốc (0 đao, 1 kiếm, 2 gậy, 3 dây), m: sức đánh, r: tầm với
 const WX=[
  {id:'gaysen',b:2,n:'Gậy Sen Hồng',c:'#ff8fc4',m:1.12,r:1.04,d:'Đánh đau hơn gậy thường 12%'},
