@@ -36,7 +36,7 @@ function controlF(f,o){
     if(air){f.vx=Math.max(-7,Math.min(7,f.vx+dir*.16));f.vz=Math.max(-3,Math.min(3,f.vz+dz*.1));if(n.p||n.k){n.p=n.k=0;if(near)toward(f,o);set(f,'atk','air');sfx('swing')}return}
     if(dir)f.face=dir;else if(near)toward(f,o);
     if(n.w){n.w=0;f.vz=0;if(f.arm||f.mt<cost){set(f,'draw');f.vx=0}else pop('CHIÊU ĐÃ ĐẦY!',f.x,GY-222*f.c.h,'#ff9fd0');return}
-    if((n.s||n.g)&&f.mt>=cost&&(n.s||grab(f,o))){const th=!n.s;n.s=n.g=0;f.mt-=cost;f.vz=0;toward(f,o);if(th){set(f,'throw');set(o,'held');o.tg=f.side;o.vx=o.vy=o.vz=0;o.face=-f.face;sfx('spec');return}startSp(f);f.ez=o.z;sfx('spec');pop(f.c.mv+'!',f.x,GY-222*f.c.h,'#ffffff');return}
+    if((n.s||n.g)&&f.mt>=cost&&(n.s||grab(f,o))){const th=!n.s;n.s=n.g=0;f.mt-=cost;f.vz=0;toward(f,o);if(th){set(f,'throw');set(o,'held');o.tg=f.side;o.vx=o.vy=o.vz=0;o.face=-f.face;sfx('spec');return}startSp(f);f.ez=o.z;sfx('spec');return}
     if(n.b){if(near)toward(f,o);set(f,'block');return}
     if(n.p||n.k){if(near)toward(f,o);f.vz*=.4;swing(f,n.p?'p':'k');return}
     const v=(2.6+f.c.spd*.32)*(f.up?1+f.up.spd*.07:1)*(run?1.65:1)*(dir&&dz?.8:1);

@@ -277,3 +277,13 @@ header .wallet,header button{flex:0 0 auto}.is-low #select #ostage{flex:0 1 auto
 .coopb{font-size:15px;line-height:1.15;padding:8px 10px}
 
 #pads .stick,#pads .key{transition:opacity .18s}#pads .stick.dim,#pads .key.dim{opacity:.3}
+/* Tên chưởng: dưới thanh máu, trên đầu võ sĩ */
+#mv{position:absolute;left:50%;transform:translateX(-50%);z-index:2;display:flex;justify-content:center;gap:8px;width:max-content;max-width:calc(100% - 250px);pointer-events:none;text-align:center;transition:left .25s}
+#mv div{background:#2b1630b8;border-radius:12px;padding:3px 14px 4px;animation:mvin .22s ease-out}
+#mv small{display:block;font:800 12px/1.25 "Be Vietnam Pro",sans-serif}
+#mv b{display:block;font:400 clamp(24px,calc(4*var(--vw,1vw)),40px)/1.12 Bangers,"Be Vietnam Pro",sans-serif;color:#fff;letter-spacing:.02em;white-space:nowrap}
+#mv i{display:block;font:400 15px/1.2 Bangers,"Be Vietnam Pro",sans-serif;color:#8fe3ff}#mv i:empty{display:none}
+#mv.two{max-width:calc(100% - 130px)}#mv.two div{padding:3px 10px 4px}#mv.two b{font-size:clamp(18px,calc(2.6*var(--vw,1vw)),28px)}
+.is-por #mv{max-width:calc(100% - 24px)}.is-por #mv div{display:grid;grid-template-columns:auto auto;justify-content:center;column-gap:8px;align-items:baseline}.is-por #mv b{grid-column:1/3;grid-row:1}.is-por #mv small:has(~i:empty){grid-column:1/3}.is-por #mv.two{flex-direction:column;gap:4px}
+#app:not([data-screen=fight]) #mv{display:none}
+@keyframes mvin{from{transform:scale(1.35);opacity:0}}@media(prefers-reduced-motion:reduce){#mv div{animation:none}}

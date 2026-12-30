@@ -230,3 +230,38 @@ function springFx(f,S,R){const t=f.t,h=f.c.h,mx=f.x-f.face*(D3?132:74)*h,my=(D3?
   const p=Math.min(1,(t-46)/30)*(.8+.2*Math.sin(t*.13)),H=125*p,q=(t-46)%50/50;R(mx,4,30+q*110,'#8fe3ff',7*(1-q)+1.5,(1-q)*.9);
   for(let i=0;i<14;i++){const u=(i/14+t*.05)%1;S(mx+Math.sin(i*3+t*.3)*4*u,my+u*H,0,9-u*3,C[i%3])}
   for(let i=0;i<54;i++){const u=(rnd01(i)+t*.017)%1,a=i*2.399,r=(34+rnd01(i+90)*82)*p*u,y=my+H+30*p*Math.sin(u*Math.PI)*1.3-u*u*(H+my);S(mx+Math.cos(a)*r,Math.max(3,y),Math.sin(a)*r*.8,(6.5-u*3.2),C[i%3])}}
+// ---------- Tên chưởng và chữ nổi ----------
+// Tên chưởng nằm ở bảng #mv ngay dưới thanh máu, đọc thẳng từ trạng thái võ sĩ nên hai máy thấy như nhau. MVMS: thời gian hiện ít nhất.
+const MVMS=3000,MVN=2,BN={rows:[],on:[],sub:[],key:'',g:null,n:0,hb:0,mb:0,mw:0,at:0};
+// lời phụ của chưởng: hiện thành dòng nhỏ dưới tên chưởng, không bay giữa sàn
+const SUBT=new Set([...ENAME,'SÓNG MỘT!','SÓNG HAI!','SÓNG THẦN!!!','PHÌ PHÌ PHÌ!','MƯA NƯỚC MIẾNG!','MƯA BÁNH KẸO!','KẸO NGỌT ĐÂY!','BÁNH KEM KHỔNG LỒ!','KẸO MÚT KHỔNG LỒ!','CON GÁI RƯỢU ĐÂY!','LINH KHỔNG LỒ!','Ka...','me...','ha...','ME HA!','Này này!','ĐỨNG LẠI ĐÓ!','CÓ NGHE KHÔNG HẢ!','Ơ kìa!','AI CHO ĐÁNH!','TRÁNH RA NGAY!','Ơ... ƠƠƠ?','BÙMMM!']);
+// tiếng đánh và tiếng khóc: chỉ cho hiện thưa, mỗi lúc một chữ
+const NOISE=new Set(['BỤP!','PÓC!','BOING!','BỐP!','BINH!','CHÁT!','BỘP!','HỰ!','ÁI!','CỐC!','BONG!','KENG!','RENG!','BỊCH!','HUHUHU!','ƯỚT HẾT VÁY RỒI!','OAAA!','MÁCH BỐ TÙNG!','CHỊ ƠI THA EM!','MẸ ƠIIII!']);
+let noiseT=-1e9;
+function addPop(p){
+  if(SUBT.has(p.t)){let c=null,m=1e9;for(const f of G.f)if(f.st==='sp'){const d=Math.abs(f.x-p.x)+Math.abs((f.z||0)-(p.z||0));if(d<m){m=d;c=f}}if(c)BN.sub[c.side]={t:p.t,at:performance.now()};return}
+  if(NOISE.has(p.t)){const kd=p.c==='#ff6b3d',gap=Math.abs(tick-noiseT);if(gap<(kd?24:80)||G.pop.some(q=>q.n)||!kd&&G.f.some(f=>f.st==='sp'))return;noiseT=tick;p.n=1}
+  G.pop.push(p)}
+function moveBar(){const el=$('mv'),now=performance.now(),on=!G.demo&&G.phase==='fight';if(!on||BN.g!==G){BN.g=G;BN.rows=[];BN.on=[];BN.sub=[]}
+  else{for(const f of G.f){const s=f.st==='sp',i=f.side;if(s&&!BN.on[i]){const r={i,n:f.nm||f.c.n,m:f.c.mv,t:now},k=BN.rows.findIndex(e=>e.i===i);
+        if(k>=0){if(BN.rows[k].m!==r.m||now-BN.rows[k].t>1200)BN.rows[k]=r}else if(BN.rows.length<MVN)BN.rows.push(r);else{const o=BN.rows.filter(e=>!G.ffa||e.i!==G.me).sort((a,b)=>a.t-b.t)[0];if(o&&(i===G.me||now-o.t>1500))BN.rows[BN.rows.indexOf(o)]=r}}BN.on[i]=s}
+    BN.rows=BN.rows.filter(r=>now-r.t<MVMS||BN.on[r.i]&&now-r.t<6000)}
+  const L=BN.rows.map(r=>{const s=BN.sub[r.i];return[r.i,r.n,r.m,s&&s.at>r.t-300&&now-s.at<1600?s.t:'',r.t]}),key=JSON.stringify(L);if(key===BN.key){if(BN.n++%30===0)barSize(el);return}BN.key=key;
+  const old=new Map([...el.children].map(e=>[e.dataset.k,e]));el.replaceChildren(...L.map(([i,n,m,s,t])=>{const k=i+'_'+t;let e=old.get(k);if(!e){e=document.createElement('div');e.dataset.k=k;e.append(...['small','b','i'].map(x=>document.createElement(x)));e.children[0].textContent=n;e.children[0].style.color=G.ffa?FC[i]:i?'#ff9fca':'#ffd23f';e.children[1].textContent=m+'!'}e.children[2].textContent=s;return e}));
+  el.classList.toggle('two',L.length>1);barSize(el)}
+// đo chỗ cho bảng, chỉ đo khi đổi chữ hoặc nửa giây một lần cho nhẹ máy; màn dọc thì nằm dưới hàng nút Tạm dừng
+function barSize(el){const h=$('hud'),c=$('cv').offsetTop,b=h.offsetTop+h.offsetHeight,p=document.documentElement.classList.contains('is-por')?$('bpause'):null,t=(p?Math.max(b,p.offsetTop+p.offsetHeight):b)+4;if(BN.t!==t)el.style.top=(BN.t=t)+'px';BN.hb=b-c;BN.mt=t-c;BN.mb=t-c+el.offsetHeight;BN.mw=el.offsetWidth}
+// có người cao tới bảng (Linh khổng lồ, trùm) thì bảng dạt sang bên cho khỏi che mặt
+function barSide(w,O){const m=BN.mw/2,L=[w/2,w-m-(D3?124:66),m+66].filter(x=>x-m>4&&x+m<w-4),bad=x=>O.reduce((s,o)=>s+(o[2]<BN.mb&&o[3]>BN.mt?Math.max(0,Math.min(o[1],x+m)-Math.max(o[0],x-m)):0),0);if(!L.length)L.push(w/2);
+  const c=L[BN.at]??L[0];if(bad(c)>0){const b=L.map(bad),i=b.indexOf(Math.min(...b));if(b[i]<bad(c)-20)BN.at=i}else if(BN.at&&!bad(L[0]-0)&&BN.n%60===0)BN.at=0;const x=Math.round(L[BN.at]??L[0]);if(x!==BN.x)$('mv').style.left=(BN.x=x)+'px'}
+// Chữ nổi luôn né lên trên đầu các võ sĩ, không đè lên người, không đè lên nhau. pos đổi vị trí trong sàn ra vị trí trên màn hình; f.sb là khung người
+function drawPops(g,pos,w,tp){moveBar();const top=Math.max(tp,(BN.rows.length?BN.mb:BN.hb)+4),z0=Math.max(.72,Math.min(1.05,w/760))*(G.ffa?.8:1);
+  const O=G.f.filter(f=>f.sb&&!f.dead).map(f=>[f.sb[0]-6,f.sb[1]+6,f.sb[2]-(G.demo?6:44),f.sb[3]]);
+  if(BN.rows.length)barSide(w,O);g.textAlign='center';g.lineJoin='round';
+  for(const p of G.pop){p.a++;const s=(p.n?25:30)*z0;g.font=`${s}px Bangers,"Be Vietnam Pro",sans-serif`;const tw=g.measureText(p.t).width+10,k=Math.min(1,(w-16)/tw),hw=tw*k/2,hh=s*.62,[px,py]=pos(p);
+    const cx=x=>Math.max(hw+6,Math.min(w-hw-6,x)),hits=(x,y)=>O.find(o=>x+hw>o[0]&&x-hw<o[1]&&y+hh>o[2]&&y-hh<o[3]);let x=cx(px),y=Math.max(top+hh,py),o;
+    for(let i=0;i<9&&(o=hits(x,y));i++)y=o[2]-hh-1;
+    if(y<top+hh){y=top+hh;if(hits(x,y)){let b=null;for(let d=20;d<w&&b===null;d+=20)for(const q of[x-d,x+d])if(b===null&&q>hw+6&&q<w-hw-6&&!hits(q,y))b=q;if(b!==null)x=b;else if(p.n){p.a=99;continue}}}
+    p.X=p.X===undefined?x:p.X+(x-p.X)*.25;p.Y=p.Y===undefined?y:p.Y+(y-p.Y)*.25;O.push([x-hw,x+hw,y-hh,y+hh]);
+    const z=Math.min(1,p.a/5)*k;g.save();g.translate(p.X,p.Y);g.scale(z,z);g.textBaseline='middle';g.lineWidth=7*z0;g.strokeStyle='#2b1630';g.strokeText(p.t,0,0);g.fillStyle=p.c;g.fillText(p.t,0,0);g.restore()}
+  G.pop=G.pop.filter(p=>p.a<(p.n?36:p.t.length>9?84:54))}
