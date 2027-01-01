@@ -4,6 +4,7 @@ import{build,buildRoo,LOD,lerp,TAU}from './khoi.js';
 import{buildWorld}from './world.js';
 import{item}from './props3d.js';
 import{setup}from './adv3.js';
+import{horseM,eagleM,M2}from './canhnui.js';
 const U=95,D2=Math.PI/180,wx=x=>(x-480)/U,wy=y=>(GY-y)/U,V=(x,y,z)=>new T.Vector3(x,y,z),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const gl=document.getElementById('gl'),R=new T.WebGLRenderer({canvas:gl,antialias:true,powerPreference:'high-performance'});
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.shadowMap.autoUpdate=false;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;
@@ -262,7 +263,12 @@ let sn=null;const kept=new Map(),SB=new T.Color('#4a2a72');
 function light(){
   if(!sn){sn=new T.Scene();sn.background=SB;sn.add(new T.HemisphereLight('#eef5ff','#a08672',1.7));for(const[cc,i,x,y,z]of[['#fff3e0',2.6,1.5,3,3.5],['#bcd8ff',2.2,-2,3,-2]]){const d=new T.DirectionalLight(cc,i);d.position.set(x,y,z);sn.add(d)}}
   if(!sn.environment&&env){sn.environment=env.texture;sn.environmentIntensity=.6}}
-function mini(q,c,f){light();const P=make(c);P.pose({...POSE.idle,l:0});P.root.rotation.y=f==='x'?-.5:.45;P.root.updateMatrixWorld(true);sn.add(P.root);const H=P.m.H,hd=f==='h'||f==='m',k=hd?H*.56:f==='x'?H*1.12:H*1.3,cm=new T.PerspectiveCamera(20,1,.05,30),y=f==='h'?H*.83:f==='m'?H*.9:H*.55;cm.position.set(0,y+k*.1,k/2/Math.tan(10*D2)+.2);cm.lookAt(0,y,0);R.setPixelRatio(1);R.setSize(200,200,false);R.render(sn,cm);q.width=q.height=200;q.getContext('2d').drawImage(gl,0,0);sn.remove(P.root);P.dispose();pw=ph=0;sn.environment=null}
+// c là nhân vật, hoặc tên một mẫu vật của ải 2 (ngựa, đại bàng, dây thừng). o: bg màu nền, w h cỡ ảnh, ps tư thế, mood nét mặt, yaw góc xoay, z độ rộng khung
+function mini(q,c,f,o={}){light();const mau=typeof c==='string',w=o.w||200,h=o.h||200,cm=new T.PerspectiveCamera(20,w/h,.05,40),t=Math.tan(10*D2);let P,g;
+  if(mau){g=MAU[c]();g.rotation.y=o.yaw??-.5;sn.add(g);g.updateMatrixWorld(true);const b=new T.Box3().setFromObject(g),s=b.getSize(V(0,0,0)),m=b.getCenter(V(0,0,0)),k=Math.max(s.y,s.x/(w/h))*(o.z||1.12);cm.position.set(m.x,m.y+k*.12,m.z+k/2/t+s.z/2);cm.lookAt(m)}
+  else{P=make(c);P.pose(o.ps||{...POSE.idle,l:0},{air:!!c.bird});if(o.mood)P.setMood(o.mood);g=P.root;g.rotation.y=o.yaw??(f==='x'?-.5:.45);g.updateMatrixWorld(true);sn.add(g);const H=P.owl?1.36:P.m.H,k=(f==='h'||f==='m'?H*.56:f==='x'?H*1.12:H*1.3)*(o.z||1),y=f==='h'?H*.83:f==='m'?H*.9:H*.55;cm.position.set(0,y+k*.1,k/2/t+.2);cm.lookAt(0,y,0)}
+  if(o.bg)sn.background=new T.Color(o.bg);R.setPixelRatio(1);R.setSize(w,h,false);R.render(sn,cm);q.width=w;q.height=h;q.getContext('2d').drawImage(gl,0,0);sn.background=SB;sn.remove(g);if(P)P.dispose();else g.traverse(a=>{if(a.isMesh){a.geometry.dispose();a.material.dispose()}});pw=ph=0;sn.environment=null}
+const MAU={ngua:horseM,day:()=>M2.day(),dai(){const g=eagleM();for(const k in g.E)g.E[k].visible=k==='mo';g.W.forEach((q,i)=>{q.a.rotation.x=(i?1:-1)*.7;q.o.rotation.x=(i?1:-1)*.5});return g}};
 function snap(q,c){const big=q.id==='lkc',w=big?Math.max(120,q.clientWidth)*2:260,h=big?Math.max(120,q.clientHeight)*2:320,k=c.id+c.lk;
 light();
   let P=kept.get(k);if(!P){while(kept.size>1){const[a,o]=kept.entries().next().value;o.dispose();kept.delete(a)}P=make(c);kept.set(k,P);P.setMood('calm');P.pose(POSE.idle)}

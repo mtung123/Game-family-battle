@@ -40,3 +40,6 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-do],[data-
   if(d.do==='old'){doSet(i,null);return doPics()}
   if(d.do==='rnd'){const r=a=>a[Math.random()*a.length|0],o={h:r(DO.h)[0],c:r(DO.c),o:r(DO.o)[0],x:[r(DO.x)[0],r(DO.x)[0]]};if(Math.random()<.6)o.m=r(DO.m)[0];doSet(i,o);return doPics()}
   doT=d.do[1];doUI()});
+// ---------- Nét vẽ phẳng mà bản đồ Vượt ải cần (bản 2D để ở stage.js) ----------
+function rng(s){return()=>(s=Math.imul(s^s>>>15,2246822519)+0x9e3779b9|0,((s^s>>>13)>>>0)/4294967296)}
+function tree(g,x,y,r,c1,c2){for(const[a,b,k]of[[0,0,1],[-.8,.25,.7],[.8,.25,.75],[-.3,-.6,.7],[.45,-.5,.65]])dot(g,x+a*r,y+b*r,r*k,c1);for(const[a,b,k]of[[-.1,-.3,.7],[-.8,.05,.45],[.6,-.2,.45]])dot(g,x+a*r,y+b*r,r*k,c2)}

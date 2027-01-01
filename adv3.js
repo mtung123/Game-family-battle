@@ -1,23 +1,26 @@
 // Vượt ải bản 3D: chỉ dựng hình. Luật chơi, nút bấm, lời phim nằm trong adv.js (giống hệt bản 2D); ở đây đọc ADV.A, ADV.CUT rồi vẽ.
 import*as T from'./three.module.min.js';
+import{M2}from'./canhnui.js';
 import{U,wx,FILMX,HAYZ,ROWS,hutM,gateM,fieldM,birdM,ratM,dogM,catM,fenceM,flagM,chestM,balloonM,sackM,babyM,poleM,lanternM,HATS}from'./canhdong.js';
+import{setup2}from'./nui3.js';
 const INK='#2b1630',D2=Math.PI/180,mixN=(a,b,t)=>a+(b-a)*t,cl=(v,a,b)=>Math.max(a,Math.min(b,v)),cA=new T.Color(),cB=new T.Color();
+const BOOK=()=>M2.sach();
 export function setup(v){
 const{scene,cam,C,hemi,sun,fill,fill2,ringG,V,fx,put,mesh,basic,stroke,line,dot,solid,glow,dots,halos,stars,layer,flat}=v,FX=wx(FILMX);
-let KT='vuot',over=[],on=false,HZ=0,MK={};
+let KT='vuot',over=[],on=false,HZ=0,MK={},BY=0,now=0;
 // ---------- Người của ải: dựng khi cần, rời Vượt ải thì bỏ ----------
 const folk=new Map();
-function folkOf(c,k=c.id){let P=folk.get(k);if(!P){P=v.make(c);P.top=P.owl?1.36:P.m.H*1.05;P.hold={};P.hats={};scene.add(P.root);folk.set(k,P)}return P}
+function folkOf(c,k=c.id){let P=folk.get(k);if(!P){P=v.make(c);P.top=P.owl?1.36:P.m.H*1.05;P.hold={};P.hats={};scene.add(P.root);folk.set(k,P)}P.u=now;return P}
 // tóc gọn hơn bản 2D để lộ mắt
 const hero=()=>folkOf({...ADV.lib.KIEN,do:{h:KT}},'kien'),tv=new T.Vector3();
 function hat(P,k){for(const q in P.hats)P.hats[q].visible=q===k;if(k&&!P.hats[k]){const o=P.hats[k]=HATS[k]();o.scale.setScalar(P.m.hs*1.02);o.position.y=.2*P.m.hs;P.B[4].add(o)}}
 const hand=(P,i=7)=>{P.root.updateMatrixWorld(true);return(P.B||P.tips)[i].getWorldPosition(tv.clone())};
 const grip=o=>{o.position.set(0,-.07,0);o.rotation.set(0,0,-Math.PI/2);o.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(V(1,0,0),-.3))};
 // đặt một người: x mét, face 1 nhìn phải, -1 nhìn trái; turn là góc quay mặt về phía người xem
-function man(P,x,ps,face=1,mood='calm',o={}){P.root.visible=true;P.root.scale.setScalar(o.s||1);P.root.position.set(x,o.y||0,o.z||0);P.root.rotation.set(0,face*(Math.PI/2-(o.turn??.95)),0);P.pose(ps,{air:!!o.air,flap:o.flap,nod:0});P.setMood(mood);const b=(tick+x*31|0)%230<7&&mood==='calm';if(b!==!!P.bl){P.bl=b;P.blink(b)}v.flash(P,false);v.holdItem(P,'liem',7,'liem',!!o.liem,grip);if(!P.owl)hat(P,o.hat);return P}
+function man(P,x,ps,face=1,mood='calm',o={}){P.root.visible=true;P.root.scale.setScalar(o.s||1);P.root.position.set(x,(o.y||0)+BY,o.z||0);P.root.rotation.set(0,face*(Math.PI/2-(o.turn??.95)),0);P.pose(ps,{air:!!o.air,flap:o.flap,nod:0});P.setMood(mood);const b=(tick+x*31|0)%230<7&&mood==='calm';if(b!==!!P.bl){P.bl=b;P.blink(b)}v.flash(P,false);v.holdItem(P,'liem',7,'liem',!!o.liem,grip);if(!P.owl)hat(P,o.hat);return P}
 // ---------- Cảnh, ánh sáng theo giờ ----------
 let todK='';
-function tod(p,night){const w=v.world(),k=(p*40|0)+'/'+!!night;if(todK===k&&w.tk)return;todK=k;w.tk=1;w.sky2(night);const q=cl((p-.7)/1.1,0,1);w.skyM.material.color.set('#ffffff').lerp(cA.set('#ffc890'),night?0:q*.8);
+function tod(p,night){const w=v.world(),k=(p*40|0)+'/'+!!night;if(todK===k&&w.tk)return;todK=k;w.tk=1;fill.color.set('#ffffff');w.sky2(night);const q=cl((p-.7)/1.1,0,1);w.skyM.material.color.set('#ffffff').lerp(cA.set('#ffc890'),night?0:q*.8);
   w.sunC=night?'#c2ccff':'#'+cA.set('#fff1cc').lerp(cB.set('#ffb673'),q).getHexString();sun.intensity=night?1.5:2.9-q*.4;hemi.intensity=night?1.05:1.25-q*.15;hemi.color.set(night?'#9aa4f0':'#e2f2ff').lerp(cA.set('#ffd9b0'),night?0:q*.5);hemi.groundColor.set(night?'#4a4468':'#b9a058');
   fill.intensity=night?2.3:.9;scene.environmentIntensity=night?.2:.35;scene.fog.color.set(night?'#3a3a70':'#e4f0e0').lerp(cA.set('#ffd2a0'),night?0:q*.7)}
 // Khung nhìn giống bản 2D: cx, vw, below tính theo đơn vị luật chơi, rồi đổi ra khoảng cách máy quay
@@ -25,7 +28,7 @@ function camera(w,h,cx,vw,below,lift,yaw,pit){
   const asp=w/h,port=asp<1.05,vf=port?46:34,t=Math.tan(vf*D2/2),d=vw/U/2/(t*asp),vh=vw/asp;cam.fov=vf;cam.aspect=asp;cam.clearViewOffset();C.m=2*d*t;
   const ty=(1-2*below/vh)*d*t*.985+lift/U,x=wx(cx);cam.position.set(x+Math.sin(yaw)*Math.cos(pit)*d,Math.max(.4,ty+Math.sin(pit)*d),Math.cos(yaw)*Math.cos(pit)*d);const sh=v.shakeCam();cam.lookAt(x+sh,ty,0);cam.updateProjectionMatrix();cam.updateMatrixWorld();
   ringG.visible=false;fill.position.copy(cam.position).add(V(0,2,0));fill.target.position.set(x,1,0);const sw=cl(vw/U*.62,4.6,7.4);if(Math.abs(sun.shadow.camera.right-sw)>.3){Object.assign(sun.shadow.camera,{left:-sw,right:sw,top:sw,bottom:-sw});sun.shadow.camera.updateProjectionMatrix()}
-  const L=v.world().light[2];sun.color.set(v.world().sunC);sun.target.position.set(x,0,0);sun.position.set(x+L[0]*1.3,L[1]*1.3,L[2]*1.3);v.world().camX=x;for(const p of v.world().props)p.visible=true;MK={x,d,half:vw/U/2+1.6,ty,top:ty+d*t}}
+  const L=v.world().light[2];sun.color.set(v.world().sunC);sun.target.position.set(x,0,0);sun.position.set(x+L[0]*1.3,L[1]*1.3,L[2]*1.3);v.world().camX=x;v.world().camY=lift/U;if(lift){sun.target.position.y+=lift/U;sun.position.y+=lift/U}for(const p of v.world().props)p.visible=true;MK={x,d,half:vw/U/2+1.6,ty,top:ty+d*t}}
 const vis=(x,m=1.2)=>Math.abs(x-MK.x)<MK.half+m;
 // ---------- Ruộng ----------
 const m4=new T.Matrix4(),qt=new T.Quaternion(),eu=new T.Euler(),p3=new T.Vector3(),s3=new T.Vector3(),ZERO=new T.Matrix4().makeScale(0,0,0);
@@ -95,20 +98,24 @@ function play(g,w,h,dpr){const A=ADV.A,L=ADV.lib.LV1,f=G.f[0],land=w>h,asp=w/h,v
   if(A.talk&&A.talk.t>8){const[k,t]=A.talk.l[A.talk.i];if(k==='k'){const[x,y]=pr(wx(f.x),f.b/U+2,0);bub(g,w,h,x,y,t)}else if(b){const[x,y]=pr(wx(b.x)+b.face*1,b.y/U+(b.cr>.4?2.5:3.2),0);bub(g,w,h,x,y,t)}}
   const tp=w>h&&screen==='fight'?$('hud').offsetTop+$('hud').offsetHeight:INS.t;drawPops(g,p=>pr(wx(p.x),(GY-p.y)/U,0),w,tp);
   if(A.phase==='play'&&!A.lock&&f.hp>0&&A.num<10&&tick%60<38&&!A.fields.some(F=>!F.done&&f.x>F.x-60&&f.x<F.x+ADV.lib.FW+30)&&!(b&&b.st!=='ngu')){const back=f.x>L.cp[2]-240&&A.num<9&&A.z<2,x=back?44+INS.l:w-44-INS.r;g.save();g.translate(x,h*.42);if(back)g.scale(-1,1);const q=new Path2D('M-20 -9L2 -9L2 -22L24 0L2 22L2 9L-20 9Z');g.lineWidth=6;g.strokeStyle=INK;g.stroke(q);g.fillStyle='#ffd23f';g.fill(q);g.restore()}}
-let A0=null;
+let A0=null,was=null;
 function marks(g,w,h){for(const o of over){const[x,y]=v.proj(o.x,o.y,o.z||0,w,h);g.save();g.translate(x,y);g.globalAlpha=o.a??1;g.font=(o.f||34*(o.s||1))+'px Bangers,"Be Vietnam Pro",sans-serif';g.lineWidth=8;g.strokeStyle=INK;g.strokeText(o.t||o.k,0,0);g.fillStyle=o.c||(o.k==='!'?'#ff4b3e':'#fff');g.fillText(o.t||o.k,0,0);g.restore()}}
 // bóng lời thoại, câu dài ngắt hai dòng cho vừa màn dọc
 function bub(g,w,h,x,y,t){const z=w>h?1:1.02;g.font='800 17px "Be Vietnam Pro",sans-serif';const W0=Math.min(w/z-50,420),L=[''];for(const q of t.split(' ')){const n=L.length-1,s=L[n]?L[n]+' '+q:q;if(g.measureText(s).width>W0&&L[n])L.push(q);else L[n]=s}
   const m=Math.max(...L.map(l=>g.measureText(l).width))/2+15,H=L.length*23+14,X=cl(x,m*z+6,w-m*z-6),tx=cl((x-X)/z,-m+18,m-18);y=Math.max(y,(H+14)*z+(w>h?INS.t+40:0));g.save();g.translate(X,y);g.scale(z,z);g.textAlign='center';g.lineJoin='round';const P=new Path2D();P.roundRect(-m,-H-10,m*2,H,14);const q=new Path2D(`M${tx-9} -12L${tx} 4L${tx+10} -12Z`);g.lineWidth=6;g.strokeStyle=INK;g.stroke(P);g.stroke(q);g.fillStyle='#fff';g.fill(P);g.fill(q);g.fillStyle=INK;L.forEach((l,i)=>g.fillText(l,0,-H+12+i*23));g.restore()}
 // ---------- Phim ngắn: mỗi cảnh một hàm theo giây t, thứ tự giống FILM trong adv.js. x tính bằng đơn vị luật chơi từ giữa màn hình ----------
-const X=x=>FX+x/U,S=()=>ADV.lib,who={k:()=>hero(),t:()=>folkOf(S().THUAN,'thuan'),b:()=>folkOf(S().TINH,'tinh'),kc:()=>folkOf({...S().KCUOI,silk:1},'kcuoi'),tc:()=>folkOf(S().TCUOI,'tcuoi'),cu:()=>folkOf(CHARS[byId('harry')],'cu'),l:i=>folkOf(S().LANG[i],'lang'+i)};
+let FC=FX;const X=x=>FC+x/U,S=()=>ADV.lib,who={k:()=>hero(),t:()=>folkOf(S().THUAN,'thuan'),b:()=>folkOf(S().TINH,'tinh'),kc:()=>folkOf({...S().KCUOI,silk:1},'kcuoi'),tc:()=>folkOf(S().TCUOI,'tcuoi'),cu:()=>folkOf(CHARS[byId('harry')],'cu'),l:i=>folkOf(S().LANG[i],'lang'+i)};
 const at=(k,x,ps,face,m,o)=>man(typeof k==='string'?who[k]():k,X(x),ps,face,m,o);
 const nha=(x,z=-3.8,s=.92)=>{const o=fx('nha',hutM);o.position.set(X(x),0,z);o.scale.setScalar(s)},cong=x=>fx('cong',()=>gateM('Cẩm Cơ','#4f8fd0')).position.set(X(x),0,-1.7);
-const owl=(x,y,t,face=-1,s=.7)=>{const yy=Math.min(y/U,MK.top-1.35);at('cu',x,{...POSE.idle,l:8,lF:[34,-60],lB:[20,-60]},face,Math.sin(t*1.3)>.2?'win':'calm',{y:yy+Math.sin(t*2.4)*.1,z:.25,air:1,flap:Math.sin(t*13)*34,s})};
+const owl=(x,y,t,face=-1,s=.7)=>{const yy=Math.min(y/U,MK.top-.42-1.36*s-BY),Y=yy+BY+Math.sin(t*2.4)*.1,px=X(x);at('cu',x,{...POSE.idle,l:8,lF:[34,-60],lB:[20,-60]},face,Math.sin(t*1.3)>.2?'win':'calm',{y:Y-BY,z:.25,air:1,flap:Math.sin(t*13)*34,s});
+  const hq=fx('hao',()=>{const q=new T.Mesh(new T.PlaneGeometry(1,1),basic('#ffe9a0',{transparent:true,depthWrite:false,fog:false}));const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),G1=g.createRadialGradient(64,64,10,64,64,64);G1.addColorStop(0,'#ffffffee');G1.addColorStop(.55,'#ffe98acc');G1.addColorStop(.8,'#ffd23f55');G1.addColorStop(1,'#ffd23f00');g.fillStyle=G1;g.fillRect(0,0,128,128);q.material.map=new T.CanvasTexture(c);return q});hq.position.set(px,Y+.62*s,-.5);hq.scale.setScalar(2.9*s);
+  for(let i=0;i<5;i++){const a=t*1.1+i*1.257;dot(stars,px+Math.cos(a)*1.15*s,Y+(.66+Math.sin(a)*1)*s,.1,(.34+.14*Math.sin(t*4+i))*s,'#ffffff',a)}
+  const bk=fx('sach',BOOK);bk.position.set(px+face*.5*s,Y+.34*s,.62);bk.rotation.set(.75,face*.25,Math.sin(t*2)*.06);bk.scale.setScalar(1.15*s)};
 const sacks=(x,n)=>{for(let i=0;i<n;i++){const r=i<4?0:i<7?1:i<9?2:3,k=i-[0,4,7,9][r];const o=fx('bao'+i,sackM);o.position.set(X(x+k*46+r*23),r*.42,-1);o.rotation.y=(i*.7)%.5-.25}};
 const baby=(P,cry,up=0)=>{const o=fx('be',babyM),a=hand(P,7),b=hand(P,10),t=ADV.CUT.at;o.position.set((a.x+b.x)/2,(a.y+b.y)/2+.14+up*.45,(a.z+b.z)/2+.1);o.rotation.set(0,-.25,.12+Math.sin(t*5)*(cry?.06:.02));o.scale.setScalar(1.25);o.y.visible=!!cry;o.n.visible=!cry};
 const RU=[...Array(5)].map((_,i)=>({i:30+i,x:-760+i*312,b:0,done:0,c:[...Array(12)].map((_,k)=>({x:-746+i*312+k*272/11,s:0}))}));
-const FILM3={mo:[
+const K={T,U,wx,over:()=>over,folkOf,man,tod,camera,vis,field,turnTo,foe,hand,love:(...a)=>love(...a),petals,fireworks,at:(...a)=>at(...a),nha:(...a)=>nha(...a),owl:(...a)=>owl(...a),baby:(...a)=>baby(...a),strings:()=>strings(),X:x=>X(x),who,RU,marks:(...a)=>marks(...a),bub:(...a)=>bub(...a),mk:()=>MK,grip,hero},K2=setup2(v,K);
+const FILM3={...K2.films,mo:[
  {y:.16,d(t){nha(-130);at('k',70,t%3<1.6?{...POSE.up,aB:[20,100],l:-3}:S().stand(t),1,'win',{liem:1});owl(-60+Math.min(t,2)*20,250,t,1)}},
  {y:-.1,d(t){cong(MK.half>4?-250:-40);const x=Math.min(-60,-260+t*80),P=at('k',x,x<-60?S().wk(t):S().ask(t),1,'calm',{turn:.5});if(x>=-60)flowerAt(P);at('t',120,S().hug,-1,'win');if(t>2.4)love(X(40),1.9,t,4)}},
  {y:.05,d(t){nha(150);at('t',190,S().stand(t,1),-1,'calm',{z:-.5});at('b',80,S().point(t),-1,'angry',{turn:.55});at('k',-110,S().stand(t),1,t<1?'hurt':'calm')}},
@@ -123,11 +130,11 @@ ket:[
  {y:-.1,d(t){nha(-90);const up=S().ss(Math.sin(t*1.6)*1.4+.5);baby(at('k',-14,{...POSE.up,l:-4,aF:[mixN(70,150,up),mixN(50,14,up)],aB:[mixN(70,150,up),mixN(50,14,up)]},1,'win',{turn:1}),0,up);at('t',115,S().clap(t),-1,'win');love(X(50),2.1,t,6);petals(t,16);owl(-150,240,t,1,.62)}}]};
 function strings(){for(let i=-6;i<7;i++){const x=i*85,y=2.72-Math.abs(i%2)*.14;stroke(solid,[X(x-42),2.9,-1.6],[X(x),y,-1.6],.01,'#3a2418');stroke(solid,[X(x),y,-1.6],[X(x+42),2.9,-1.6],.01,'#3a2418');const o=fx('den'+(i+6),lanternM);o.position.set(X(x),y-.28,-1.6);o.rotation.z=Math.sin(tick*.04+i)*.06;dot(halos,X(x),y-.28,-1.6,.34,'#a83010')}}
 function movie(g,w,h,dpr){const U1=ADV.CUT,c=FILM3[U1.k][U1.i],t=U1.at,land=w>h;G.shake=0;const q0=t/12,vw=(land?Math.max(640,360*w/h):470)*(1-Math.min(.06,t*.007));
-  tod(c.p||0,c.n);camera(w,h,FILMX,vw,land?104:330,0,c.y*(1-q0*1.6),land?.13:.1);c.d(t);v.finish();
+  if(!c.w)tod(c.p||0,c.n);else K2.tod(c.cx);FC=c.w?wx(c.cx):FX;BY=(c.by||0)/U;camera(w,h,c.w?c.cx:FILMX,vw,land?104:330,c.by||0,c.y*(1-q0*1.6),land?.13:.1);c.d(t,BY);v.finish();BY=0;
   g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);g.textAlign='center';g.lineJoin='round';for(const o of over)if(o.bub){const[x,y]=v.proj(o.x,o.y,0,w,h);bub(g,w,h,x,y,o.bub)}over=over.filter(o=>!o.bub);marks(g,w,h);
   const q=Math.max(0,1-U1.t/14);if(q){g.fillStyle=`rgba(43,22,48,${q})`;g.fillRect(0,0,w,h)}
   // dựng sẵn người của cảnh sau trong lúc đang chiếu, để sang cảnh không khựng
-  if(U1.t>20&&U1.t%12===0){const need=U1.k==='mo'?['t','b']:['b','t','kc','tc',0,1,2,3];for(const k of need){const key=typeof k==='number'?'lang'+k:{t:'thuan',b:'tinh',kc:'kcuoi',tc:'tcuoi'}[k];if(!folk.has(key)){(typeof k==='number'?who.l(k):who[k]()).root.visible=false;break}}}}
+  if(U1.t>20&&U1.t%12===0){const need={mo:['t','b'],ket:['b','t','kc','tc',0,1,2,3],mo2:['k','t','cu'],ket2:['t','b',0,1,2,3]}[U1.k];for(const k of need){const key=typeof k==='number'?'lang'+k:{k:'kien',t:'thuan',b:'tinh',kc:'kcuoi',tc:'tcuoi',cu:'cu'}[k];if(!folk.has(key)){(typeof k==='number'?who.l(k):who[k]()).root.visible=false;break}}}}
 return{
- draw(g,w,h,dpr){const cut=ADV.CUT;if(!cut&&!(G?.adv&&ADV.A))return;over=[];if(!cut)G.adv===ADV.A||(G.adv=ADV.A);v.begin('dong',w,h);v.hideCast();for(const P of v.fans?.()||[])P.root.visible=false;for(const P of folk.values())P.root.visible=false;cut?movie(g,w,h,dpr):play(g,w,h,dpr);if(!cut)for(const[k,P]of folk)if(k!=='kien'&&A0){P.root.removeFromParent();P.dispose();folk.delete(k)}on=true},
- leave(){if(!on)return;on=false;fill.intensity=.9;A0=null;todK='';ringG.visible=true;for(const P of folk.values()){P.root.removeFromParent();P.dispose()}folk.clear();C.yaw=0;C.pit=0;C.px=C.py=C.pz=0;C.dist=0}}}
+ draw(g,w,h,dpr){const cut=ADV.CUT;if(!cut&&!(G?.adv&&ADV.A))return;over=[];if(!cut)G.adv===ADV.A||(G.adv=ADV.A);now++;const nz=cut?FILM3[cut.k][cut.i].w:ADV.A.n===2;v.begin(nz?'nui':'dong',w,h);if(nz!==was){was=nz;todK=''}v.hideCast();for(const P of v.fans?.()||[])P.root.visible=false;for(const P of folk.values())P.root.visible=false;cut?movie(g,w,h,dpr):ADV.A.n===2?K2.play(g,w,h,dpr):play(g,w,h,dpr);if(!cut)for(const[k,P]of folk)if(k!=='kien'&&P.u<now-90){P.root.removeFromParent();P.dispose();folk.delete(k)}on=true},
+ leave(){if(!on)return;on=false;fill.intensity=.9;A0=null;todK='';K2.leave();was=null;ringG.visible=true;for(const P of folk.values()){P.root.removeFromParent();P.dispose()}folk.clear();C.yaw=0;C.pit=0;C.px=C.py=C.pz=0;C.dist=0}}}
