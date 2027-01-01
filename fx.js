@@ -36,7 +36,7 @@ function spFx(f){if(f.st==='oc'){const L=[];springFx(f,(x,y,z,s,c)=>L.push({k:'d
   if(!e){for(let i=0;i<9;i++){const a=i*.698+t*.17,u=((i*23+t*3)%170);S(X+Math.cos(a)*42,Y+u*h,Math.sin(a)*42,3+i%3,P[i%3])}const q=t%24/24;R(X,4,30+q*60,P[f.sv%3],6*(1-q)+1,.8*(1-q));
     if(f.c.k==='mom')momFx(f,S,R,I);
     if(f.c.k==='candy')candyFx(f,S,R,I);
-    if(f.c.k==='tsun')seaFx(f,S,R,I,L);
+    if(f.c.k==='den')denFx(f,S,R);
     if(spitting(f))spitFx(f,S,R,I,L);
     if(f.c.k==='roo'&&t>24){for(let i=0;i<24;i++){const a=i*.9+t*.3,u=((i*17+t*7)%100)/100;S(X+f.face*(48+u*125)*h,Y+(75+Math.sin(a)*u*80)*h,Math.cos(a)*u*70,3+i%4,i%3?'#ffffff':'#cfe8ff')}for(let i=0;i<5;i++){const a=i*1.257+t*.16;I('snow',X+f.face*95*h+Math.cos(a)*85*h,Y+(80+Math.sin(a*2)*62)*h,Math.sin(a)*80,.5,a)}}return L}
   if(f.sv===0){ // vật quay quanh người rồi lao tới
@@ -214,14 +214,38 @@ function fishRun(){const D=DK();if(!D)return;let F=G.fi;
     for(const f of G.f)if(!f.dead&&f.hp>0&&f.inv<=0&&Math.abs(f.x-d.x)<44&&(!G.ffa||Math.abs(f.z-d.z)<32)&&Math.abs((f.b||0)-H)<10&&f.y<150){setZ(f.z);const g=f.st==='block',n=lose(f,g?1.5:POOPHP);f.flash=6;pop(g?'ĐỠ ĐƯỢC! -'+n:'DÍNH RỒI! -'+n,f.x,GY-tot(f)-205*f.c.h,g?'#bfe6ff':'#c98a4a');puff(f.x,GY-tot(f)-150*f.c.h,10,'#8a5a2b');sfx('hit');if(f.st==='idle'&&f.y<=0){set(f,'hurt');f.stun=14;f.vx=0}}}ZR=0}
 // máy điều khiển thấy vòng báo dưới chân thì tránh ra, máy càng giỏi càng né nhanh
 function dodge(f){if(!G.fi)return 0;const t=G.fi.t,d=drops().find(d=>{const k=d.t0+FLY-t;return k>0&&k<40&&Math.abs(d.x-f.x)<62&&(!G.ffa||Math.abs(d.z-f.z)<40)});if(!d||f.st!=='idle'||Math.random()>.05+G.D.b*.12)return 0;const n=f.in,s=f.x>=d.x?1:-1;n.l=n.r=n.d=n.u=0;n[s>0?'r':'l']=1;f.aiT=14;return 1}
-// ---------- Ba đợt sóng thần của Thành Đô ----------
-// đợt n dâng lên ở nhịp SEA0+n*SEAD rồi quét về phía trước; vị trí tính từ f.t nên hai máy thấy giống nhau. Gặp Tường Linh thì sóng cao hơn
-const SEA0=24,SEAD=40,SEAV=12.5,SEAL=60;
-function seas(f){if(f.st!=='sp'||f.c.k!=='tsun'||f.et||f.t<SEA0)return[];const big=rivals(foe(f),f)?1.35:1,L=[];for(let n=0;n<3;n++){const q=f.t-SEA0-n*SEAD;if(q<0||q>=SEAL)continue;L.push({n,q,x:f.ex+f.face*(10+q*SEAV),h:(150+n*34)*big*Math.min(1,(q+4)/16)*(q>SEAL-14?(SEAL-q)/14:1),a:Math.min(1,q/6,(SEAL-q)/12)})}return L}
-function seaFx(f,S,R,I,L){const t=f.t,s=f.face,C=['#ffffff','#bfefff','#5cc3f5'];
-  if(t<SEA0+2*SEAD){const q=((t-SEA0+SEAD)%SEAD)/SEAD;R(f.x,4,40+q*70,'#5cc3f5',8*(1-q)+2,1-q);for(let i=0;i<16;i++){const a=i*.393+t*.16;S(f.x+Math.cos(a)*(64-q*20),f.y+((i*23+t*5)%150)*f.c.h,Math.sin(a)*56,3.5+i%3,C[i%3])}}
-  for(const w of seas(f)){L.push({k:'wave',x:w.x,h:w.h,s,a:w.a,n:w.n,d:f.b||0,t});for(let i=0;i<20;i++){const u=rnd01(i+w.n*31+Math.floor(t/3)),v=rnd01(i*5+t);S(w.x+s*(v*70-10),w.h*(.72+u*.42),(i%5-2)*24,2.5+i%4*1.6,C[i%2])}for(let i=0;i<9;i++)S(w.x-s*(20+i*17),6+Math.abs(Math.sin(i*2+t*.4))*16,(i%3-1)*30,5-i*.3,'#dff6ff')}}
-// Linh khóc suốt lúc bị Đô dội sóng
+// ---------- Đền thờ ngàn vết chém của Thành Đô ----------
+// Thành Đô dựng hai bàn tay chụm đầu ngón trước sống mũi (denSign), đền trồi lên sau lưng từ nhịp DENU, hết DEN0 nhịp thì vết chém bủa quanh đối thủ suốt DENL nhịp (cộng nhịp khựng khi trúng là tròn 7 giây), cứ DEND nhịp trúng một lần, nhát cuối hất ngã.
+// Ngôi đền tự vẽ: DENP là các mảnh [điểm, màu, dày, sáng], y tính từ sàn lên, bản 2D tô phẳng còn bản 3D đùn khối.
+const DEN0=92,DENL=396,DEND=36,DENX=44,DENU=44;
+// thế tay: 0 là chưa có, 1 là hai bàn tay đã chụm trước mặt
+const denSign=f=>f.st!=='sp'||f.c.k!=='den'||f.et||f.t<=0?0:clamp01((f.t-3)/9)*(1-clamp01((f.t-DEN0+6)/7));
+const denRoof=(w,y,tw,h)=>{const L=[],n=12;for(let i=0;i<=n;i++){const u=i/n;L.push([-lerp(w,tw,u),y+24+(h-24)*Math.pow(u,1.7)-Math.sin(Math.PI*Math.min(1,u*2.2))*13])}const M=L.map(([a,b])=>[-a,b]).reverse();return[...L,...M,[w*.84,y],[-w*.84,y]]};
+const box4=(x,y,w,h)=>[[x-w,y],[x+w,y],[x+w,y+h],[x-w,y+h]];
+const DENP=(()=>{const L=[[box4(0,0,150,16),'#3b2433',200],[box4(0,16,128,14),'#553245',172],[box4(0,30,104,102),'#1c0e18',90]];
+  for(const x of[-112,112])L.push([box4(x,30,9,100),'#b01c31',116]);
+  const oval=(a,b,c)=>[...Array(20)].map((_,i)=>{const q=i/20*Math.PI*2;return[Math.cos(q)*a,c+Math.sin(q)*b]});
+  L.push([oval(84,46,80),'#d31f38',98,1],[oval(72,36,80),'#2b000c',102]);
+  for(let i=0;i<7;i++){const x=(i-3)*19,e=36*Math.sqrt(1-(x/76)**2);L.push([[[x-9,80+e+3],[x+9,80+e+3],[x,80+e-22]],'#fff3dc',106]);L.push([[[x-9,80-e-3],[x,80-e+18],[x+9,80-e-3]],'#fff3dc',106])}
+  L.push([box4(0,124,150,8),'#e0a63a',150],[denRoof(182,130,78,62),'#33203f',156],[box4(0,188,68,40),'#6b1a2c',84]);
+  for(const s of[-1,1])L.push([[[s*12,204],[s*52,220],[s*46,200],[s*24,196]],'#ffd23f',90,1]);
+  L.push([box4(0,226,92,6),'#e0a63a',104],[denRoof(120,230,26,56),'#33203f',108]);
+  for(const s of[-1,1])L.push([[[s*18,276],[s*52,282],[s*84,306],[s*92,344],[s*72,318],[s*44,304],[s*16,300]],'#fff3dc',20]);
+  L.push([[[0,344],[13,312],[0,284],[-13,312]],'#ffd23f',26,1]);return L})();
+// đền đang hiện của võ sĩ f: q là độ trồi (0 tới 1), a là độ tối của nền
+function den(f){if(f.st!=='sp'||f.c.k!=='den'||f.et||f.t<=0)return null;const t=f.t,o=clamp01((t-DEN0-DENL-8)/(DENX-14)),u=clamp01((t-DENU)/(DEN0-DENU-6)),q=(1-Math.pow(1-u,3))*(1-o*o);return{x:f.ex||f.x,q,a:clamp01((t-DENU+16)/26)*(1-o),s:G.ffa?.72:1,t}}
+// các vết chém đang hiện: x, y, z, góc r, dài l, dày w, tuổi q từ 0 tới 1
+function denCuts(f){const T=f.t-DEN0,L=[];if(f.st!=='sp'||f.c.k!=='den'||f.et||T<0)return L;const k=G.ffa?.8:1;
+  const add=(age,life,n,x,y,z,r,l,w)=>{const q=age/life;if(q>=0&&q<1)L.push({n,x,y,z,r,l,w,q})};
+  for(const e of G.f){if(e===f||e.dead||ally(e,f)||!denIn(f,e))continue;const h=e.c.h,big=rivals(e,f)?1.3:1,Y=e.y,d=G.ffa?((e.z||0)-(f.z||0)):0;
+    for(let j=Math.max(0,Math.floor((T-12)/5));j<=T/5&&j*5<DENL;j++){const a=rnd01(j*3.1+e.side*17),b=rnd01(j*5.3+2),c=rnd01(j*7.7+5);add(T-j*5,12,j%8,e.x+(a-.5)*130*k,Y+(26+b*140)*h,(c-.5)*70+d,(a*7+j*1.1)%Math.PI,(120+c*130)*big*k,5+b*4)}
+    const n=Math.floor(T/DEND);if(n<DENL/DEND)for(const s of[-1,1])add(T-n*DEND-(s>0?3:0),16,s>0?20:21,e.x,Y+90*h,30+d,s*(.6+(n%3)*.22)+Math.PI,300*big*k,13);
+    if(T>=DENL)for(let i=0;i<6;i++)add(T-DENL-i*2,26,30+i,e.x+(i-2.5)*16,Y+88*h,36+d,i*.53+.2,430*big*k,16)}
+  if(!G.ffa)for(let j=Math.max(0,Math.floor((T-14)/9));j<=T/9&&j*9<DENL;j++)add(T-j*9,14,40+j%3,f.ex+(rnd01(j*2.3+9)-.5)*760,20+rnd01(j*4.9+1)*250,-60,(rnd01(j*6.1)-.5)*1.5,170+rnd01(j)*150,4);return L}
+const denIn=(f,e)=>!G.ffa||Math.abs(e.x-f.x)<300&&Math.abs(e.z-f.z)<110;
+function denFx(f,S,R){const d=den(f);if(!d)return;const t=f.t;if(t>DENU&&t<DEN0)for(let i=0;i<22;i++){const s=i%2?1:-1,u=(t*.06+i*.13)%1;S(d.x+s*(70+i*5+u*40)*d.s,Math.sin(u*Math.PI)*(30+i%5*12),(i%5-2)*16,6*(1-u)+1,i%3?'#7a5a66':'#d31f38')}
+  const p=t%DEND/DEND;R(f.x,4,40+p*260,'#d31f38',7*(1-p)+1.5,(1-p)*.9*d.a);for(let i=0;i<14;i++){const u=(rnd01(i)+t*.008)%1;S(d.x+(rnd01(i+40)-.5)*340*d.s,u*300,(i%5-2)*20,(1-u)*4+1,i%3?'#ff5a3c':'#ffd23f')}}
+// Linh khóc suốt lúc bị Đô ra chiêu
 const soaked=f=>f.c.id==='tuicoi'&&(G.phase==='fight'||G.phase==='ko')&&G.f.some(e=>e!==f&&e.c.id==='chemat'&&e.st==='sp'&&foe(e)===f);
 // Đô thắng Linh: Linh uống no nước, nằm ọc ọc rồi phun lên như đài phun nước
 const drown=()=>{const w=champ();return!!w&&rivals(G.f[1-w.side],w)};
@@ -234,9 +258,9 @@ function springFx(f,S,R){const t=f.t,h=f.c.h,mx=f.x-f.face*(D3?132:74)*h,my=(D3?
 // Tên chưởng nằm ở bảng #mv ngay dưới thanh máu, đọc thẳng từ trạng thái võ sĩ nên hai máy thấy như nhau. MVMS: thời gian hiện ít nhất.
 const MVMS=3000,MVN=2,BN={rows:[],on:[],sub:[],key:'',g:null,n:0,hb:0,mb:0,mw:0,at:0};
 // lời phụ của chưởng: hiện thành dòng nhỏ dưới tên chưởng, không bay giữa sàn
-const SUBT=new Set([...ENAME,'SÓNG MỘT!','SÓNG HAI!','SÓNG THẦN!!!','PHÌ PHÌ PHÌ!','MƯA NƯỚC MIẾNG!','MƯA BÁNH KẸO!','KẸO NGỌT ĐÂY!','BÁNH KEM KHỔNG LỒ!','KẸO MÚT KHỔNG LỒ!','CON GÁI RƯỢU ĐÂY!','LINH KHỔNG LỒ!','Ka...','me...','ha...','ME HA!','Này này!','ĐỨNG LẠI ĐÓ!','CÓ NGHE KHÔNG HẢ!','Ơ kìa!','AI CHO ĐÁNH!','TRÁNH RA NGAY!','Ơ... ƠƠƠ?','BÙMMM!']);
+const SUBT=new Set([...ENAME,'ĐỀN THỜ, MỞ!','NGÀN VẾT CHÉM!','CHÉM!!!','PHÌ PHÌ PHÌ!','MƯA NƯỚC MIẾNG!','MƯA BÁNH KẸO!','KẸO NGỌT ĐÂY!','BÁNH KEM KHỔNG LỒ!','KẸO MÚT KHỔNG LỒ!','CON GÁI RƯỢU ĐÂY!','LINH KHỔNG LỒ!','Ka...','me...','ha...','ME HA!','Này này!','ĐỨNG LẠI ĐÓ!','CÓ NGHE KHÔNG HẢ!','Ơ kìa!','AI CHO ĐÁNH!','TRÁNH RA NGAY!','Ơ... ƠƠƠ?','BÙMMM!']);
 // tiếng đánh và tiếng khóc: chỉ cho hiện thưa, mỗi lúc một chữ
-const NOISE=new Set(['BỤP!','PÓC!','BOING!','BỐP!','BINH!','CHÁT!','BỘP!','HỰ!','ÁI!','CỐC!','BONG!','KENG!','RENG!','BỊCH!','HUHUHU!','ƯỚT HẾT VÁY RỒI!','OAAA!','MÁCH BỐ TÙNG!','CHỊ ƠI THA EM!','MẸ ƠIIII!']);
+const NOISE=new Set(['BỤP!','PÓC!','BOING!','BỐP!','BINH!','CHÁT!','BỘP!','HỰ!','ÁI!','CỐC!','BONG!','KENG!','RENG!','BỊCH!','HUHUHU!','SỢ QUÁ ĐI MẤT!','OAAA!','MÁCH BỐ TÙNG!','CHỊ ƠI THA EM!','MẸ ƠIIII!']);
 let noiseT=-1e9;
 function addPop(p){
   if(SUBT.has(p.t)){let c=null,m=1e9;for(const f of G.f)if(f.st==='sp'){const d=Math.abs(f.x-p.x)+Math.abs((f.z||0)-(p.z||0));if(d<m){m=d;c=f}}if(c)BN.sub[c.side]={t:p.t,at:performance.now()};return}

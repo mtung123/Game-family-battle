@@ -52,12 +52,25 @@ function flash(P,v){if(P.fl===v)return;P.fl=v;for(const m of P.mats)if(m.emissiv
 function holdItem(P,key,bone,name,on,set){let o=P.hold[key];if(!o){if(!on)return;o=P.hold[key]=item(name);(P.B||P.tips)[bone].add(o);set(o)}o.visible=on}
 const hand0=a=>a.y*U;
 // hình của tuyệt chiêu từ fx.js: vòng sáng trên sàn, cột sáng, đạo cụ bay và hạt sáng
-// mặt cắt ngọn sóng cuộn về phía trước, cao 1, dày theo trục z
-const waveGeo=()=>{const s=new T.Shape();s.moveTo(-1.5,0);s.bezierCurveTo(-1.1,.12,-.78,.62,-.2,.9);s.bezierCurveTo(.16,1.08,.66,.98,.74,.72);s.bezierCurveTo(.78,.56,.58,.52,.52,.62);s.bezierCurveTo(.4,.76,.14,.66,.1,.44);s.bezierCurveTo(.08,.2,.26,.04,.48,0);const g=new T.ExtrudeGeometry(s,{depth:3,bevelEnabled:false,curveSegments:18});g.translate(0,0,-1.5);return g};
+// thế tay trước khi mở đền: hai bàn tay có ngón, chụm đầu ngón trước mũi. Gắn vào xương đầu nên luôn nằm trước mặt
+function signHands3(P,q){if(!P.B)return;let g=P.sgn;if(!g){if(!q)return;const m=P.m,k=m.hs,sk=FACE[P.c.id].sk,mt=new T.MeshStandardMaterial({color:sk,roughness:.7}),dk=new T.MeshStandardMaterial({color:mul3(sk,.42),roughness:.8});P.mats.push(mt,dk);g=P.sgn=new T.Group();
+    for(const s of[-1,1]){const h=new T.Group();h.userData.s=s;const a=(w,l,d,x,y,z,mt2=mt)=>{const o=new T.Mesh(new T.CapsuleGeometry(w,l,4,10),mt2);o.position.set(s*x,y,z);o.scale.z=d;o.castShadow=true;h.add(o);return o};
+      a(.021,.2,1,.006,.1,.012);a(.021,.15,1,.05,.066,.006);a(.009,.17,.8,.028,.07,.018,dk);a(.046,.09,.8,.05,-.085,0);for(let i=0;i<3;i++){const f=a(.024,.05,1,.02+i*.03,-.045-i*.022,.045);f.rotation.z=s*.9}
+      h.rotation.z=s*.3;g.add(h)}
+    g.scale.setScalar(k*.84);P.B[4].add(g)}
+  g.visible=q>0;if(q){const m=P.m;g.position.set(0,.004*m.hs+(q-1)*.12,(.235+(1-q)*.1)*m.hs);for(const h of g.children)h.position.set(h.userData.s*(.052+(1-q)*.1),0,0)}}
+const mul3=(c,k)=>'#'+new T.Color(c).multiplyScalar(k).getHexString();
+// đền thờ của Thành Đô: đùn khối từ các mảnh DENP, gộp thành hai lưới (mảng thường và mảng phát sáng)
+function denMake(){const g=new T.Group(),P=[[],[]],C=[[],[]];for(const[p,c,d,l]of DENP){const e=new T.ExtrudeGeometry(new T.Shape(p.map(a=>new T.Vector2(a[0]/U,a[1]/U))),{depth:d/U,bevelEnabled:false}).translate(0,0,-d/U/2),q=e.index?e.toNonIndexed():e,k=new T.Color(c),i=l?1:0;P[i].push(...q.attributes.position.array);for(let n=0;n<q.attributes.position.count;n++)C[i].push(k.r,k.g,k.b);e.dispose()}
+  P.forEach((p,i)=>{const q=new T.BufferGeometry();q.setAttribute('position',new T.Float32BufferAttribute(p,3));q.setAttribute('color',new T.Float32BufferAttribute(C[i],3));q.computeVertexNormals();const m=new T.Mesh(q,i?basic('#ffffff',{vertexColors:true}):new T.MeshStandardMaterial({vertexColors:true,roughness:.7,side:T.DoubleSide}));m.castShadow=!i;m.receiveShadow=true;g.add(m)});return g}
+function drawDen(f,b){const o=den(f);if(!o)return;const s=o.s,m=fx(b+'den',denMake);m.scale.setScalar(s);m.position.set(wx(o.x),-(1-o.q)*3.5*s,G.ffa?-.9:-1.75);
+  // vòm tối đỏ quanh sàn, chỉ thấy vách phía xa
+  const d=fx(b+'dom',mesh(()=>new T.CylinderGeometry(8.5,8.5,16,40,1,true),()=>basic('#1c0210',{transparent:true,depthWrite:false,side:T.BackSide,toneMapped:false})));d.material.opacity=.62*o.a;d.position.set(0,2,0);sun.color.lerp(col('#ff8a7a'),.45*o.a);
+  const fl=fx(b+'dfl',mesh(()=>new T.CircleGeometry(8.4,48),()=>basic('#3a0414',{transparent:true,depthWrite:false})));fl.material.opacity=.42*o.a;fl.rotation.x=-Math.PI/2;fl.position.set(0,.018,0);
+  const C2=denCuts(f);C2.forEach((c,i)=>{const u=Math.min(1,c.q*3.2),l=c.l*u/U,w=c.w*(1-c.q*c.q)/U,x=wx(c.x)-Math.cos(c.r)*(c.l/U-l)/2,y=c.y/U+Math.sin(c.r)*(c.l/U-l)/2;
+    for(const[k,kw,cc]of[['r',1.7,'#d31f38'],['w',.75,'#ffffff']]){const q=fx(b+'ct'+k+i,mesh(()=>new T.OctahedronGeometry(1),()=>basic(cc,k==='r'?{transparent:true,opacity:.7,depthWrite:false}:{transparent:true,depthWrite:false})));q.renderOrder=k==='w'?3:2;q.position.set(x,Math.max(.03,y),c.z/U);q.rotation.set(0,0,-c.r);q.scale.set(l/2+.01,Math.max(.002,w*kw),Math.max(.002,w*kw))}})}
 function drawFx(L,b){let i=0;for(const o of L){const n=b+'E'+o.k+(o.n||'')+i++;
   if(o.k==='dot'){const s=o.s/U;dot(dots,wx(o.x),Math.max(.02,o.y/U),o.z/U,s*.62,o.c);dot(halos,wx(o.x),Math.max(.02,o.y/U),o.z/U,s*1.5,o.c)}
-  else if(o.k==='wave'){const m=fx(b+'Ew'+o.n,mesh(waveGeo,()=>new T.MeshStandardMaterial({color:'#3fa9ee',emissive:'#1a6fc0',emissiveIntensity:.35,roughness:.12,transparent:true,side:T.DoubleSide}))),k=o.h/U,D=o.d/U;m.material.opacity=.86*o.a;m.position.set(wx(o.x),-D,0);m.scale.set(o.s*Math.min(1.25,k*.72),k+D,G.ffa?.62:1);const X=wx(o.x),W2=G.ffa?.95:1.5;
-    for(let j=0;j<34;j++){const z=(j/33-.5)*2*W2,w=Math.sin(j*2.1+o.t*.35);dot(dots,X+o.s*(.5+w*.12)*k*.72,k*(.84+Math.sin(j*1.3+o.t*.2)*.06),z,.085+.035*Math.abs(w),'#ffffff');if(j%2)dot(dots,X+o.s*(.05+w*.1)*k*.72,k*(1+Math.sin(j+o.t*.3)*.03),z,.07,'#dff6ff');if(j%2)dot(dots,X+o.s*.5,.06-D,z,.1+.04*w,'#ffffff')}}
   else if(o.k==='prop'){const m=put(n,o.n,wx(o.x),Math.max(.05,o.y/U),o.z/U,o.s*(o.n==='star'?1.6:1));o.s>2.8?m.rotation.set(0,0,-o.r):m.rotation.set(o.r*.6,o.r,o.r*.4)}
   else if(o.k==='ring'){const m=fx(b+'Er'+i,mesh(()=>new T.TorusGeometry(1,.03,6,56),()=>basic('#ffffff',{transparent:true,depthWrite:false})));m.material.color.set(o.c);m.material.opacity=clamp01(o.a);const r=Math.max(.05,o.r/U);m.position.set(wx(o.x),Math.max(.025,o.y/U),0);m.rotation.set(Math.PI/2,0,0);m.scale.set(r,r,Math.max(.6,o.w*.25))}
   // cột nước bọt bọc quanh đối thủ: thành nước trong, mặt nước sủi bọt
@@ -93,7 +106,7 @@ function drawF(f,o){
   f.pose=mix(f.pose,p,sp);f.rot=lerp(f.rot,rot,.25);
   const x=wx(f.x)+(f.flash?(tick%2?.03:-.03):0),y=f.y/U,face=f.face,spin=on&&c.k==='spin'&&t>8&&t<46,H=P.top*k,lay=Math.min(1,Math.abs(f.rot)/84);
   // đứng yên thì hơi quay mặt về phía máy quay cho thấy mặt
-  const to=face*(Math.PI/2-(G.ffa||!['idle','walk','block','dizzy'].includes(f.st)?0:.42*Math.cos(C.yaw)));if(P.root.parent!==LAY)LAY.add(P.root);if(G.ffa){const go=f.st==='idle'&&f.y<=0&&Math.abs(f.vx)+Math.abs(f.vz)>.6,ta=go?Math.atan2(f.vx,f.vz*1.6):to;f.yaw=f.yaw===undefined?ta:f.yaw+norm(ta-f.yaw)*.28}else f.yaw=f.yaw===undefined||Math.abs(f.yaw)>4?to:lerp(f.yaw,to,.28);
+  const sg=denSign(f);signHands3(P,sg);const to=sg?face*.34+C.yaw:face*(Math.PI/2-(G.ffa||!['idle','walk','block','dizzy'].includes(f.st)?0:.42*Math.cos(C.yaw)));if(P.root.parent!==LAY)LAY.add(P.root);if(G.ffa){const go=f.st==='idle'&&f.y<=0&&Math.abs(f.vx)+Math.abs(f.vz)>.6,ta=go?Math.atan2(f.vx,f.vz*1.6):to;f.yaw=f.yaw===undefined?ta:f.yaw+norm(ta-f.yaw)*.28}else f.yaw=f.yaw===undefined||Math.abs(f.yaw)>4?to:lerp(f.yaw,to,.28);
   P.root.visible=true;if(f.inv>0&&!c.boss&&!on){const m=fx('inv'+f.side,mesh(()=>new T.RingGeometry(.3,.5,40),()=>basic('#8ff0ff',{transparent:true,opacity:.75,depthWrite:false})));m.rotation.x=-Math.PI/2;m.position.set(wx(f.x),.025,0)}P.root.scale.setScalar(k);P.root.position.set(x,y+lay*.13*k,0);P.root.rotation.set(0,0,0);P.root.rotation.order='YXZ';P.root.rotation.y=f.yaw+(spin?t*.75:0)-wspin(f)*face;P.root.rotation.x=f.rot*D2;
   // bị nhấc hay đang bay thì lộn quanh giữa người chứ không quanh bàn chân
   if(f.st==='fly'||f.st==='held'&&f.y>0){const r=f.rot*D2,q=H*.5;P.root.position.set(x-Math.sin(f.yaw)*Math.sin(r)*q,y+.26*k-Math.cos(r)*q,-Math.cos(f.yaw)*Math.sin(r)*q)}
@@ -137,7 +150,7 @@ function drawF(f,o){
   if(P.wn&&P.wn!==wn&&P.hold[P.wn])P.hold[P.wn].visible=false;P.wn=null;
   if(wn&&P.B){holdItem(P,wn,7,wn,!rp,grip);P.wn=wn}else if(wn){const m=put(b+wn,wn,x+face*.42,y+H*.55,.12,1);m.rotation.set(0,face>0?0:Math.PI,.5)}
   if(rp){const a=P.B?hand(7):V(x+face*.35,y+H*.6,0),q=rope(f,a.x*U+480,a.y*U),c=wvar(f)?.c||(f.c.kid?'#ff7ab0':'#d9a055'),p=q.p.map(([X,Y],i)=>[wx(X),Y/U,a.z*(1-i/q.p.length)]);line(p,.016,c);if(q.o){const O=q.o,s=[];for(let i=0;i<=16;i++){const k=i/16*TAU;s.push([wx(O.x)+Math.cos(k)*O.r/U,O.y/U+Math.sin(k)*.02,(O.y>hand0(a)?a.z:0)+Math.sin(k)*O.r/U])}line(s,.017,c)}}
-  const E=spFx(f);if(E)drawFx(E,b);
+  const E=spFx(f);if(E)drawFx(E,b);drawDen(f,b);
   if(f.st==='atk')swipe(f,x,y,h,b);
   if(f.st==='kneel'||f.st==='flee'||soaked(f)&&f.st!=='down'&&f.st!=='sp'){P.root.updateMatrixWorld(true);const o=P.B?P.B[4].getWorldPosition(V(0,0,0)).sub(vz.set(0,OY,OZ)):V(x+face*.35,y+H*.55,0);for(let i=0;i<8;i++){const q=(tick*.03+i/8)%1,s=i%2?1:-1;dot(dots,o.x+face*(.14+q*.12),o.y+.1+q*.25-q*q*.95,o.z+s*(.05+q*.2),.026-.01*q,'#8fdcff')}}
   if(c.soft&&f.hp>0&&(f.flash||f.st==='hurt'||f.st==='bub'||f.st==='held')){const m=fx(b+'shield',mesh(()=>new T.SphereGeometry(1,32,24),()=>new T.MeshStandardMaterial({color:'#fff3e6',transparent:true,opacity:.36,roughness:.05,emissive:'#ffcfae',emissiveIntensity:.35,depthWrite:false})));m.position.set(x,y+H*.5,0);m.scale.set(H*.56,H*.62,H*.56);dot(dots,x+va.set(...cam.position).sub(m.position).normalize().x*H*.35,y+H*.86,va.z*H*.35,.05,'#ffffff')}

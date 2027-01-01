@@ -5,7 +5,7 @@ const CHARS=[
 {id:'botung',n:'Bố Tùng',mv:'Tam Kiếm Lôi Phong',k:'katana',h:1.06,w:22,spd:6,pow:7,def:6,hair:'swept',band:'#ffd23f',top:'#f4ead6',pat:'gi',vc:'#23407a',sleeve:'#23407a',bot:'wide',bc:'#3b3350',shoe:'flip',sc:'#a9793f'},
 {id:'hoangoc',n:'Đan',mv:'Nụ Hôn Thần Chết',k:'shot',prop:'kiss',pre:'kiss',h:.9,w:20,spd:4,pow:7,def:7,hair:'wisp',hc:'#6e4a36',bow:1,curl:1,ear:1,lash:1,top:'#9c2145',pat:'drape',sleeve:'#9c2145',bot:'gown',silk:1,flare:.74,bc:'#9c2145',shoe:'shoe',sc:'#f0dc9a'},
 {id:'tuicoi',n:'Tường Linh',mv:'Bão Kẹo & Chai Rượu',vui:1,k:'candy',prop:'lolly',h:.92,w:19,spd:5,pow:6,def:6,hair:'long',hc:'#4a2c22',hl:'#7d4c3a',curl:1,bow:'#ff6fb0',pearls:1,ear:1,lash:1,chai:1,sash:'#ff6fb0',top:'#ffb3d9',pat:'collar',puff:'#fff0f8',bot:'dress',bc:'#ffb3d9',shoe:'shoe',sc:'#ff6fb0'},
-{id:'chemat',n:'Thành Đô',mv:'Ba Đợt Sóng Thần',k:'tsun',prop:'dragon',h:.79,w:16,spd:8,pow:5,def:5,hair:'jag',top:'#f3f3f3',pat:'smoke',bot:'shorts',bc:'#8d9096',shoe:'shoe',sc:'#dfe5dc'},
+{id:'chemat',n:'Thành Đô',mv:'Đền Thờ Ngàn Vết Chém',k:'den',prop:'dragon',h:.79,w:16,spd:8,pow:5,def:5,hair:'jag',top:'#f3f3f3',pat:'smoke',bot:'shorts',bc:'#8d9096',shoe:'shoe',sc:'#dfe5dc'},
 {id:'harry',bird:1,n:'Harry',mv:'Cú Vồ Đêm Trăng',k:'swoop',prop:'feather',h:.86,w:23,spd:9,pow:6,def:4,top:'#9a6a40'},
 {id:'daydo',xu:350,n:'Phương',mv:'Vũ Khúc Lụa Sen',k:'spin',prop:'silk',h:.94,w:18,spd:6,pow:5,def:6,hair:'bun',hc:'#35221f',curl:1,tiara:1,pearls:1,ear:1,glass:1,gs:'round',lash:1,top:'#f4c3d2',pat:'bodice',puff:'#fdeef0',bot:'gown',bc:'#f4b3c8',shoe:'shoe',sc:'#e9c56a'},
 {id:'vayhoa',xu:600,soft:1,n:'Thanh Trúc',mv:'Ú Òa!',k:'shot',prop:'boo',h:.68,w:16,spd:9,pow:6,def:5,hair:'girl',lash:1,top:'#fbfbff',pat:'flowers',bot:'dress',bc:'#fbfbff',shoe:'croc',sc:'#f4eee6',pre:'cover'},
@@ -158,7 +158,7 @@ function drawFighter(g,c,ps,o={}){ // gốc toạ độ: giữa hai bàn chân, 
   if(c.mand){line(g,[[-9,-T+1],[4,-T+4],[17,-T+1]],11,INK);line(g,[[-9,-T+1],[4,-T+4],[17,-T+1]],6.5,c.top);line(g,[[-9,-T-1],[4,-T+2],[17,-T-1]],1.6,'#ffd45e')}
   // đầu
   g.translate(HX,HY);g.rotate(-rot*.45);g.scale(kid,kid);headAt(g,c,o,skin,hc);if(c.armor?.hn)armHorn(g,c.armor);g.scale(1/kid,1/kid);g.rotate(rot*.45);g.translate(-HX,-HY);
-  let hand;if(!o.noarm)hand=arm(false);
+  let hand;if(!o.noarm)hand=arm(false);if(o.sign>0){g.save();g.translate(HX,HY);g.rotate(-rot*.45);g.scale(kid,kid);signHands(g,skin,o.sign);g.restore()}
   if(c.bag&&!o.nobag){const s=[-w*.2,-6];line(g,[[w*.2,-T+6],s],4,'#a98a5c');g.save();g.translate(-w*.5,2);prop(g,'bag',0,0,0,.55);g.restore()}
   g.restore();g.restore();
 }
@@ -271,6 +271,12 @@ kinhcuoi:{sk:'#e9b08a',w:26,j:24,c:33,cw:9.5,eo:3.4,bt:3.8,ba:2.6,nw:5.2,m:'smir
 FACE.botung=FACE.goc;
 // Đầu chiếm nửa công vẽ mà chỉ đổi theo nét mặt: trong trận thì vẽ một lần ra ảnh rồi dán lại
 const HEADS=new WeakMap(),HB=[-62,-72,124,124];let headQ=0;
+// hai bàn tay dựng đứng, đầu ngón chụm vào nhau ở sống mũi, mắt vẫn lộ ra hai bên; q từ 0 tới 1 là độ khép
+function signHands(g,sk,q){const ln=shade(sk,.72);g.save();g.translate(4,lerp(20,0,q));g.globalAlpha=Math.min(1,q*2);g.lineCap=g.lineJoin='round';
+  for(const s of[-1,1]){const o=s*lerp(14,0,q),P=[[[s*19+o,44],[s*11+o,24],[s*2.9+o,3]],[[s*13+o,44],[s*6.5+o,27],[s*2.3+o,8]]];
+    line(g,[[s*19+o,47],[s*13+o,34]],21,INK);for(const p of P)line(g,p,8.6,INK);line(g,[[s*19+o,47],[s*13+o,34]],16,sk);for(const p of P){line(g,p,4.8,sk)}
+    line(g,[[s*15+o,38],[s*8.6+o,24],[s*3+o,9]],1.1,ln);for(let i=0;i<3;i++){dot(g,s*(8+i*4.2)+o,38+i*4,4.6,INK);dot(g,s*(8+i*4.2)+o,38+i*4,3.1,shade(sk,.94))}}
+  g.restore()}
 function headAt(g,c,o,skin,hc){if(typeof ctx==='undefined'||g!==ctx||window.View)return head(g,c,o,skin,hc);
   const m=g.getTransform(),s=Math.hypot(m.a,m.b);if(s>headQ&&headQ<4||s<headQ*.55)headQ=Math.min(4,s*1.25);
   let H=HEADS.get(c);if(!H||H.q!==headQ)HEADS.set(c,H={q:headQ});const F=o.f||'calm';let k=H[F];
