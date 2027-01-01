@@ -2875,7 +2875,7 @@ function advStart(z=0,keep){
   f.x=L.cp[z];f.safe=f.x;A.cam=f.x+120;A.num=A.fields.filter(q=>q.done).length;
   if(z)A.food=A.food.filter(q=>q.x>f.x-100);
   for(const[x,a,b,h]of L.dog)if(x>f.x)A.foes.push(mkFoe('cho',x,h,[a,b]));for(const[x,a,b]of L.rat)if(x>f.x)A.foes.push(mkFoe('chuot',x,0,[a,b]));for(const x of L.bird)if(x>f.x)A.foes.push(mkFoe('chim',x,200,[x-420,x+420]));
-  A.boss={x:7120,y:0,vx:0,vy:0,hp:280,max:280,gh:280,st:'ngu',t:0,face:-1,flash:0,n:0,roar:0,cr:1,hd:0};
+  A.boss={x:7120,y:0,vx:0,vy:0,hp:250,max:250,gh:250,st:'ngu',t:0,face:-1,flash:0,n:0,roar:0,cr:1,hd:0};
   ZOOM.v=1;VIEW.reset();say1(L.zone[z]);advHud(1)}
 const KHP={chim:3,chuot:7,cho:24};
 const mkFoe=(k,x,y,r)=>({k,x,y,r,x0:x,vx:0,vy:0,hp:KHP[k],t:Math.random()*40|0,st:k==='cho'?'canh':k==='chuot'?'chay':'bay',face:-1,cd:60+Math.random()*60,flash:0,walk:0,tg:null});
@@ -2915,15 +2915,16 @@ function hurtHero(n,dir,kd){const f=G.f[0];if(A.phase!=='play'||f.inv>0||f.hp<=0
   f.hp=Math.max(0,f.hp-n);f.flash=5;f.arm=0;G.stop=4;if(!calm)G.shake=kd?9:5;sfx(kd?'big':'hit');gainA(f,n*.9);puff(f.x,GY-tot(f)-95,6,'star');
   if(f.hp<=0||kd){set(f,'down');f.lie=0;f.vy=6;f.y=Math.max(f.y,.1);f.vx=dir*6}else{set(f,'hurt');f.stun=15;f.vx=dir*5;f.face=-dir}f.inv=f.hp>0?62:0;return 1}
 
-// ---------- Vũ khí ----------
-// Mỗi ải một bậc vũ khí, ải sau thêm dòng vào đây. Ải 1 chỉ có ném đá: đánh từ xa, yếu hơn đấm, không nạp năng lượng
-const WPN=[{n:'Ném đá',dmg:3,cd:30,v:13,r:13,i:'<svg viewBox="0 0 32 32"><path d="M7 22L5 14L11 6L21 5L28 13L26 23L17 28Z"/><path d="M12 12L17 10" fill="none"/></svg>'}];
+// ---------- Chiêu theo ải ----------
+// Nút Chiêu của mỗi ải: ải 1 là ném đá, ải sau thêm dòng vào đây. A.wpn là null thì nút Chiêu trở lại tuyệt chiêu và vật như các chế độ khác
+// mt là năng lượng tốn mỗi lần
+const WPN=[{n:'Ném đá',dmg:8,mt:12,cd:26,v:14,r:16,i:'<svg viewBox="0 0 32 32"><path d="M7 22L5 14L11 6L21 5L28 13L26 23L17 28Z"/><path d="M12 12L17 10" fill="none"/></svg>'}];
 function throwW(f){const w=WPN[A.wpn],x=f.x+f.face*34,y=GY-tot(f)-118*f.c.h;let vy=-2.6;const G1=.26;
   // nhắm vào địch gần nhất phía trước, để ném trúng cả chim đang bay
   const L=[...A.foes.filter(e=>!['di','nem'].includes(e.st)&&!(e.st==='chui'&&e.t<8)).map(e=>[e.x,e.y+foeBox(e)[1]*.5]),...(A.boss&&!['ngu','day','thua','chay'].includes(A.boss.st)?[[A.boss.x,A.boss.y+95]]:[]),...A.shot.filter(s=>!s.back).map(s=>[s.x,s.y+34])].filter(q=>(q[0]-f.x)*f.face>30&&Math.abs(q[0]-f.x)<470).sort((a,b)=>Math.abs(a[0]-f.x)-Math.abs(b[0]-f.x))[0];
   if(L){const T=Math.max(2,Math.abs(L[0]-x)/w.v);vy=Math.max(-10,Math.min(9,(GY-L[1]-y)/T-G1*T/2))}
   G.proj.push({k:'da',x,y,vx:f.face*w.v,vy,g:G1,rot:0,spin:.3*f.face,r:w.r,life:70,dmg:w.dmg});sfx('swing')}
-const drawDa=(g,p)=>{g.save();g.translate(p.x,p.y);g.rotate(p.rot);g.lineJoin='round';blob(g,'M-12 4L-13 -5L-6 -13L6 -13L13 -4L11 7L1 13Z','#b9b4c4',3);line(g,[[-6,-5],[0,-8]],2.4,'#f1eef6');g.restore()};
+const drawDa=(g,p)=>{g.save();g.translate(p.x,p.y);g.rotate(p.rot);g.scale(p.r/13,p.r/13);g.lineJoin='round';blob(g,'M-12 4L-13 -5L-6 -13L6 -13L13 -4L11 7L1 13Z','#b9b4c4',3);line(g,[[-6,-5],[0,-8]],2.4,'#f1eef6');g.restore()};
 {const p0=poseOf;poseOf=function(f){if(f.st!=='nemda')return p0(f);f.expr='angry';return[f.t<8?{...POSE.wind,aF:[196,40],aB:[70,30],l:-10}:f.t<18?{...POSE.cast,aF:[74,-6],l:20}:POSE.idle,.55,0]}}
 
 // ---------- Người chơi ----------
@@ -2932,15 +2933,16 @@ const gainA=(f,n)=>{if(!f.tired)gain(f,n)};
 function setRun(v){if(!A)return;A.run=v;const k=document.querySelector('#pads [data-k=b]');if(k){k.classList.toggle('on',!!v);k.setAttribute('aria-pressed',!!v)}}
 const near1=(f,r)=>A.foes.filter(e=>!['di','nem'].includes(e.st)&&Math.abs(e.x-f.x)<r&&e.y<tot(f)+150&&e.y>tot(f)-50).sort((a,b)=>Math.abs(a.x-f.x)-Math.abs(b.x-f.x))[0];
 function hero(f){
-  const n=f.in,Z=A.phase==='play';if(!Z)Object.assign(n,newIn());const dir=n.r-n.l,air=f.y>0;for(const k of['u','p','k','s','g','w','v'])if(n[k]>0)n[k]--;if(f.wcd>0)f.wcd--;
+  const n=f.in,Z=A.phase==='play';if(!Z)Object.assign(n,newIn());const dir=n.r-n.l,air=f.y>0;for(const k of['u','p','k','s','g','w','v'])if(n[k]>0)n[k]--;if(f.wcd>0)f.wcd--;if(A.wpn!=null&&(n.s||n.g)){n.s=n.g=0;n.v=8}
   const run=!!dir&&(A.run||!!n.n),V=(2.3+f.c.spd*.3)*(1+f.up.spd*.07)*(run?1.6:1);
-  f.tired=run&&f.st==='idle'||f.wcd>0;if(f.tired&&run&&f.st==='idle'&&!A.seen.run&&A.tip===''){A.seen.run=1;tip('Đang chạy thì năng lượng không tăng. Bấm Chạy lần nữa để đi bộ.')}
+  f.tired=run&&f.st==='idle';if(f.tired&&!A.seen.run&&A.tip===''){A.seen.run=1;tip('Đang chạy thì năng lượng không tăng. Bấm Chạy lần nữa để đi bộ.')}
   f.t++;if(f.inv>0)f.inv--;if(f.flash>0)f.flash--;f.coy=air?f.coy-1:7;if(f.arm&&f.st==='idle'&&f.t>34)f.arm=0;
   const go=(b,arm)=>{if(dir)f.face=dir;f.arm=arm;f.seen=new Set();f.cutN=0;f.hitN=0;if(air){n.p=n.k=n.w=0;set(f,'atk','air');sfx('swing')}else{swing(f,b);n.w=0}},
    jump=()=>{n.u=0;f.vy=12.6;f.y=Math.max(f.y,.1);f.coy=0;sfx('jump');puff(f.x,GY-f.b-4,3,'#fff')};
   if(f.st==='idle'){
     if(n.w)go('p',1);else if(n.p)go('p',0);else if(n.k)go('k',0);
-    else if(n.v&&!(f.wcd>0)){n.v=0;if(dir)f.face=dir;f.arm=0;f.wcd=WPN[A.wpn].cd;set(f,'nemda')}
+    else if(n.v&&!(f.wcd>0)&&f.mt<WPN[A.wpn].mt){n.v=0;tip('Chưa đủ năng lượng. Đấm đá trúng địch để nạp thêm.')}
+    else if(n.v&&!(f.wcd>0)){n.v=0;f.mt-=WPN[A.wpn].mt;A.seen.ch=1;if(dir)f.face=dir;f.arm=0;f.wcd=WPN[A.wpn].cd;set(f,'nemda')}
     else if(n.u&&f.coy>0)jump();
     else if(!air&&(n.s||n.g)){const e=near1(f,105),c=50;if(f.mt<c){n.s=n.g=0;tip('Chưa đủ năng lượng. Đấm đá trúng địch để nạp thêm.')}
       else if(n.s){n.s=0;f.mt-=c;f.arm=0;if(dir)f.face=dir;startSp(f);A.seen.ch=1;if(A.tipT>0)A.tipT=1;sfx('spec')}
@@ -2991,7 +2993,7 @@ function foeStep(e,f){e.t++;if(e.flash>0)e.flash--;if(e.cd>0)e.cd--;const dx=f.x
     else if(e.st==='ngam'){e.face=Math.sign(dx)||1;if(e.t>24){e.st='bo';e.t=0;e.vx=e.face*6;e.vy=5.4;sfx('squeak')}}
     else if(e.st==='bo'){e.x+=e.vx;e.y+=e.vy;e.vy-=.5;touch(5);if(e.y<=g){e.y=g;e.st='chay';e.t=0;e.cd=100}}e.x=Math.max(a,Math.min(b,e.x))}
   else{
-    if(e.st==='canh'){if(e.t%170<80){e.face=(e.t/170|0)%2?1:-1;e.x+=e.face*1.1;e.walk+=.16}if(e.x<a+20||e.x>b-20)e.x=Math.max(a+20,Math.min(b-20,e.x));if(ok&&ad<400&&Math.abs(Y-e.y)<150&&f.x>a-150&&f.x<b+150){e.st='gu';e.t=0;sfx('bark');if(!A.seen.cho){A.seen.cho=1;tip('Chó hoang sắp lao tới! Vuốt lên để nhảy tránh, vuốt xuống để đỡ.')}}}
+    if(e.st==='canh'){if(e.t%170<80){e.face=(e.t/170|0)%2?1:-1;e.x+=e.face*1.1;e.walk+=.16}if(e.x<a+20||e.x>b-20)e.x=Math.max(a+20,Math.min(b-20,e.x));if(ok&&ad<400&&Math.abs(Y-e.y)<150&&f.x>a-150&&f.x<b+150){e.st='gu';e.t=0;sfx('bark');if(!A.seen.cho){A.seen.cho=1;tip('Chó hoang sắp lao tới! Bấm Nhảy để tránh, vuốt xuống để đỡ.')}}}
     else if(e.st==='gu'){e.face=Math.sign(dx)||1;if(e.t>42){e.st='lao';e.t=0;e.vx=e.face*7.4}}
     else if(e.st==='lao'){e.x+=e.vx;e.walk+=.55;if(e.t%9===0)puff(e.x-e.face*40,GY-e.y-4,2,'#e9d3a8');const r=touch(9,1);if(r===2){e.st='tho';e.t=0}if(e.t>62||e.x<a+16||e.x>b-16||r){e.st='tho';e.t=0;e.x=Math.max(a+16,Math.min(b-16,e.x))}}
     else if(e.st==='tho'){if(e.t>66){e.st='canh';e.t=0}}e.y=g}
@@ -3024,25 +3026,25 @@ function shotStep(s,f){s.t++;s.x+=s.vx;s.r+=s.vx*.03;if(s.vy||s.y>0){s.vy-=.5;s.
 function advStep(){tick++;if(CUT){cutStep();return}if(!A)return;A.t++;const f=G.f[0];if(A.tipT>0&&--A.tipT===0){A.tip='';$('advtip').classList.remove('on')}
   if(G.slow>0){G.slow--;if(tick%3)return}if(G.stop>0){G.stop--;return}if(A.phase==='play')A.time++;
   hero(f);
-  for(const p of G.proj){p.life--;p.x+=p.vx;p.y+=p.vy;p.vy+=p.g||0;if(p.wv)p.y+=Math.sin(p.life*.25)*3;p.rot+=p.spin||0;p.seen??=new Set();const y=GY-p.y;if(p.k==='da'){if(sweep(f,p.x-p.r,p.x+p.r,y-p.r-8,y+p.r+8,p.dmg*heroMul(f),0,p.seen,Math.sign(p.vx)))p.life=0;else if(y<floorUnder(p.x,y+20)+8){p.life=0;puff(p.x,p.y,3,'#fff')}continue}sweep(f,p.x-p.r,p.x+p.r,y-p.r-40,y+p.r+20,p.dmg*heroMul(f),1,p.seen,Math.sign(p.vx))}G.proj=G.proj.filter(p=>p.life>0);
+  for(const p of G.proj){p.life--;p.x+=p.vx;p.y+=p.vy;p.vy+=p.g||0;if(p.wv)p.y+=Math.sin(p.life*.25)*3;p.rot+=p.spin||0;p.seen??=new Set();const y=GY-p.y;if(p.k==='da'){if(sweep(f,p.x-p.r,p.x+p.r,y-p.r-8,y+p.r+8,p.dmg*heroMul(f),1,p.seen,Math.sign(p.vx)))p.life=0;else if(y<floorUnder(p.x,y+20)+8){p.life=0;puff(p.x,p.y,3,'#fff')}continue}sweep(f,p.x-p.r,p.x+p.r,y-p.r-40,y+p.r+20,p.dmg*heroMul(f),1,p.seen,Math.sign(p.vx))}G.proj=G.proj.filter(p=>p.life>0);
   if(A.phase!=='talk')A.foes=A.foes.filter(e=>foeStep(e,f));if(A.boss&&(A.phase!=='talk'||['ngu','day'].includes(A.boss.st)))bossStep(A.boss,f);A.shot=A.shot.filter(s=>shotStep(s,f));
   for(const q of A.bits){q.a++;q.x+=q.vx;q.y+=q.vy;q.vy-=q.k==='long'?.14:.34;q.vx*=.97;if(q.k==='long')q.vy=Math.max(q.vy,-1.4)}A.bits=A.bits.filter(q=>q.a<(q.k==='long'?90:54));
   for(const q of A.food)if(!q.got&&Math.abs(q.x-f.x)<44&&Math.abs(q.b+26-tot(f)-60)<100){q.got=1;const n=q.k==='banh'?35:20;f.hp=Math.min(100,f.hp+n);sfx('eat');pop((q.k==='banh'?'Bánh chưng! +':'Bát cơm! +')+n+' máu',f.x,GY-f.b-215,'#9dff8a')}
   for(const c of A.chest)if(!c.o&&Math.abs(c.x-f.x)<50&&Math.abs(c.b-tot(f))<76){c.o=tick;A.xu+=15;sfx('win');pop('Hòm xu! +15',c.x,GY-c.b-110,'#ffe36e');for(let i=0;i<10;i++)bit(c.x,c.b+40,'xu')}
   if(A.talk){const T=A.talk;if(++T.t>40+T.l[T.i][1].length*3.1||T.t>24&&T.skip){T.skip=0;T.t=0;if(++T.i>=T.l.length){A.talk=null;T.end()}}}
-  if(A.phase==='play'&&!A.seen.di&&A.t===50)tip(touch?'Chạm giữ nửa trái màn hình: kéo sang hai bên để đi, vuốt lên để nhảy.':'Phím A, D để đi, W nhảy, R gặt, E ném đá, C chạy.',6000);
+  if(A.phase==='play'&&!A.seen.di&&A.t===50)tip(touch?'Chạm giữ nửa trái màn hình: kéo sang hai bên để đi, bấm Nhảy để nhảy.':'Phím A, D để đi, W nhảy, R gặt, C chạy.',6000);
   if(A.phase==='play')events(f);else if(A.phase==='dead'){if(++A.pt===100)deadDlg()}else if(A.phase==='win'){if(f.y<=0)f.vx=0;if(A.pt++===130)outro()}
   if(tick%3===0)advHud()}
 function events(f){const L=LV1;
   for(let z=2;z>A.z;z--)if(f.x>L.cp[z]-10&&f.y<=0){if(z===2&&A.num<9){if(f.x>L.cp[2]-5){f.x=L.cp[2]-6;f.vx=0;const m=A.fields.filter(q=>!q.done&&q.i<9).map(q=>q.i+1);if(A.tip==='')tip('Còn ruộng '+m.join(', ')+' chưa gặt. Quay lại gặt nốt nhé!')}break}A.z=z;say1(L.zone[z]);sfx('bell');pop('Đã lưu!',f.x,GY-f.b-215,'#9dff8a');f.hp=Math.min(100,f.hp+15);break}
   // khu 1: tới ruộng nào thì rào tre dựng lên ở hai đầu, gặt xong và đuổi hết chim chuột thì rào hạ
   for(const i in L.wave){const F=A.fields[i];if(F.w===2)continue;if(!F.w&&f.x>F.x+10){F.w=1;A.lock=[F.x-250,F.x+FW+240]}
-    if(F.w===1){const n=F.c.filter(c=>c.s).length;if(!F.sp&&(n>=4||F.wt>260)){F.sp=1;spawnWave(i,F);if(i==0)tip('Chim sẻ tới mổ lúa! Đấm, đá hoặc ném đá để đuổi chúng đi!');if(i==1)tip('Chuột đồng chui lên phá lúa!')}F.wt=(F.wt||0)+1;
+    if(F.w===1){const n=F.c.filter(c=>c.s).length;if(!F.sp&&(n>=4||F.wt>260)){F.sp=1;spawnWave(i,F);if(i==0)tip('Chim sẻ tới mổ lúa! Đấm, đá để đuổi chúng đi!');if(i==1)tip('Chuột đồng chui lên phá lúa!')}F.wt=(F.wt||0)+1;
       if(F.sp&&F.done&&!A.foes.some(e=>e.wv&&e.st!=='di')){F.w=2;A.lock=null;sfx('bell');tip('Rào đã mở, đi tiếp thôi!',2200);if(f.hp<50)A.food.push({k:'com',x:F.x+FW+120,b:0})}
       else if(F.sp&&!F.done&&A.tip===''&&F.wt%400===0)tip('Còn lúa chưa gặt ở ruộng '+(+i+1)+'.')}}
   if(f.st!=='sp'&&!A.seen.gat&&f.x>380&&A.tip==='')tip('Bấm nút Gặt để gặt lúa. Vừa đi vừa gặt được.',6000);
-  if(f.x>3080&&!A.seen.m){A.seen.m=1;tip('Mương nước! Vuốt ngón tay trái lên để nhảy qua.')}
-  if(A.seen.gat&&f.mt>=50&&!A.seen.ch&&A.foes.length&&A.tip===''){A.seen.ch=1;tip('Thanh hồng đầy rồi: giữ nút Chiêu để tung chưởng!')}
+  if(f.x>3080&&!A.seen.m){A.seen.m=1;tip('Mương nước! Bấm Nhảy hoặc vuốt ngón trái lên để qua.')}
+  if(A.seen.gat&&f.mt>=50&&!A.seen.ch&&A.foes.length&&A.tip===''){A.seen.ch=1;tip('Thanh năng lượng chuyển hồng rồi: bấm Chiêu để ném đá từ xa!')}
   const b=A.boss;if(b&&b.st==='ngu'&&f.x>6560&&f.y<=0){A.lock=L.arena;A.phase='talk';A.tipT=1;b.st='day';b.t=0;b.face=-1;f.vx=0;f.face=1;set(f,'idle');f.arm=0;sfx('meo');A.talk={i:0,t:0,l:[['m',MEO0],['k','Thóc này để cưới vợ, tránh ra cho tôi gặt!']],end(){A.phase='play';b.st='nghi';b.t=0;say1('Mèo Hoang Khổng Lồ');sfx('bell');advHud(1)}}}
   if(A.num>=10){A.phase='win';A.pt=0;set(f,'idle');f.arm=0;f.face=1;sfx('win');say1('Đủ 10 gánh thóc!');for(let i=0;i<30;i++)bit(f.x+(Math.random()-.5)*300,150+Math.random()*160,'rom')}}
 
@@ -3166,13 +3168,13 @@ function winPose(g,f){const j=Math.abs(Math.sin(A.pt*.13))*34;dot(g,f.x,GY+3,38,
 
 // ---------- Thanh máu, hộp thoại ----------
 let hudK='';
-function advHud(full){if(!A||!G?.adv)return;const f=G.f[0],b=A.boss&&!['ngu','day'].includes(A.boss.st)?A.boss:null;$('h0').style.transform=`scaleX(${f.hp/100})`;$('g0').style.transform=`scaleX(${f.gh/100})`;$('m0').style.transform=`scaleX(${f.mt/100})`;$('mt0').classList.toggle('rdy',f.mt>=50);$('mt0').classList.toggle('tired',!!f.tired);$('h0').closest('.side').classList.toggle('low',f.hp<25);
+function advHud(full){if(!A||!G?.adv)return;const f=G.f[0],b=A.boss&&!['ngu','day'].includes(A.boss.st)?A.boss:null;$('h0').style.transform=`scaleX(${f.hp/100})`;$('g0').style.transform=`scaleX(${f.gh/100})`;$('m0').style.transform=`scaleX(${f.mt/100})`;$('mt0').classList.toggle('rdy',f.mt>=(A.wpn==null?50:WPN[A.wpn].mt));$('mt0').classList.toggle('tired',!!f.tired);$('h0').closest('.side').classList.toggle('low',f.hp<25);
   if(b){$('h1').style.transform=`scaleX(${b.hp/b.max})`;$('g1').style.transform=`scaleX(${b.gh/b.max})`}const k=A.num+'|'+!!b;if(full||k!==hudK){hudK=k;$('n0').textContent=f.nm;$('n1').textContent=b?'Mèo Hoang':'';$('w0').innerHTML=$('w1').innerHTML='';app.classList.toggle('boss1',!!b);$('clock').innerHTML='<i></i>'+A.num+'/10';$('clock').setAttribute('aria-label','Đã gặt '+A.num+' trên 10 ruộng')}}
 function deadDlg(){if(!G?.adv)return;A.lost++;dlg(`<h2>Ôi, chàng Kiên mệt rồi!</h2><p>Nghỉ một chút rồi chơi tiếp từ ${LV1.zone[A.z].toLowerCase().replace('khu','khu')}.</p><button class="big" data-adv="retry">Chơi tiếp</button><button data-adv="quit">Màn hình chính</button>`)}
 function advOpen(){netLeave();audio();S.mode='cpu';app.classList.add('adv');intro()}
 function advLevel(z,keep){pads();show('fight');app.classList.add('adv');mvEnd();advStart(z,keep);sick()}
-// nút bên phải: vũ khí, chiêu, gặt; hàng dưới đấm, đá, chạy. Đi, nhảy, đỡ bằng ngón trái
-const KA=()=>[['v',WPN[A.wpn].n,WPN[A.wpn].i+'<b>'+WPN[A.wpn].n+'</b>'],['s','Giữ: tuyệt chiêu. Chạm nhanh: vật','Chiêu'],['w','Gặt lúa','<svg viewBox="0 0 32 32"><path d="M15 15C17 7 25 3 29 6C23 7 20 11 20 17z"/><path d="M16 17L6 27" fill="none" stroke="#2b1630" stroke-width="5" stroke-linecap="round"/></svg><b>Gặt</b>'],['p','Đấm','Đấm'],['k','Đá','Đá'],['b','Chạy: bấm để bật, bấm lần nữa để tắt','Chạy']];
+// nút bên phải: gặt, chiêu, nhảy; hàng dưới đấm, đá, chạy. Đi, đỡ bằng ngón trái, vuốt lên cũng nhảy.
+const KA=()=>[['w','Gặt lúa','<svg viewBox="0 0 32 32"><path d="M15 15C17 7 25 3 29 6C23 7 20 11 20 17z"/><path d="M16 17L6 27" fill="none" stroke="#2b1630" stroke-width="5" stroke-linecap="round"/></svg><b>Gặt</b>'],A.wpn==null?['s','Giữ: tuyệt chiêu. Chạm nhanh: vật','Chiêu']:['s','Chiêu: '+WPN[A.wpn].n.toLowerCase(),WPN[A.wpn].i+'<b>Chiêu</b>'],['j','Nhảy','Nhảy'],['p','Đấm','Đấm'],['k','Đá','Đá'],['b','Chạy: bấm để bật, bấm lần nữa để tắt','Chạy']];
 function sick(){const g=document.querySelector('#pads .grp');if(g)g.innerHTML=KA().map(([k,l,h])=>`<div class="key" role="button" aria-label="${l}" data-p="0" data-k="${k}">${h}</div>`).join('');setRun(A?.run)}
 // Di chuyển: chạm giữ bất kỳ đâu ở nửa trái màn hình rồi kéo. Chỗ chạm là tâm; kéo xa thì tâm đi theo ngón tay để đổi hướng được ngay
 let MV1=null,synth=0;const mvOn=()=>G?.adv&&!CUT&&A&&screen==='fight'&&!paused&&$('dlg').hidden&&touch;
@@ -3191,10 +3193,9 @@ addEventListener('pointermove',e=>{if(!MV1||e.pointerId!==MV1.id)return;const s=
   const o=s.h.r?1:s.h.l?-1:0,t=e.timeStamp,X=ptX(e);if(!o||(X-(s.ex??X))*o>=0){s.et=t;s.ex=X}else if(t-s.et>220){s.et=t;s.ex=s.px}if(o&&(s.ex-X)*o>30){s.cx=X+o*14;x=-o*14;s.ex=X;s.et=t}s.px=X;
   const dn=y>24&&y>Math.abs(x)*.95;mvSet({l:x<-9&&!dn,r:x>9&&!dn,d:dn,u:mvUp(s,e)});if(s.h.l||s.h.r)A.seen.di=1;});
 for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(MV1&&e.pointerId===MV1.id)mvEnd()});
-KEYS.KeyE=[0,'v'];
-{const p0=press;press=function(pl,k,on){if(G?.adv&&!CUT){if(k==='b'){if(on&&!paused)setRun(A.run?0:1);return}if(k==='v'){if(on&&!paused)G.f[0].in.v=8;return}}else if(k==='v')return;p0(pl,k,on)};const f0=TURN.fresh;TURN.fresh=()=>{mvEnd();f0()}}
+{const p0=press;press=function(pl,k,on){if(G?.adv&&!CUT){if(k==='b'){if(on&&!paused)setRun(A.run?0:1);return}if(k==='j')k='u';else if(k==='s'&&A.wpn!=null){if(on&&!paused)G.f[0].in.v=8;return}}p0(pl,k,on)};const f0=TURN.fresh;TURN.fresh=()=>{mvEnd();f0()}}
 function advResult(){const all=A.fields.flatMap(F=>F.c),sv=Math.round(all.filter(c=>c.s===1).length/all.length*100),st=1+(sv>=90)+(A.lost===0),first=!P.adv?.[1],got=(first?120:40)+A.xu;P.adv={...P.adv,1:Math.max(st,P.adv?.[1]||0)};P.coins+=got;P.earned+=got;save();showCoins();const s=Math.round(A.time/60);sfx('win');
-  dlg(`<h2>Xong ải 1!</h2><canvas id="advst" width="330" height="96" style="width:165px;margin:0 auto" aria-label="${st} sao"></canvas><p>Giữ được ${sv}% lúa, chơi hết ${Math.floor(s/60)} phút ${s%60} giây${A.lost?', gục '+A.lost+' lần':', không gục lần nào'}.</p><p class="note">Sao thứ hai: giữ được từ 90% lúa. Sao thứ ba: không gục lần nào.</p><p class="got">Nhận ${coin('+'+got)} Đang có ${coin(P.coins)}</p><p>Nàng Thuần đã vào đội! Ải 2 sẽ có sau, lúc đó vũ khí cũng được nâng lên.</p><button class="big" data-adv="again">Chơi lại ải 1</button><div class="row"><button data-adv="film">Xem lại phim</button><button data-adv="quit">Màn hình chính</button></div>`);
+  dlg(`<h2>Xong ải 1!</h2><canvas id="advst" width="330" height="96" style="width:165px;margin:0 auto" aria-label="${st} sao"></canvas><p>Giữ được ${sv}% lúa, chơi hết ${Math.floor(s/60)} phút ${s%60} giây${A.lost?', gục '+A.lost+' lần':', không gục lần nào'}.</p><p class="note">Sao thứ hai: giữ được từ 90% lúa. Sao thứ ba: không gục lần nào.</p><p class="got">Nhận ${coin('+'+got)} Đang có ${coin(P.coins)}</p><p>Nàng Thuần đã vào đội! Ải 2 sẽ có sau.</p><button class="big" data-adv="again">Chơi lại ải 1</button><div class="row"><button data-adv="film">Xem lại phim</button><button data-adv="quit">Màn hình chính</button></div>`);
   const g=$('advst').getContext('2d');g.lineJoin='round';for(let i=0;i<3;i++){g.save();g.translate(60+i*105,i===1?46:54);g.scale(3.2,3.2);blob(g,'M0 -12L3.5 -4L12 -3.5L5.5 2L8 11L0 6L-8 11L-5.5 2L-12 -3.5L-3.5 -4Z',i<st?'#ffd23f':'#d9d2c4',1.3);g.restore()}}
 
 // ---------- Phim ngắn ----------
@@ -3260,7 +3261,7 @@ const outro=()=>film('ket',()=>{show('fight');app.classList.add('adv');sick();A.
 #advbox,#advskip{display:none}
 .adv .stick{visibility:hidden;pointer-events:none}
 .adv #pads .grp{grid-template-columns:repeat(3,58px)}.is-por .adv #pads .grp,.is-por.adv #pads .grp{grid-template-columns:repeat(3,62px)}.adv .key{font-size:17px}.adv .key[data-k=b].on{background:#ffef9a;box-shadow:0 0 0 4px #ff6b3d;opacity:1}
-.adv .key[data-k=v]{background:#7fd8ff;align-content:center;gap:1px}.adv .key[data-k=v] svg{width:27px;fill:#b9b4c4;stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round}.adv .key[data-k=v] b{font:400 15px/1 Bangers,"Be Vietnam Pro",sans-serif}
+.adv .key[data-k=s]:has(svg){align-content:center;gap:1px}.adv .key[data-k=s] svg{width:27px;fill:#b9b4c4;stroke:var(--ink);stroke-width:2.4;stroke-linejoin:round}.adv .key[data-k=s] b{font:400 15px/1 Bangers,"Be Vietnam Pro",sans-serif}
 #mt0.tired{opacity:.45}
 .touch.adv[data-screen=fight] #pads{touch-action:none;pointer-events:auto}.touch.adv[data-screen=fight] #pads .pad{pointer-events:none}
 .film #hud,.film #bpause,.film #mv,.film #say,.film #advtip,.film #pads#pads{display:none}.is-wide .film #stage.adv0::before{display:none}
@@ -3277,7 +3278,7 @@ const outro=()=>film('ket',()=>{show('fight');app.classList.add('adv');sick();A.
   const t=document.querySelector('#title p')?.firstChild;if(t?.nodeType===3)t.textContent='Vượt ải theo chuyện nhà mình, kiếm xu, rồi đấu cùng cả nhà. ';
   // vũ khí, tuyệt chiêu đã lấy được ở các ải cũ vẫn dùng trong Đấu tự do
   if(P.lv>0)$('bhelp').insertAdjacentHTML('afterend','<button id="badvbag">Túi đồ</button>');
-  help=()=>dlg('<h2>Cách chơi</h2><p><b>Vượt ải:</b> chạm giữ nửa trái màn hình rồi kéo sang trái, phải để đi, vuốt lên để nhảy, vuốt xuống để đỡ. Bấm Chạy để chạy nhanh, bấm lần nữa để đi bộ. Đang chạy thì năng lượng không tăng. Nút Gặt chỉ để gặt lúa; gặp đối thủ thì dùng Đấm, Đá, Chiêu và vũ khí. Ở ải 1 vũ khí là ném đá, đánh được từ xa. Bàn phím: A, D để đi, W nhảy, S đỡ, F đấm, G đá, H chiêu, R gặt, E ném đá, C chạy.</p><p><b>Nút Chiêu:</b> giữ thì tung tuyệt chiêu, chạm nhanh khi đứng sát thì vật đối thủ bay ra xa. Cả hai cần thanh năng lượng chuyển màu hồng.</p><p><b>Đấu đối kháng:</b> hạ đối thủ 2 hiệp là thắng. Giữ núm tròn rồi di lên để nhảy, xuống để ngồi đỡ, trái phải để tiến lùi, nháy rồi giữ để chạy. Nút thanh kiếm để rút hoặc cất vũ khí; đang cầm vũ khí thì năng lượng đứng yên. Trong trận, kéo một ngón để dời chỗ nhìn, hai ngón để phóng to thu nhỏ.</p><p><b>Loạn đấu:</b> từ 3 đến 7 võ sĩ, núm tròn chạy bốn hướng. Mỗi trận 3 hiệp, trụ càng lâu càng nhiều điểm; mỗi điểm được chọn thêm một tuyệt chiêu cho hiệp sau. Trước trận loạn đấu và qua mạng, bấm Chọn chiêu, đồ để mang theo tối đa 4 tuyệt chiêu và đổi trang phục.</p><button class="big" data-a="close">Đã hiểu</button>')}}$('stage').addEventListener('click',e=>{if(e.target.closest('button'))return;if(CUT)cutTap();else if(A?.talk)A.talk.skip=1});
+  help=()=>dlg('<h2>Cách chơi</h2><p><b>Vượt ải:</b> chạm giữ nửa trái màn hình rồi kéo sang trái, phải để đi, vuốt xuống để đỡ. Bấm Nhảy hoặc vuốt lên để nhảy. Bấm Chạy để chạy nhanh, bấm lần nữa để đi bộ. Đang chạy thì năng lượng không tăng. Nút Gặt chỉ để gặt lúa; gặp đối thủ thì dùng Đấm, Đá và Chiêu. Ở ải 1, Chiêu là ném đá: đánh được từ xa, mỗi lần tốn một ít năng lượng. Bàn phím: A, D để đi, W nhảy, S đỡ, F đấm, G đá, H chiêu, R gặt, C chạy.</p><p><b>Nút Chiêu ở các chế độ khác:</b> giữ thì tung tuyệt chiêu, chạm nhanh khi đứng sát thì vật đối thủ bay ra xa. Cả hai cần thanh năng lượng chuyển màu hồng.</p><p><b>Đấu đối kháng:</b> hạ đối thủ 2 hiệp là thắng. Giữ núm tròn rồi di lên để nhảy, xuống để ngồi đỡ, trái phải để tiến lùi, nháy rồi giữ để chạy. Nút thanh kiếm để rút hoặc cất vũ khí; đang cầm vũ khí thì năng lượng đứng yên. Trong trận, kéo một ngón để dời chỗ nhìn, hai ngón để phóng to thu nhỏ.</p><p><b>Loạn đấu:</b> từ 3 đến 7 võ sĩ, núm tròn chạy bốn hướng. Mỗi trận 3 hiệp, trụ càng lâu càng nhiều điểm; mỗi điểm được chọn thêm một tuyệt chiêu cho hiệp sau. Trước trận loạn đấu và qua mạng, bấm Chọn chiêu, đồ để mang theo tối đa 4 tuyệt chiêu và đổi trang phục.</p><button class="big" data-a="close">Đã hiểu</button>')}}$('stage').addEventListener('click',e=>{if(e.target.closest('button'))return;if(CUT)cutTap();else if(A?.talk)A.talk.skip=1});
 addEventListener('keydown',e=>{if(CUT&&['Enter','Space'].includes(e.code)&&!e.repeat){e.preventDefault();cutTap()}});
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='badv')advOpen();else if(t.id==='badvbag')bagUI();else if(t.id==='advskip')cutEnd();
   else switch(t.dataset.adv){case'retry':paused=false;$('dlg').hidden=true;advLevel(A.z,1);break;case'quit':title();break;case'again':A=null;advLevel(0);break;case'film':{const q=A;$('dlg').hidden=true;film('mo',()=>film('ket',()=>{A=q;show('fight');app.classList.add('adv');title()}));break}}});
@@ -3288,7 +3289,7 @@ window.ADV={PF:{backdrop:f=>backdrop=f(backdrop),ground:f=>ground=f(ground),rice
 <script>
 // Lưu game vào máy để chơi không cần mạng (sw.js), và tự chuyển sang bản mới khi trên mạng có.
 // Chỉ tải lại khi đang ở menu chính, hoặc lúc mới mở mà chưa chạm gì, không cắt ngang trận đấu.
-(()=>{if(!location.protocol.startsWith('http'))return;const BAN='2557d3ec7058',sw=navigator.serviceWorker;let hit=0,busy=0,reg,want,say;
+(()=>{if(!location.protocol.startsWith('http'))return;const BAN='e6ced9c4bfa3',sw=navigator.serviceWorker;let hit=0,busy=0,reg,want,say;
   for(const k of['pointerdown','keydown'])addEventListener(k,()=>hit=1,true);
   const scr=()=>document.getElementById('app')?.dataset.screen==='title',free=()=>scr()&&(!hit||document.getElementById('dlg')?.hidden!==false);
   const note=t=>{if(!say){const p=document.getElementById('title');if(!p)return;say=document.createElement('p');say.id='luu';say.style.cssText='font-size:13px;margin:0';p.append(say)}say.textContent=t};
