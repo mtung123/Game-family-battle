@@ -2819,11 +2819,12 @@ if(refunded)save();requestAnimationFrame(loop);connect();fromHash();
 
 </script>
 <script>
-// Vượt ải mới: Hành trình nhà họ Vũ. Màn cuộn ngang, mỗi ải 3 khu, có phim ngắn trước và sau. Chỉ dùng cho bản 2D.
+// Vượt ải mới: Hành trình nhà họ Vũ. Màn cuộn ngang, mỗi ải 3 khu, có phim ngắn trước và sau.
+// Tệp này giống hệt nhau ở game/ và game3d/. Bản 3D (có thẻ #gl) chỉ dùng luật chơi, nút bấm, lời phim; hình vẽ nằm ở game3d/adv3.js.
 // Tệp này tự gắn vào game: chỉ cần nạp sau game.js. Nút Vượt ải ở menu mở thẳng hành trình này.
 // Trận đang chạy là G như các chế độ khác, kèm G.adv = A. Chiều cao tính từ mặt đất GY lên; f.b là độ cao chỗ đứng, f.y tính từ chỗ đứng đó.
 (()=>{
-let A=null;
+const D3=!!$('gl');let A=null;
 Object.assign(SFX,{cut(t){noise(t,.08,.22,3600);noise(t+.03,.07,.14,5200)},chirp(t){for(let i=0;i<3;i++)tone(2300+i*260,t+i*.07,.06,'sine',.07,3100)},bark(t){tone(330,t,.1,'sawtooth',.14,150);tone(300,t+.16,.11,'sawtooth',.14,130)},
  squeak(t){tone(1500,t,.09,'triangle',.1,2100)},meo(t){tone(430,t,.22,'sawtooth',.12,760);tone(760,t+.2,.55,'sawtooth',.13,260)},roar(t){tone(190,t,.9,'sawtooth',.2,90);tone(720,t,.8,'sawtooth',.1,240);noise(t,.7,.3,500)},splash(t){noise(t,.35,.5,900);tone(300,t,.25,'sine',.14,90)},
  eat(t){for(let i=0;i<3;i++)noise(t+i*.1,.05,.22,1400);tone(660,t+.3,.14,'triangle',.14,990)},done(t){[659,784,1047].forEach((f,i)=>tone(f,t+i*.08,.18,'square',.1))},oe(t){for(let i=0;i<2;i++)tone(620,t+i*.42,.34,'triangle',.13,430)},chut(t){tone(900,t,.07,'sine',.16,1700);tone(900,t+.3,.07,'sine',.16,1700)},boomf(t){tone(200,t,.3,'sine',.1,900);noise(t+.32,.4,.3,1900)}});
@@ -3248,7 +3249,7 @@ const outro=()=>film('ket',()=>{show('fight');app.classList.add('adv');sick();A.
 
 // ---------- Gắn vào game ----------
 {const w=(o,n)=>function(...a){return G?.adv||CUT?n(...a):o(...a)};
- step=w(step,advStep);draw=w(draw,advDraw);hud=w(hud,()=>{});weaponKey=w(weaponKey,()=>{G.f[0].in.w=8});
+ step=w(step,advStep);draw=w(draw,D3?()=>window.View?.adv(ctx,cw,ch,dpr):advDraw);hud=w(hud,()=>{});weaponKey=w(weaponKey,()=>{G.f[0].in.w=8});
  const tp0=togglePause;togglePause=function(){if(CUT){cutTap();return}if(!G?.adv)return tp0();if(!paused&&(!$('dlg').hidden||A.phase==='dead'||A.phase==='xong'))return;mvEnd();paused=!paused;relAll();if(paused)dlg('<h2>Tạm dừng</h2>'+speedText()+'<button class="big" data-a="resume">Chơi tiếp</button><button data-a="mute">'+(S.muted?'Bật tiếng':'Tắt tiếng')+'</button><div class="row"><button data-adv="retry">Chơi lại khu này</button><button data-adv="quit">Màn hình chính</button></div>');else $('dlg').hidden=true};
  const sh0=show;show=function(s){if(s!=='fight'){CUT=null;A=null}app.classList.remove('adv','film','boss1');$('advtip').classList.remove('on');sh0(s)}}
 {const st=document.createElement('style');st.textContent=`
@@ -3278,18 +3279,18 @@ const outro=()=>film('ket',()=>{show('fight');app.classList.add('adv');sick();A.
   const t=document.querySelector('#title p')?.firstChild;if(t?.nodeType===3)t.textContent='Vượt ải theo chuyện nhà mình, kiếm xu, rồi đấu cùng cả nhà. ';
   // vũ khí, tuyệt chiêu đã lấy được ở các ải cũ vẫn dùng trong Đấu tự do
   if(P.lv>0)$('bhelp').insertAdjacentHTML('afterend','<button id="badvbag">Túi đồ</button>');
-  help=()=>dlg('<h2>Cách chơi</h2><p><b>Vượt ải:</b> chạm giữ nửa trái màn hình rồi kéo sang trái, phải để đi, vuốt xuống để đỡ. Bấm Nhảy hoặc vuốt lên để nhảy. Bấm Chạy để chạy nhanh, bấm lần nữa để đi bộ. Đang chạy thì năng lượng không tăng. Nút Gặt chỉ để gặt lúa; gặp đối thủ thì dùng Đấm, Đá và Chiêu. Ở ải 1, Chiêu là ném đá: đánh được từ xa, mỗi lần tốn một ít năng lượng. Bàn phím: A, D để đi, W nhảy, S đỡ, F đấm, G đá, H chiêu, R gặt, C chạy.</p><p><b>Nút Chiêu ở các chế độ khác:</b> giữ thì tung tuyệt chiêu, chạm nhanh khi đứng sát thì vật đối thủ bay ra xa. Cả hai cần thanh năng lượng chuyển màu hồng.</p><p><b>Đấu đối kháng:</b> hạ đối thủ 2 hiệp là thắng. Giữ núm tròn rồi di lên để nhảy, xuống để ngồi đỡ, trái phải để tiến lùi, nháy rồi giữ để chạy. Nút thanh kiếm để rút hoặc cất vũ khí; đang cầm vũ khí thì năng lượng đứng yên. Trong trận, kéo một ngón để dời chỗ nhìn, hai ngón để phóng to thu nhỏ.</p><p><b>Loạn đấu:</b> từ 3 đến 7 võ sĩ, núm tròn chạy bốn hướng. Mỗi trận 3 hiệp, trụ càng lâu càng nhiều điểm; mỗi điểm được chọn thêm một tuyệt chiêu cho hiệp sau. Trước trận loạn đấu và qua mạng, bấm Chọn chiêu, đồ để mang theo tối đa 4 tuyệt chiêu và đổi trang phục.</p><button class="big" data-a="close">Đã hiểu</button>')}}$('stage').addEventListener('click',e=>{if(e.target.closest('button'))return;if(CUT)cutTap();else if(A?.talk)A.talk.skip=1});
+  help=()=>dlg('<h2>Cách chơi</h2><p><b>Vượt ải:</b> chạm giữ nửa trái màn hình rồi kéo sang trái, phải để đi, vuốt xuống để đỡ. Bấm Nhảy hoặc vuốt lên để nhảy. Bấm Chạy để chạy nhanh, bấm lần nữa để đi bộ. Đang chạy thì năng lượng không tăng. Nút Gặt chỉ để gặt lúa; gặp đối thủ thì dùng Đấm, Đá và Chiêu. Ở ải 1, Chiêu là ném đá: đánh được từ xa, mỗi lần tốn một ít năng lượng. Bàn phím: A, D để đi, W nhảy, S đỡ, F đấm, G đá, H chiêu, R gặt, C chạy.</p><p><b>Nút Chiêu ở các chế độ khác:</b> giữ thì tung tuyệt chiêu, chạm nhanh khi đứng sát thì vật đối thủ bay ra xa. Cả hai cần thanh năng lượng chuyển màu hồng.</p><p><b>Đấu đối kháng:</b> hạ đối thủ 2 hiệp là thắng. Giữ núm tròn rồi di lên để nhảy, xuống để ngồi đỡ, trái phải để tiến lùi, nháy rồi giữ để chạy. Nút thanh kiếm để rút hoặc cất vũ khí; đang cầm vũ khí thì năng lượng đứng yên. Trong trận, kéo một ngón để dời chỗ nhìn, hai ngón để '+(D3?'xoay, nghiêng, phóng to thu nhỏ. Chạm nhanh hai lần để về góc nhìn cũ':'phóng to thu nhỏ')+'.</p><p><b>Loạn đấu:</b> từ 3 đến 7 võ sĩ, núm tròn chạy bốn hướng. Mỗi trận 3 hiệp, trụ càng lâu càng nhiều điểm; mỗi điểm được chọn thêm một tuyệt chiêu cho hiệp sau. Trước trận loạn đấu và qua mạng, bấm Chọn chiêu, đồ để mang theo tối đa 4 tuyệt chiêu và đổi trang phục.</p><button class="big" data-a="close">Đã hiểu</button>')}}$('stage').addEventListener('click',e=>{if(e.target.closest('button'))return;if(CUT)cutTap();else if(A?.talk)A.talk.skip=1});
 addEventListener('keydown',e=>{if(CUT&&['Enter','Space'].includes(e.code)&&!e.repeat){e.preventDefault();cutTap()}});
 document.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;if(t.id==='badv')advOpen();else if(t.id==='badvbag')bagUI();else if(t.id==='advskip')cutEnd();
   else switch(t.dataset.adv){case'retry':paused=false;$('dlg').hidden=true;advLevel(A.z,1);break;case'quit':title();break;case'again':A=null;advLevel(0);break;case'film':{const q=A;$('dlg').hidden=true;film('mo',()=>film('ket',()=>{A=q;show('fight');app.classList.add('adv');title()}));break}}});
-window.ADV={PF:{backdrop:f=>backdrop=f(backdrop),ground:f=>ground=f(ground),ricePatch:f=>ricePatch=f(ricePatch),drawBird:f=>drawBird=f(drawBird),fence:f=>fence=f(fence)},get A(){return A},get CUT(){return CUT},cutNext,cutEnd,spawnWave,mkFoe,advLevel,advStart,film,finishField};
+window.ADV={lib:{LV1,FW,CLUMPS,LEN,KIEN,THUAN,TINH,KCUOI,TCUOI,LANG,WPN,ss,hz,foeBox,landAt,wk,stand,clap,ask,point,hug,yay},PF:{backdrop:f=>backdrop=f(backdrop),ground:f=>ground=f(ground),ricePatch:f=>ricePatch=f(ricePatch),drawBird:f=>drawBird=f(drawBird),fence:f=>fence=f(fence)},get A(){return A},get CUT(){return CUT},cutNext,cutEnd,spawnWave,mkFoe,advLevel,advStart,film,finishField};
 })();
 
 </script>
 <script>
 // Lưu game vào máy để chơi không cần mạng (sw.js), và tự chuyển sang bản mới khi trên mạng có.
 // Chỉ tải lại khi đang ở menu chính, hoặc lúc mới mở mà chưa chạm gì, không cắt ngang trận đấu.
-(()=>{if(!location.protocol.startsWith('http'))return;const BAN='e6ced9c4bfa3',sw=navigator.serviceWorker;let hit=0,busy=0,reg,want,say;
+(()=>{if(!location.protocol.startsWith('http'))return;const BAN='8f63efc197a9',sw=navigator.serviceWorker;let hit=0,busy=0,reg,want,say;
   for(const k of['pointerdown','keydown'])addEventListener(k,()=>hit=1,true);
   const scr=()=>document.getElementById('app')?.dataset.screen==='title',free=()=>scr()&&(!hit||document.getElementById('dlg')?.hidden!==false);
   const note=t=>{if(!say){const p=document.getElementById('title');if(!p)return;say=document.createElement('p');say.id='luu';say.style.cssText='font-size:13px;margin:0';p.append(say)}say.textContent=t};

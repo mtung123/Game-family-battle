@@ -293,3 +293,5 @@ header .wallet,header button{flex:0 0 auto}.is-low #select #ostage{flex:0 1 auto
 .lkg.do:has([data-df=c]){grid-template-columns:repeat(12,1fr)}.lkg.do [data-df=c]{grid-column:span 2;padding:3px}.lkg.do [data-df=h]{grid-column:span 4}
 #slots .lkb+.lkb{margin-top:4px}
 .is-low .lkg.do [data-df=c]{grid-column:span 1;min-height:44px}.is-low .lkg.do [data-df=h]{grid-column:span 2}.is-low .lkg.do [data-df=c] .sw{width:28px;height:28px}
+
+.adv #cam,.adv #tip{display:none}

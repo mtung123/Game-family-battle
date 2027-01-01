@@ -5,7 +5,7 @@ import{posePerson,gownTex,buildRoo,LOD,Mesh,canvas,tex,mul,lerp,TAU,sst,rnd}from
 import{rbox,mesh,lathe}from'./k-blk.js';import{tube}from'./k-rb.js';
 import{blk,lk,stripe,pleat,poly,bolt,S,pl,gold,sh,bow}from'./k-rx.js';
 import{base,CLOTH,ITEM,cut,drop,spike,shag,P1,row,shoe,under,ball}from'./k-do.js';
-export{buildRoo,LOD,lerp,TAU};
+export{buildRoo,LOD,lerp,TAU,fuse};
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),HH=.36;
 // ---------- Số đo, tính bằng mét ----------
 function measure(c){

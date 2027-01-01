@@ -176,5 +176,6 @@ const BUILD={
   const im=S.many(new T.SphereGeometry(.09,8,6),new T.MeshBasicMaterial({color:'#ffffff'}),bl);const cc=['#ffd46a','#ff7a9a','#7fe0ff','#b7ff9a'].map(c=>new T.Color(c));bl.forEach((_,i)=>im.setColorAt(i,cc[i%4]));
   house(S,-24,24,2.3,9,5,{lit:1.6});house(S,25,24,-2.3,9,5,{lit:1.6});islands(S,[[-30,-62,14,11],[10,-76,12,15],[40,-60,14,9]],'#2f3a78');boat(S,-12,-26,.4,1.5);for(let i=0;i<12;i++)tree(S,-46+i*8,40+(i*7)%9,8+(i*3)%4,'#2a5a4a',i+1)}
 };
+export{BUILD,tree,bamboo,rockGeo,leafCloud,cloud,hills,vg};
 export function buildWorld(id){const S=new Stage();BUILD[id](S);S.props=S.g.children.filter(o=>o.userData.r);
   S.dispose=()=>S.g.traverse(o=>{o.geometry&&o.geometry!==frond&&o.geometry.dispose();for(const m of[].concat(o.material||[])){if(m.map!==blob)m.map?.dispose();m.dispose()}});return S}
