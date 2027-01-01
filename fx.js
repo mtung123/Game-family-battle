@@ -29,7 +29,7 @@ function startSp(f){f.sv=((f.sv??(f.i%4))+1)%4;set(f,'sp');f.t=-CH;f.et=0;f.inv=
 // đạn của chiêu gốc cũng đổi đường bay theo biến thể
 function twist(f,p){p.q=palIx(f);const free=!p.rain&&!p.ground&&!p.bn&&!p.flat;if(f.sv===1&&free)p.wv=1;if(f.sv===2){p.s*=1.4;p.r*=1.15;if(free)p.vx*=.88}if(f.sv===3&&free){p.vy-=3;p.g=.15}return p}
 // ---------- Hình của tuyệt chiêu, đơn vị luật chơi, y tính từ sàn lên, z sâu vào trong là âm ----------
-function spFx(f){if(f.st==='oc'){const L=[];springFx(f,(x,y,z,s,c)=>L.push({k:'dot',x,y,z,s,c}),(x,y,r,c,w,a)=>L.push({k:'ring',x,y,r,c,w,a}));return L}if(['an','dua','mua'].includes(f.st)){const L=[];giftFx(f,0,(n,x,y,z,s,r)=>L.push({k:'prop',n,x,y,z,s,r}));return L}if(f.st!=='sp')return null;const P=pal(f),L=[],e=f.et,t=f.t,h=f.c.h,X=f.x,Y=f.y,S=(x,y,z,s,c)=>L.push({k:'dot',x,y,z,s,c}),R=(x,y,r,c,w,a)=>L.push({k:'ring',x,y,r,c,w,a}),I=(n,x,y,z,s,r)=>L.push({k:'prop',n,x,y,z,s,r}),B=(x,w,H,c,a)=>L.push({k:'pillar',x,w,h:H,c,a}),th=theme(f);
+function spFx(f){if(['an','dua','mua'].includes(f.st)){const L=[];giftFx(f,0,(n,x,y,z,s,r)=>L.push({k:'prop',n,x,y,z,s,r}));return L}if(f.st!=='sp')return null;const P=pal(f),L=[],e=f.et,t=f.t,h=f.c.h,X=f.x,Y=f.y,S=(x,y,z,s,c)=>L.push({k:'dot',x,y,z,s,c}),R=(x,y,r,c,w,a)=>L.push({k:'ring',x,y,r,c,w,a}),I=(n,x,y,z,s,r)=>L.push({k:'prop',n,x,y,z,s,r}),B=(x,w,H,c,a)=>L.push({k:'pillar',x,w,h:H,c,a}),th=theme(f);
   const burst=(x,y,q)=>{if(q<0||q>1)return;R(x,6,30+q*190,P[0],12*(1-q)+2,1-q);R(x,6,18+q*130,P[1],9*(1-q)+2,1-q);for(let i=0;i<16;i++){const a=i*.3927+.2,r=20+q*(120+i%3*34);S(x+Math.cos(a)*r,y+Math.sin(a)*r*.9-q*q*50,(i%4-1.5)*22*q,(1-q)*8+1.5,P[i%3])}};
   if(t<=0&&!e){const q=clamp01((t+CH)/CH);R(X,4,96*(1-q)+34,P[0],7,.9);R(X,4,58*(1-q)+22,P[1],5,.9);B(X,34+q*26,250*q,P[0],.22+.2*q);
     for(let i=0;i<14;i++){const a=i*.45+t*.24,r=(118-i*3)*(1-q)+26;S(X+Math.cos(a)*r,Y+14+((i*17+(t+CH)*5)%190)*h,Math.sin(a)*r,3.5+i%3,P[i%3])}return L}
@@ -141,7 +141,7 @@ const WMV={w00:{s:9,a:4,r:14,dmg:5.6,reach:100,push:4,stun:22,y:.7},w01:{s:9,a:4
  w30:{s:10,a:4,r:16,dmg:4,reach:148,push:2.5,stun:22,y:.7},w31:{s:10,a:4,r:16,dmg:4,reach:148,push:2.5,stun:22,y:.35},w32:{s:13,a:5,r:16,dmg:4.5,reach:160,push:-9,stun:36,y:.55}};
 for(const k in WMV)if(k[2]<2)WMV[k].nx=1;
 const wtype=f=>f.mv?.[0]==='w'?WT[+f.mv[1]][+f.mv[2]]:'';
-const wname=f=>f.arm&&!(f.st==='down'||f.st==='held'||f.st==='fly'||f.st==='sit'||f.st==='kneel'||f.st==='pat'||['flee','cong','ride','mua','dua','an','oc'].includes(f.st))?(!f.c.kid&&wvar(f)?.id)||WEP[f.wk||0][f.c.kid?2:1]:null;
+const wname=f=>f.arm&&!(f.st==='down'||f.st==='held'||f.st==='fly'||f.st==='sit'||f.st==='kneel'||f.st==='pat'||['flee','cong','ride','mua','dua','an','im'].includes(f.st))?(!f.c.kid&&wvar(f)?.id)||WEP[f.wk||0][f.c.kid?2:1]:null;
 const gain=(f,n)=>{if(!f.arm)f.mt=Math.min(100,f.mt+n)};
 const WPOSE={C:[{l:-14,aF:[172,24],aB:[150,50],lF:[24,-26],lB:[-20,-16]},{l:26,xa:1.1,aF:[78,-10],aB:[60,30],lF:[42,-34],lB:[-36,-4]}],
  S:[{l:-4,y:-34,aF:[-56,16],aB:[60,90],lF:[22,-22],lB:[-22,-14]},{l:14,y:22,xa:1.1,aF:[98,-4],aB:[-30,60],lF:[38,-28],lB:[-34,-4]}],
@@ -247,13 +247,8 @@ function denFx(f,S,R){const d=den(f);if(!d)return;const t=f.t;if(t>DENU&&t<DEN0)
   const p=t%DEND/DEND;R(f.x,4,40+p*260,'#d31f38',7*(1-p)+1.5,(1-p)*.9*d.a);for(let i=0;i<14;i++){const u=(rnd01(i)+t*.008)%1;S(d.x+(rnd01(i+40)-.5)*340*d.s,u*300,(i%5-2)*20,(1-u)*4+1,i%3?'#ff5a3c':'#ffd23f')}}
 // Linh khóc suốt lúc bị Đô ra chiêu
 const soaked=f=>f.c.id==='tuicoi'&&(G.phase==='fight'||G.phase==='ko')&&G.f.some(e=>e!==f&&e.c.id==='chemat'&&e.st==='sp'&&foe(e)===f);
-// Đô thắng Linh: Linh uống no nước, nằm ọc ọc rồi phun lên như đài phun nước
+// Đô thắng Linh: Linh nằm im, nói lời xin tha
 const drown=()=>{const w=champ();return!!w&&rivals(G.f[1-w.side],w)};
-function springFx(f,S,R){const t=f.t,h=f.c.h,mx=f.x-f.face*(D3?132:74)*h,my=(D3?26:46)*h,C=['#ffffff','#8fe3ff','#4fb8f0'];
-  if(t<46){for(let i=0;i<5;i++){const u=(t*.045+i*.2)%1;S(mx+Math.sin(i*2.6+t*.2)*9,my+u*34,0,(4+i%3*2)*(1-u*.5),C[i%2])}return}
-  const p=Math.min(1,(t-46)/30)*(.8+.2*Math.sin(t*.13)),H=125*p,q=(t-46)%50/50;R(mx,4,30+q*110,'#8fe3ff',7*(1-q)+1.5,(1-q)*.9);
-  for(let i=0;i<14;i++){const u=(i/14+t*.05)%1;S(mx+Math.sin(i*3+t*.3)*4*u,my+u*H,0,9-u*3,C[i%3])}
-  for(let i=0;i<54;i++){const u=(rnd01(i)+t*.017)%1,a=i*2.399,r=(34+rnd01(i+90)*82)*p*u,y=my+H+30*p*Math.sin(u*Math.PI)*1.3-u*u*(H+my);S(mx+Math.cos(a)*r,Math.max(3,y),Math.sin(a)*r*.8,(6.5-u*3.2),C[i%3])}}
 // ---------- Tên chưởng và chữ nổi ----------
 // Tên chưởng nằm ở bảng #mv ngay dưới thanh máu, đọc thẳng từ trạng thái võ sĩ nên hai máy thấy như nhau. MVMS: thời gian hiện ít nhất.
 const MVMS=3000,MVN=2,BN={rows:[],on:[],sub:[],key:'',g:null,n:0,hb:0,mb:0,mw:0,at:0};

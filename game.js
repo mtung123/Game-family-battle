@@ -148,7 +148,7 @@ function hit(a,d,o){
   const hx=o.x??(a.x+d.x)/2+a.face*8,hy=o.y??GY-d.y-95*d.c.h;
   if(d.st==='block'&&dir===-d.face){d.hp=Math.max(1,d.hp-o.dmg*(d.c.boss?.1:.12));d.guard-=o.dmg*2.4;d.vx=dir*(o.push||4)*.8;gain(a,3);G.stop=3;sfx('block');puff(hx,hy,4,'#bfe6ff');
     if(d.guard<=0){d.guard=100;set(d,'dizzy');pop('CHOÁNG!',d.x,GY-d.y-210*d.c.h,'#ff8fc4');sfx('big')}return 1}
-  const wv=a.st==='atk'&&a.mv?.[0]==='w'?wvar(a):null;d.combo++;const base=o.sp&&!o.fin,dmg=o.dmg*(o.sp&&rivals(a,d)&&!a.c.boss?2:o.sp&&rivals(d,a)&&!a.c.boss?1.6:1)*(base?.62:1)*(G.ffa?.8:1)*pw*df*ai*(a.c.boss?1.05:1)*(d.c.boss?BOSSD:1)*(a.up?1+a.up.dmg*.12:1)*(wv?wv.m:1)*Math.max(.45,1-(d.combo-1)*.12);d.hp=Math.max(0,d.hp-dmg);if(wv?.heal&&a.hp>0){a.hp=Math.min(100,a.hp+wv.heal);puff(a.x,GY-90*a.c.h,3,wv.c)}gain(a,o.dmg*(o.sp?.4:1.5));gain(d,o.dmg*.9);d.flash=5;d.face=-dir;
+  const wv=a.st==='atk'&&a.mv?.[0]==='w'?wvar(a):null;d.combo++;const base=o.sp&&!o.fin,dmg=o.dmg*(o.sp&&!a.c.boss&&(rivals(a,d)||rivals(d,a))?2:1)*(base?.62:1)*(G.ffa?.8:1)*pw*df*ai*(a.c.boss?1.05:1)*(d.c.boss?BOSSD:1)*(a.up?1+a.up.dmg*.12:1)*(wv?wv.m:1)*Math.max(.45,1-(d.combo-1)*.12);d.hp=Math.max(0,d.hp-dmg);if(wv?.heal&&a.hp>0){a.hp=Math.min(100,a.hp+wv.heal);puff(a.x,GY-90*a.c.h,3,wv.c)}gain(a,o.dmg*(o.sp?.4:1.5));gain(d,o.dmg*.9);d.flash=5;d.face=-dir;
   const dy=d.y-(d.rd||0);let kd=o.kd||d.hp<=0||dy>4||d.combo>=6;d.vx=dir*(o.push||4);
   // đòn giữa tuyệt chiêu chỉ làm choáng, đòn cuối mới hất ngã
   let stun=o.stun||16;if(base&&d.hp>0&&dy<=4){kd=0;d.vx*=.5;stun=Math.max(stun,24)}
@@ -352,7 +352,7 @@ function flyP(p,os){p.life--;p.vy+=p.g;p.x+=p.vx;p.y+=p.vy+(p.wv?Math.cos(p.life
     if(Math.abs(p.x-o.x)<p.r+20&&Math.abs(p.y-cy)<p.r+(low?54:82)*o.c.h-(p.ground?14:0)&&(YR=o.b||0,1)&&hit(p.own,o,{dmg:p.dmg,push:p.push,kd:p.kd,lift:p.lift,stun:14,x:p.x,y:p.y+(o.b||0),dir:p.rain?(p.own.x<o.x?1:-1):Math.sign(p.vx),sp:1,pz:1})){YR=0;p.life=0;if(p.k==='water')puff(p.x,p.y,9,'#6fd0ff');if(p.k==='lixi'){puff(p.x,p.y,p.s>2?12:4,'#ffd45e');if(p.s>2)pop('+1 TUỔI!',o.x,GY-o.y-205*o.c.h,'#ffd45e')}if(p.k==='kiss'){pop('QUAY CUỒNG!',o.x,GY-o.y-205*o.c.h,'#ff8fb4');puff(p.x,p.y,9,'star');puff(p.x,p.y,9,'#c2264e')}if(p.k==='arrow'){puff(p.x,p.y,p.s>1?14:8,'#ffe58a');puff(p.x,p.y,5,'#8ff0e0')}YR=0;break}YR=0}
     if(p.rain&&p.y>GY-6-floorAt(p.x,p.z)){p.life=0;puff(p.x,GY-6,2,'#fff')}}
 // ---------- Tường Linh gặp đối thủ truyền kiếp Thành Đô ----------
-// Lúc Linh tung chiêu nhắm vào Đô: Linh hoá khổng lồ, Đô thu nhỏ một nửa, vừa khóc vừa chạy vòng quanh; đòn chiêu mạnh gấp đôi (xem hit)
+// Lúc Linh tung chiêu nhắm vào Đô: Linh hoá khổng lồ, Đô thu nhỏ một nửa, vừa khóc vừa chạy vòng quanh; đòn chiêu mạnh gấp đôi, chiêu của Đô đánh Linh cũng vậy (xem hit)
 const rivals=(a,b)=>!!a&&!!b&&a.c.id==='tuicoi'&&b.c.id==='chemat',riv=f=>f.st==='sp'&&!f.c.boss&&!f.dead&&rivals(f,foe(f))&&!foe(f).dead;
 const chased=f=>f.c.id==='chemat'&&!f.c.boss?G.f.find(e=>e!==f&&foe(e)===f&&riv(e)):null;
 function rival(){if(G.phase!=='fight'&&G.phase!=='ko')return;for(const f of G.f){const L=f.c.id==='tuicoi';if(f.c.boss||!L&&f.c.id!=='chemat')continue;const by=L?null:chased(f),on=L?riv(f):!!by,H=CHARS[f.i].h*(f.q||1)*(on?L?1.75:.5:1);
@@ -377,7 +377,7 @@ function idolShow(w,l){const p=G.pt,s=w.face0??=w.face,to=(f,st)=>{if(f.st!==st)
   if(p<800){to(w,'idle');w.y=0;w.vy=w.vx=0;w.x=480-s*60;w.face=s;to(l,'mua');at(l,p<720?lerp(-20,620,Math.min(1,(p-640)/62)):lerp(620,62,Math.min(1,(p-734)/60)),1);if(p>=794)l.face=-s;if(p===642||p===736)sfx('jump');return}
   at(l,62);l.face=-s;to(l,'dua');w.x=480-s*60;w.face=s;w.vx=0;to(w,p>868?'an':'idle');if(p>880&&p%26===0){sfx('block');puff(w.x+s*24,GY-140,3,['#ff8fd0','#ffd23f','#8fe3ff'][p%3])}}
 const TALK=[[34,138,1,'Cầu xin chị tha cho em!'],[146,246,1,'Em hâm mộ chị nhất thế giới!'],[254,370,1,'Lên lưng em cõng chị nè!'],[400,560,0,'Đi một vòng nào!'],[642,700,1,'Em đi mua bánh kẹo cho chị!'],[804,880,1,'Mời chị ăn ạ!'],[894,1200,0,'Măm măm, ngon quá!']];
-const talk=f=>{if(G.phase!=='show')return'';if(drown()){const p=G.pt;if(champ()!==f)return p>20&&p<130?'Ọc ọc ọc...':p>145&&p<290?'Em xin tha, em thua rồi!':'';return p>300?'Đồ gà mờ!':''}if(idol()){const w=champ()===f?0:1;return TALK.find(q=>q[2]===w&&G.pt>=q[0]&&G.pt<q[1])?.[3]||''}return comfort(f)?'Cố lên, cố lên!':''};
+const talk=f=>{if(G.phase!=='show')return'';if(drown()){const p=G.pt;if(champ()!==f)return p>145&&p<290?'Em xin tha, em thua rồi!':'';return p>300?'Đồ gà mờ!':''}if(idol()){const w=champ()===f?0:1;return TALK.find(q=>q[2]===w&&G.pt>=q[0]&&G.pt<q[1])?.[3]||''}return comfort(f)?'Cố lên, cố lên!':''};
 // bánh kẹo Đô mua về và cây kẹo Linh đang ăn
 function giftFx(f,S,I){const h=f.c.h,s=f.face,t=f.t;
   if(f.st==='an'){I('lolly',f.x+s*(40+Math.sin(t*.24)*7)*h,f.y+132*h,26,.8,-s*.5);I('donut',f.x+s*46*h,f.y+72*h,24,1,.2);for(let i=0;i<5;i++){const u=(t*.012+i*.2)%1;I('heart',f.x+Math.sin(i*2.6+u*5)*56,f.y+(130+u*110)*h,-10,.75*(1-u*.7),Math.sin(i+t*.05)*.3)}}
@@ -390,12 +390,11 @@ const cheering=()=>(G.phase==='show'||G.phase==='end')&&!!champ();
 function showOff(){const w=champ(),l=G.f[1-w.side],s=l.side?1:-1;G.phase='show';G.pt=0;G.proj=[];G.slow=G.stop=0;$('say').textContent='';
   for(const f of G.f)f.c.h=f.c.boss&&f.grown?f.c.h:CHARS[f.i].h;w.face0=undefined;
   for(const f of G.f)Object.assign(f,{y:0,vx:0,vy:0,rot:0,flash:0,inv:0,run:0,in:newIn()});
-  l.x=480+s*(l.c.soft?32:60);l.face=-s;set(l,l.c.soft?'sit':'kneel');w.x=480-s*210;w.face=s;set(w,'idle');if(drown())set(l,'oc');w.walk=0;window.View?.front?.()}
-function ending(){const w=champ();if(!w)return;const l=G.f[1-w.side],tx=l.x-w.face*(l.st==='kneel'?114:l.st==='oc'?(D3?70:96):62);
+  l.x=480+s*(l.c.soft?32:60);l.face=-s;set(l,l.c.soft?'sit':'kneel');w.x=480-s*210;w.face=s;set(w,'idle');if(drown())set(l,'im');w.walk=0;window.View?.front?.()}
+function ending(){const w=champ();if(!w)return;const l=G.f[1-w.side],tx=l.x-w.face*(l.st==='kneel'?114:l.st==='im'?(D3?70:96):62);
   const ido=idol();if(ido)idolShow(w,l);
   else if(w.st==='idle'){const d=tx-w.x;if(Math.abs(d)<4||G.pt>200){w.vx=0;w.x=tx;set(w,'pat')}else if(G.pt>24){w.vx=Math.sign(d)*Math.min(2.7,Math.abs(d));w.walk=(w.walk||0)+.17*Math.sign(d)*w.face}}
   if(l.st==='kneel'&&l.t%44===30){puff(l.x+l.face*50,GY-4,4,'#ffffffcc');sfx('block')}
-  if(l.st==='oc'){if(l.t<46&&l.t%12===2)sfx('swing');if(l.t===46)sfx('big');if(l.t>46&&l.t%26===0)puff(l.x+(Math.random()-.5)*190,GY-4,3,'#8fe3ff')}
   if(quiet)return;let go=G.pt>(ido?IDEND:520);for(const f of G.f)for(const k of['p','k','s','g']){if(f.in[k]&&G.pt>45)go=true;f.in[k]=0}
   if(go&&ido){G.pt=Math.max(G.pt,900);idolShow(w,l);end()}
   else if(go){if(w.st!=='pat'){w.vx=0;w.x=tx;set(w,'pat')}G.pt=Math.max(G.pt,240);end()}}
@@ -462,7 +461,7 @@ function poseOf0(f){
    case'ride':f.expr='win';return[{l:8,aF:[G.pt%150>75?166+Math.sin(tick*.3)*16:66,G.pt%150>75?8:40],aB:[58,44],lF:[78,-62],lB:[66,-66]},.35,0];
    case'dua':f.expr='win';return[{l:8,aF:[86+Math.sin(t*.14)*4,6],aB:[74+Math.sin(t*.14)*4,14],lF:[78,-88],lB:[-6,-80]},.35,0];
    case'an':f.expr='win';return[{l:-2+Math.sin(t*.24)*3,aF:[54+Math.sin(t*.24)*8,82],aB:[44,44],lF:[12,-8],lB:[-12,-6]},.35,0];
-   case'oc':f.expr=t<46?'hurt':'spit';return[{...POSE.lie,l:Math.sin(t*(t<46?.5:.9))*3,aF:[60+Math.sin(t*.3)*14,20],aB:[-50-Math.sin(t*.3)*14,-20]},.4,-84];
+   case'im':f.expr='ko';return[POSE.lie,.4,-84];
    case'kneel':{const k=t%44,q=k<20?k/20:k<30?1-(k-20)/10:0,w=Math.sin(t*.9)*2;f.expr='hurt';return[{l:lerp(36,18,q)+w,aF:[lerp(52,158,q),lerp(6,40,q)],aB:[lerp(62,170,q),lerp(4,34,q)],lF:[8,-90],lB:[-4,-78]},.55,0]}
    case'pat':{const o=G.f[1-f.side],hy=o.st==='kneel'?124:112,a=90+Math.atan2(hy*o.c.h-122*f.c.h,52)/D+2;f.expr='win';return[{l:14,xa:1.12,aF:[Math.max(28,Math.min(150,a))+Math.sin(t*.22)*9,-4+Math.sin(t*.22)*6],aB:[8,46],lF:[20,-18],lB:[-18,-10]},.3,0]}
    case'sit':f.expr='win';return[{l:-4,aF:[112,78+Math.sin(tick*.15)*6],aB:[40,30],lF:[88,-6],lB:[78,-4]},.2,0];
