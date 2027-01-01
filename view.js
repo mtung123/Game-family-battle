@@ -1,6 +1,6 @@
 // Vẽ trận đấu bằng 3D. Luật chơi nằm trong game.js, ở đây chỉ đọc trạng thái G rồi dựng hình, và giữ góc máy quay người chơi đang xoay.
 import*as T from './three.module.min.js';
-import{build,buildRoo,LOD,lerp,TAU}from './people.js';
+import{build,buildRoo,LOD,lerp,TAU}from './khoi.js';
 import{buildWorld}from './world.js';
 import{item}from './props3d.js';
 const U=95,D2=Math.PI/180,wx=x=>(x-480)/U,wy=y=>(GY-y)/U,V=(x,y,z)=>new T.Vector3(x,y,z),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -23,7 +23,7 @@ function mount(P){const c=P.c;if(c.chai){const o=item('chai'),q=new T.Group();o.
   else{put1('bow',.12,.05,-.03,.5,.95);for(const x of[-.1,-.03,.04])put1('arrow',x-.05,.2,.0,1.9-x*2,.72)}
   g.position.set(0,P.owl?.36:.02,z);g.scale.setScalar(s);(P.owl?P.bod:P.B[2]).add(g);return P}
 const make=(c,q=1)=>{LOD.q=q;try{const P=mount(build(c));P.root.traverse(o=>{if(o.isMesh&&o.castShadow&&!o.isSkinnedMesh){o.geometry.computeBoundingSphere();if(o.geometry.boundingSphere.radius*Math.max(o.scale.x,o.scale.y,o.scale.z)<.045)o.castShadow=false}});return P}finally{LOD.q=1}};
-function person(i,side,L){const q=G.ffa?.62:1,k=i+'/'+side+'/'+q+'/'+(L?L.slice(1).join():'');let p=cast.get(k);if(!p){for(const[q,o]of cast)if(cast.size>=(G.ffa?G.f.length:4)&&!o.busy){o.root.removeFromParent();o.dispose();cast.delete(q)}p=make(dress(CHARS[i],L),q);p.top=p.owl?1.36:p.m.H*(p.c.hair==='afro'?1.13:1.05);p.hold={};scene.add(p.root)}else cast.delete(k);cast.set(k,p);return p}
+function person(i,side,L,D){const q=G.ffa?.62:1,k=i+'/'+side+'/'+q+'/'+(L?L.slice(1).join():'')+(D?JSON.stringify(D):'');let p=cast.get(k);if(!p){for(const[q,o]of cast)if(cast.size>=(G.ffa?G.f.length:4)&&!o.busy){o.root.removeFromParent();o.dispose();cast.delete(q)}p=make(dress3(i,L,D),q);p.top=p.owl?1.36:p.m.H*(p.c.hair==='afro'?1.13:1.05);p.hold={};scene.add(p.root)}else cast.delete(k);cast.set(k,p);return p}
 // ---------- Hiệu ứng: xin lại từng khung hình, cái nào không được xin thì ẩn ----------
 const pool=new Map();let frame=0;
 // loạn đấu: mỗi võ sĩ đứng ở một hàng riêng. LAY là lớp của người đang vẽ, OZ là độ sâu của lớp đó
@@ -89,10 +89,11 @@ function drawFans(){const on=cheering(),soon=on||G.phase==='ko'&&champ();if(!soo
   for(const p of list){const a=fanAt(p),P=fans.get(p.i)||addFan(p.i);P.root.visible=a.show;if(!a.show)continue;const k=p.c.h/CHARS[p.i].h;P.root.scale.setScalar(k);P.root.position.set(wx(a.x),a.y/U,[-.3,-.95,-.45][p.row]);P.root.rotation.set(0,a.run?a.face*Math.PI/2:a.face*(.75-p.row*.12),0);P.pose(a.ps,{air:a.y>0,flap:p.c.bird&&a.y>0?Math.sin(tick*.75)*30:undefined,nod:0});P.setMood('win')}}
 function addFan(i){const P=build(CHARS[i]);P.root.visible=false;P.root.traverse(o=>{if(o.isMesh)o.castShadow=false});scene.add(P.root);fans.set(i,P);return P}
 function drawF(f,o){
-  const[p,sp,rot]=poseOf(f),P=person(f.i,f.side,f.L),c=f.c,h=c.h,b=G.ffa?'f'+f.side:f.side?'b':'a',k=h/CHARS[f.i].h,t=f.t,on=f.st==='sp',S1=1/U;P.busy=frame;if(P.ck!==c.k){P.ck=c.k;for(const q of['k1','k2','gun'])if(P.hold[q])P.hold[q].visible=false}if(P.cape)P.cape.rotation.x=lerp(P.cape.rotation.x,clamp(.05+Math.abs(f.vx||0)*.06+(f.st==='sp'?.2:0),0,.75)+Math.sin(tick*.09)*.03,.15);
+  const[p,sp,rot]=poseOf(f),P=person(f.i,f.side,f.L,dOf(f)),c=f.c,h=c.h,b=G.ffa?'f'+f.side:f.side?'b':'a',k=h/CHARS[f.i].h,t=f.t,on=f.st==='sp',S1=1/U;P.busy=frame;if(P.ck!==c.k){P.ck=c.k;for(const q of['k1','k2','gun'])if(P.hold[q])P.hold[q].visible=false}if(P.cape)P.cape.rotation.x=lerp(P.cape.rotation.x,clamp(.05+Math.abs(f.vx||0)*.06+(f.st==='sp'?.2:0),0,.75)+Math.sin(tick*.09)*.03,.15);
   f.pose=mix(f.pose,p,sp);f.rot=lerp(f.rot,rot,.25);
   const x=wx(f.x)+(f.flash?(tick%2?.03:-.03):0),y=f.y/U,face=f.face,spin=on&&c.k==='spin'&&t>8&&t<46,H=P.top*k,lay=Math.min(1,Math.abs(f.rot)/84);
-  const to=face*Math.PI/2;if(P.root.parent!==LAY)LAY.add(P.root);if(G.ffa){const go=f.st==='idle'&&f.y<=0&&Math.abs(f.vx)+Math.abs(f.vz)>.6,ta=go?Math.atan2(f.vx,f.vz*1.6):to;f.yaw=f.yaw===undefined?ta:f.yaw+norm(ta-f.yaw)*.28}else f.yaw=f.yaw===undefined||Math.abs(f.yaw)>4?to:lerp(f.yaw,to,.28);
+  // đứng yên thì hơi quay mặt về phía máy quay cho thấy mặt
+  const to=face*(Math.PI/2-(G.ffa||!['idle','walk','block','dizzy'].includes(f.st)?0:.42*Math.cos(C.yaw)));if(P.root.parent!==LAY)LAY.add(P.root);if(G.ffa){const go=f.st==='idle'&&f.y<=0&&Math.abs(f.vx)+Math.abs(f.vz)>.6,ta=go?Math.atan2(f.vx,f.vz*1.6):to;f.yaw=f.yaw===undefined?ta:f.yaw+norm(ta-f.yaw)*.28}else f.yaw=f.yaw===undefined||Math.abs(f.yaw)>4?to:lerp(f.yaw,to,.28);
   P.root.visible=true;if(f.inv>0&&!c.boss&&!on){const m=fx('inv'+f.side,mesh(()=>new T.RingGeometry(.3,.5,40),()=>basic('#8ff0ff',{transparent:true,opacity:.75,depthWrite:false})));m.rotation.x=-Math.PI/2;m.position.set(wx(f.x),.025,0)}P.root.scale.setScalar(k);P.root.position.set(x,y+lay*.13*k,0);P.root.rotation.set(0,0,0);P.root.rotation.order='YXZ';P.root.rotation.y=f.yaw+(spin?t*.75:0)-wspin(f)*face;P.root.rotation.x=f.rot*D2;
   // bị nhấc hay đang bay thì lộn quanh giữa người chứ không quanh bàn chân
   if(f.st==='fly'||f.st==='held'&&f.y>0){const r=f.rot*D2,q=H*.5;P.root.position.set(x-Math.sin(f.yaw)*Math.sin(r)*q,y+.26*k-Math.cos(r)*q,-Math.cos(f.yaw)*Math.sin(r)*q)}
@@ -234,14 +235,17 @@ document.getElementById('cl').addEventListener('click',()=>quarter(-1));document
 addEventListener('keydown',e=>{if(screen!=='fight'||e.repeat||!document.getElementById('dlg').hidden)return;if(e.code==='KeyQ')quarter(-1);if(e.code==='KeyE')quarter(1)});
 // ảnh chân dung của người đã thay đồ, cho màn hình chọn: vẽ nhờ bằng máy vẽ chính rồi chép ra
 let sn=null;const kept=new Map(),SB=new T.Color('#4a2a72');
-function snap(q,c){const big=q.id==='lkc',w=big?Math.max(120,q.clientWidth)*2:260,h=big?Math.max(120,q.clientHeight)*2:320,k=c.id+c.lk;
+function light(){
   if(!sn){sn=new T.Scene();sn.background=SB;sn.add(new T.HemisphereLight('#eef5ff','#a08672',1.7));for(const[cc,i,x,y,z]of[['#fff3e0',2.6,1.5,3,3.5],['#bcd8ff',2.2,-2,3,-2]]){const d=new T.DirectionalLight(cc,i);d.position.set(x,y,z);sn.add(d)}}
-  if(!sn.environment&&env){sn.environment=env.texture;sn.environmentIntensity=.6}
+  if(!sn.environment&&env){sn.environment=env.texture;sn.environmentIntensity=.6}}
+function mini(q,c,f){light();const P=make(c);P.pose({...POSE.idle,l:0});P.root.rotation.y=f==='x'?-.5:.45;P.root.updateMatrixWorld(true);sn.add(P.root);const H=P.m.H,hd=f==='h'||f==='m',k=hd?H*.56:f==='x'?H*1.12:H*1.3,cm=new T.PerspectiveCamera(20,1,.05,30),y=f==='h'?H*.83:f==='m'?H*.9:H*.55;cm.position.set(0,y+k*.1,k/2/Math.tan(10*D2)+.2);cm.lookAt(0,y,0);R.setPixelRatio(1);R.setSize(200,200,false);R.render(sn,cm);q.width=q.height=200;q.getContext('2d').drawImage(gl,0,0);sn.remove(P.root);P.dispose();pw=ph=0;sn.environment=null}
+function snap(q,c){const big=q.id==='lkc',w=big?Math.max(120,q.clientWidth)*2:260,h=big?Math.max(120,q.clientHeight)*2:320,k=c.id+c.lk;
+light();
   let P=kept.get(k);if(!P){while(kept.size>1){const[a,o]=kept.entries().next().value;o.dispose();kept.delete(a)}P=make(c);kept.set(k,P);P.setMood('calm');P.pose(POSE.idle)}
-  P.root.rotation.y=.72;sn.add(P.root);const H=P.owl?1.36:P.m.H,FH=Math.max(1.5,H*1.24,w<h*.72?H*1.24*.72*h/w*.8:0),cm=new T.PerspectiveCamera(20,w/h,.05,30);cm.position.set(0,H*.5+.15,FH/2/Math.tan(10*D2)+.2);cm.lookAt(0,H*.52,0);
+  P.root.rotation.y=.72;sn.add(P.root);const H=P.owl?1.36:P.m.H,FH=Math.max(1.5,H*1.24,w<h?H*.98*h/w:0),cm=new T.PerspectiveCamera(20,w/h,.05,30);cm.position.set(0,H*.5+.15,FH/2/Math.tan(10*D2)+.2);cm.lookAt(0,H*.52,0);
   R.setPixelRatio(1);R.setSize(w,h,false);R.render(sn,cm);q.width=w;q.height=h;q.getContext('2d').drawImage(gl,0,0);sn.remove(P.root);pw=ph=0;sn.environment=null}
-window.View={snap,draw,fans,front(){C.to=null;C.yaw=0;C.pit=0;C.dist=0;C.x=0;C.px=C.py=C.pz=0},C,R,scene,cam,tuneOff(){quietTune=true},
+window.View={snap,mini,draw,fans,front(){C.to=null;C.yaw=0;C.pit=0;C.dist=0;C.x=0;C.px=C.py=C.pz=0},C,R,scene,cam,tuneOff(){quietTune=true},
   // đứng phía đối diện thì trái phải trên màn hình đảo lại, nên nút bấm cũng đảo theo
   back(was){const c=Math.cos(C.to??C.yaw);return was?c<.12:c<-.12},
   start(demo){C.dist=0;C.x=0;C.lift=0;if(demo)C.pit=0;else{C.yaw=0;C.to=null;C.pit=0}document.getElementById('tip').hidden=demo||!!C.used;if(!demo&&!C.used)setTimeout(()=>document.getElementById('tip').hidden=true,7000)}};
-document.getElementById('load').hidden=true;
+document.getElementById('load').hidden=true;if(screen==='select')selectUI();

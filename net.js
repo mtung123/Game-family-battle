@@ -51,9 +51,9 @@ function netStep(){
 
 const send=p=>NET&&NET.room.presence(p).catch(()=>{});
 // máy kia còn mở bản cũ, chọn võ sĩ không còn trong bản này: cho đứng tạm bằng võ sĩ đầu danh sách để trận vẫn vào được
-const mkPick=(i,p)=>({i,nm:String(p.nm??'').slice(0,14)||CHARS[i].n,L:cleanL(i,p.L),X:cleanX(p.X)});
+const mkPick=(i,p)=>({i,nm:String(p.nm??'').slice(0,14)||CHARS[i].n,L:cleanL(i,p.L),X:cleanX(p.X),D:cleanD(p.D)});
 const cleanPick=p=>p&&Number.isInteger(p.i)&&p.i>=0?mkPick(p.i<N?p.i:0,p):null;
-const myPick=()=>({i:S.sel[0],nm:nameOf(S.sel[0]),L:myL(S.sel[0]),X:myX()});
+const myPick=()=>({i:S.sel[0],nm:nameOf(S.sel[0]),L:myL(S.sel[0]),X:myX(),D:myD(S.sel[0])});
 function netPeers(){
   if(!NET)return;if(NET.ffa)return peersF();const role=netHost()?'g':'h',all=NET.room.peers().filter(p=>!p.sameTab&&p.presence.c===NET.code&&p.presence.r===role);
   let o=all.find(p=>p.peer===NET.opp?.peer)||(NET.opp&&NET.m?null:all[0]);const had=NET.opp?.peer,now=Date.now();
@@ -117,7 +117,7 @@ function netState(){const s=NET?.room.state?.();return s?'Máy chủ ghép phòn
 setInterval(()=>{const e=$('netst');if(e)e.textContent=netState()},1000);
 function oppHTML(){const p=NET?.pick;if(p){const c=CHARS[p.i];return`<div class="slot opp" data-opp="1"><canvas></canvas><div><label>Đối thủ</label><b class="big2">${esc(p.nm)}</b></div><div class="info"><b>${mvNames(p.i,p.L)}</b>${c.q?`<small>${c.q}</small>`:''}${bars(c)}</div></div>`}
   return`<div class="slot opp wait" data-opp="1"><label>${netHost()?'Số phòng, đọc cho đối thủ nhập':'Đang tìm chủ phòng, nhờ chủ phòng giữ game đang mở'}</label><b class="code" data-net="room">${NET?.code||''}</b>${netHost()?'<button data-net="copy">Gửi link mời</button>':''}<small id="netst">${netState()}</small></div>`}
-function oppSlot(){roomLive();const o=document.querySelector('.slot.opp');if(!o)return;o.outerHTML=oppHTML();const c=document.querySelector('.slot.opp canvas');if(c)face(c,NET.pick.i,1,NET.pick.L);netFoot()}
+function oppSlot(){roomLive();const o=document.querySelector('.slot.opp');if(!o)return;o.outerHTML=oppHTML();const c=document.querySelector('.slot.opp canvas');if(c)face(c,NET.pick.i,1,NET.pick.L,NET.pick.D);netFoot()}
 function netFoot(){$('bgo').disabled=!netHost()||!NET?.pick;$('bgo').textContent=netGuest()?'Chờ chủ phòng bắt đầu':NET?.pick?'Vào trận':'Đang chờ đối thủ'}
 document.addEventListener('click',e=>{const a=e.target.closest('[data-net]')?.dataset.net;if(!a)return;
   if(a==='menu')netMenu();else if(a==='new'){wantF=0;netJoin(newCode(),'h')}

@@ -287,3 +287,9 @@ header .wallet,header button{flex:0 0 auto}.is-low #select #ostage{flex:0 1 auto
 .is-por #mv{max-width:calc(100% - 24px)}.is-por #mv div{display:grid;grid-template-columns:auto auto;justify-content:center;column-gap:8px;align-items:baseline}.is-por #mv b{grid-column:1/3;grid-row:1}.is-por #mv small:has(~i:empty){grid-column:1/3}.is-por #mv.two{flex-direction:column;gap:4px}
 #app:not([data-screen=fight]) #mv{display:none}
 @keyframes mvin{from{transform:scale(1.35);opacity:0}}@media(prefers-reduced-motion:reduce){#mv div{animation:none}}
+
+/* Tủ đồ 3D */
+.lkg.do{grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}.lkg.do [data-df=c]{min-height:54px;place-items:center}.lkg.do [data-df=c] .sw{width:34px;height:34px}.sw.old{display:grid;place-items:center;font:800 12px/1 "Be Vietnam Pro",sans-serif;background:#fff}
+.lkg.do:has([data-df=c]){grid-template-columns:repeat(12,1fr)}.lkg.do [data-df=c]{grid-column:span 2;padding:3px}.lkg.do [data-df=h]{grid-column:span 4}
+#slots .lkb+.lkb{margin-top:4px}
+.is-low .lkg.do [data-df=c]{grid-column:span 1;min-height:44px}.is-low .lkg.do [data-df=h]{grid-column:span 2}.is-low .lkg.do [data-df=c] .sw{width:28px;height:28px}

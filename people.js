@@ -226,7 +226,7 @@ function drapeGown(P,ps,hipY){const{o,n:[R,C],y0,wx,zf,zb}=P.gown,{m}=P,h=P.B[0]
     for(let j=0;j<=C;j++){const a=(j/C*2-1)*Math.PI,sn=Math.sin(a),cs=Math.cos(a),r=fl+.016*s*t*Math.sin(a*12),c1=Math.cos(a-hh),w=c1>0?c1**1.5:(-c1)**1.5,q=c1>0?F:K,d=q[0]*w*(c1>0?1:-1);
       pos.setXYZ(k++,sn*(wx+r)+hx*d,y+q[1]*w,cs*((cs>0?zf:zb)+r)+hz*d)}}
   pos.needsUpdate=true;o.geometry.computeVertexNormals()}
-function gownTex(c){return tex(canvas(1024,512,(g,W,H)=>{
+export function gownTex(c){return tex(canvas(1024,512,(g,W,H)=>{
   if(c.pat==='denim'){g.fillStyle=c.bc;g.fillRect(0,0,W,H);for(let i=0;i<1500;i++){g.fillStyle=i%2?'#ffffff10':'#00000014';g.fillRect(Math.random()*W,Math.random()*H,1.5,6)}g.strokeStyle='#dfe6ff';g.lineWidth=2.2;g.setLineDash([9,5]);for(const x of[.485,.515,.33,.34,.66,.67,.12,.88]){g.beginPath();g.moveTo(W*x,0);g.lineTo(W*x,H);g.stroke()}for(const y of[.93,.955]){g.beginPath();g.moveTo(0,H*y);g.lineTo(W,H*y);g.stroke()}g.fillStyle='#ffd45e';for(const y of[.14,.36,.58,.8]){g.beginPath();g.ellipse(W/2,H*y,7,11,0,0,7);g.fill()}return}
   if(c.silk){const gc=c.gc||c.bc;g.fillStyle=gc;g.fillRect(0,0,W,H);for(let i=0;i<72;i++){const x=i*W/72;g.fillStyle=i%3?mul(gc,1.16)+'66':mul(gc,.7)+'88';g.fillRect(x,0,W/72*(.5+(i*7%5)*.12),H)}const R=rnd(6);if(c.gc)for(let i=0;i<16;i++)for(let j=0;j<4;j++){g.save();g.translate((i+(j%2)/2+.3)*W/16,H*(.14+j*.23));g.scale(1.9,3);mai(g,0,0,1.5);g.restore()}else for(let i=0;i<420;i++){const y=R()**.6;g.fillStyle=i%3?'#ffe9b0cc':'#ffffffcc';g.beginPath();g.arc(R()*W,H*y,.8+R()*1.6,0,7);g.fill()}g.fillStyle='#f0dc9a';g.fillRect(0,H*.965,W,H*.035);return}
   const q=g.createLinearGradient(0,0,0,H);q.addColorStop(0,'#f9d5df');q.addColorStop(1,c.bc);g.fillStyle=q;g.fillRect(0,0,W,H);
@@ -352,8 +352,8 @@ export function posePerson(P,ps,o={}){
   B[0].rotation.set(0,-hipY,0);const lean=ps.l*D;B[1].rotation.set(lean*.55,-spin*.45,(ps.s||0)*D,'YXZ');B[2].rotation.set(lean*.45,-spin*.55,0,'YXZ');
   B[3].rotation.set(-lean*.28,ch*.45,0,'YXZ');B[4].rotation.set(-lean*.3+(o.nod||0),ch*.45,o.tilt||0,'YXZ');
   for(const[k,a,sd]of[[5,aF,1],[8,aB,-1]]){const up=s(a[0]),c=Math.cos(a[0]*D),bent=clamp(a[1]/100,0,1),hi=clamp((a[0]-120)/60,0,1),out=(sd>0?ps.oF:ps.oB)||0,rl=(sd>0?ps.rF:ps.rB)||0;
-    qy.setFromAxisAngle(YY,ch*.85+(-sd*(.12+.3*bent)*Math.max(0,up))+sd*out*D);qz.setFromAxisAngle(Z,sd*(.16+.18*bent)*(c>0?1:.0)*(1-hi)+sd*hi*.12);qx.setFromAxisAngle(X,-a[0]*D);B[k].quaternion.copy(qy).multiply(qz).multiply(qx);if(rl)B[k].quaternion.multiply(qz.setFromAxisAngle(YY,sd*rl*D));
-    B[k+1].rotation.set(-a[1]*D,-sd*.25*bent,0);B[k+2].rotation.set(0,-sd*(o.palm??.9)*(1-bent*.3),0)}
+    qy.setFromAxisAngle(YY,ch*.85+(-sd*(.12+.3*bent)*Math.max(0,up))+sd*out*D);qz.setFromAxisAngle(Z,sd*(.16+.18*bent)*(P.blk?.4:1)*(c>0?1:.0)*(1-hi)+sd*hi*.12);qx.setFromAxisAngle(X,-a[0]*D);B[k].quaternion.copy(qy).multiply(qz).multiply(qx);if(rl)B[k].quaternion.multiply(qz.setFromAxisAngle(YY,sd*rl*D));
+    B[k+1].rotation.set(-a[1]*D*(P.blk?.82:1),-sd*.25*bent,0);B[k+2].rotation.set(0,-sd*(o.palm??.9)*(1-bent*.3),0)}
   let low=-9;const reach=[];for(const[k,a,sd]of[[11,ps.lF,1],[14,ps.lB,-1]]){const t=a[0]*D,t2=(a[0]+a[1])*D,d=m.U*Math.cos(t)+m.K*Math.cos(t2);reach.push(d);low=Math.max(low,d)}
   [[11,ps.lF,1],[14,ps.lB,-1]].forEach(([k,a,sd],i)=>{qy.setFromAxisAngle(YY,hipY*.75+sd*.12);qz.setFromAxisAngle(Z,sd*.05);qx.setFromAxisAngle(X,-a[0]*D);B[k].quaternion.copy(qy).multiply(qz).multiply(qx);B[k+1].rotation.set(-a[1]*D,0,0);const g=sst(.3,.0,(low-reach[i])/m.s),t2=(a[0]+a[1])*D;B[k+2].rotation.set(L(clamp(t2*.25,-.4,.5),t2,g),0,0)});
   const lift=o.air?0:0;B[0].position.y=Math.max(low+m.ank,.115*m.s)+lift;
