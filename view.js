@@ -54,6 +54,10 @@ function holdItem(P,key,bone,name,on,set){let o=P.hold[key];if(!o){if(!on)return
 const hand0=a=>a.y*U;
 // hình của tuyệt chiêu từ fx.js: vòng sáng trên sàn, cột sáng, đạo cụ bay và hạt sáng
 // thế tay trước khi mở đền: hai bàn tay có ngón, chụm đầu ngón trước mũi. Gắn vào xương đầu nên luôn nằm trước mặt
+// che đầu: tay khối ngắn nên nâng vai, kéo dài tay một chút rồi bắt chéo cẳng tay trên đỉnh đầu
+function che(P,f){const k=P.che=lerp(P.che||0,f.hi&&f.st==='block'&&G?.adv?1:0,.4);if(!P.B||k<.02&&!P.che1)return;P.che1=k>=.02;const H=[166,-80,.16,1.45];
+  for(const[i,s]of[[5,1],[8,-1]]){const u=P.B[i],e=P.B[i+1];u.userData.py??=u.position.y;u.position.y=u.userData.py+k*H[2];u.scale.y=1+k*(H[3]-1);u.quaternion.slerp(q0.setFromEuler(eu1.set(-H[0]*Math.PI/180,0,s*-.1)),k);e.quaternion.slerp(q0.setFromEuler(eu1.set(0,0,s*H[1]*Math.PI/180)),k)}}
+const eu1=new T.Euler();
 function signHands3(P,q){if(!P.B)return;let g=P.sgn;if(!g){if(!q)return;const m=P.m,k=m.hs,sk=FACE[P.c.id].sk,mt=new T.MeshStandardMaterial({color:sk,roughness:.7}),dk=new T.MeshStandardMaterial({color:mul3(sk,.42),roughness:.8});P.mats.push(mt,dk);g=P.sgn=new T.Group();
     for(const s of[-1,1]){const h=new T.Group();h.userData.s=s;const a=(w,l,d,x,y,z,mt2=mt)=>{const o=new T.Mesh(new T.CapsuleGeometry(w,l,4,10),mt2);o.position.set(s*x,y,z);o.scale.z=d;o.castShadow=true;h.add(o);return o};
       a(.021,.2,1,.006,.1,.012);a(.021,.15,1,.05,.066,.006);a(.009,.17,.8,.028,.07,.018,dk);a(.046,.09,.8,.05,-.085,0);for(let i=0;i<3;i++){const f=a(.024,.05,1,.02+i*.03,-.045-i*.022,.045);f.rotation.z=s*.9}
@@ -121,7 +125,7 @@ function drawF(f,o){
   // hóa kangaroo: ẩn người, hiện con thú dựng sẵn trong cùng gốc
   const kr=roo(f);if(c.k==='roo'&&!P.roo){P.roo=buildRoo(c);P.roo.root.traverse(o=>{if(o.isMesh)o.layers.mask=P.fig.layers.mask});P.root.add(P.roo.root);P.mats.push(...P.roo.mats)}if(P.roo){P.roo.root.visible=!!kr;P.fig.visible=!kr;if(kr)P.roo.pose(kr)}
   const wa=wheelA(f);if(wa){const q=H*.52;P.root.rotation.x=wa;P.root.position.set(x-Math.sin(f.yaw)*Math.sin(wa)*q,y+98*h/U-Math.cos(wa)*q,-Math.cos(f.yaw)*Math.sin(wa)*q);bolts(f).forEach((b,i)=>{for(let j=1;j<b.p.length;j++){const A=[wx(b.p[j-1][0]),b.p[j-1][1]/U,0],B=[wx(b.p[j][0]),b.p[j][1]/U,0];stroke(glow,A,B,b.w*.0055,i%2?'#38c6ff':'#7a6cff');stroke(solid,A,B,b.w*.0019,'#8fe9ff')}})}
-  P.pose(f.pose,{air:f.y>0,flap:c.bird&&f.y>0&&f.st!=='down'?Math.sin(tick*.75)*30:undefined,nod:clamp((f.y-o.y)/400,-.3,.3)*(lay?0:1)});P.setMood(f.expr);const bl=(tick+f.side*70)%210<7&&(f.expr==='calm'||f.expr==='angry');if(bl!==!!P.bl){P.bl=bl;P.blink(bl)}flash(P,f.flash>0);
+  P.pose(f.pose,{air:f.y>0,flap:c.bird&&f.y>0&&f.st!=='down'?Math.sin(tick*.75)*30:undefined,nod:clamp((f.y-o.y)/400,-.3,.3)*(lay?0:1)});che(P,f);P.setMood(f.expr);const bl=(tick+f.side*70)%210<7&&(f.expr==='calm'||f.expr==='angry');if(bl!==!!P.bl){P.bl=bl;P.blink(bl)}flash(P,f.flash>0);
   const hand=i=>(P.root.updateMatrixWorld(true),(P.B||P.tips)[i].getWorldPosition(V(0,0,0)).sub(vz.set(0,OY,OZ)));
   if(c.boss){if(f.st!=='sit'){const m=fx(b+'ray',mesh(()=>new T.PlaneGeometry(3.1,3.1),()=>basic('#ffd23f',{map:rayT??=rays(),transparent:true,opacity:.32,depthWrite:false})));m.material.color.set(f.grown?'#ff5a8a':'#ffd23f');m.scale.setScalar(h);m.position.set(x,y+H*.55,0);va.copy(cam.position).sub(m.position).setY(0).normalize();m.position.addScaledVector(va,-.55);m.quaternion.copy(cam.quaternion);m.rotateZ(tick*.008)}}
   // chiêu xoay, chạy, bay, kiếm, súng nước, ánh nhìn
