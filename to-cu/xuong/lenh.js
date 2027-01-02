@@ -69,7 +69,7 @@ export function hieuAi(cau, a, ids) {
 const BAT = false, MAY_CHU = window.TOCU_MAYCHU ?? 'https://to-cu.to-cu.workers.dev';
 const the = () => { try { return JSON.parse(localStorage.getItem('tocu-mc') || 'null')?.[HS.toi()?.id]?.the || ''; } catch { return ''; } };
 export const coAI = () => !!(window.TOCU_AI ?? BAT);
-const LOI = { 'chua-dang-nhap': 'Cần đăng nhập Tổ Cú mới nhờ AI được. Về sảnh, bấm Tài khoản để đặt mật khẩu nhé.', 'het-luot': 'Hôm nay bạn đã nhờ AI hết lượt. Mai lại nhờ tiếp, còn dựng tay thì cứ dựng thoải mái.', 'het-tien': 'AI của cả nhà hết lượt trong tháng này. Bạn dựng tay nhé.', 'chua-bat': 'AI chưa bật.', 'ai-tu-choi': 'AI không làm được câu này. Bạn thử nói kiểu khác nhé.' };
+const LOI = { 'chua-dang-nhap': 'Cần đăng nhập Tổ Cú mới nhờ AI được. Về sảnh, bấm Tài khoản để đặt mật khẩu nhé.', 'chua-moi': 'Tài khoản này chưa được mở phần AI. Nhờ người lớn trong nhà mở giúp nhé.', 'het-luot': 'Hôm nay bạn đã nhờ AI hết lượt. Mai lại nhờ tiếp, còn dựng tay thì cứ dựng thoải mái.', 'het-tien': 'AI của cả nhà hết lượt trong tháng này. Bạn dựng tay nhé.', 'chua-bat': 'AI chưa bật.', 'ai-tu-choi': 'AI không làm được câu này. Bạn thử nói kiểu khác nhé.' };
 export async function hoiAI(cau, viec, du) {
   const t = the(); if (!t) throw new Error(LOI['chua-dang-nhap']); let r, o;
   try { r = await fetch(MAY_CHU + '/ai', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t }, body: JSON.stringify({ viec, cau: String(cau).slice(0, 400), du }), signal: AbortSignal.timeout?.(90000) }); o = await r.json(); } catch { throw new Error('Chưa nối được tới AI. Bạn thử lại nhé.'); }
