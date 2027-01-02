@@ -70,12 +70,12 @@
 <script src="game.js?v=575fa2fd"></script>
 <script src="adv.js?v=6bce96a1"></script>
 <script src="ai2.js?v=95be557b"></script>
-<script src="hanhtrinh.js?v=c9c59b10"></script>
+<script src="hanhtrinh.js?v=939087af"></script>
 <script type="module">import('./view.js').catch(e=>{console.error(e);document.getElementById('load').textContent='Máy này chưa mở được hình 3D. Bạn thử cập nhật trình duyệt, hoặc chơi bản 2D nhé.'})</script>
 <script>
 // Lưu game vào máy để chơi không cần mạng (sw.js), và tự chuyển sang bản mới khi trên mạng có.
 // Chỉ tải lại khi đang ở menu chính, hoặc lúc mới mở mà chưa chạm gì, không cắt ngang trận đấu.
-(()=>{if(!location.protocol.startsWith('http'))return;const BAN='c1ff04dc61b7',sw=navigator.serviceWorker;let hit=0,busy=0,reg,want,say;
+(()=>{if(!location.protocol.startsWith('http'))return;const BAN='23e22b5dd288',sw=navigator.serviceWorker;let hit=0,busy=0,reg,want,say;
   for(const k of['pointerdown','keydown'])addEventListener(k,()=>hit=1,true);
   const scr=()=>document.getElementById('app')?.dataset.screen==='title',free=()=>scr()&&(!hit||document.getElementById('dlg')?.hidden!==false);
   const note=t=>{if(!say){const p=document.getElementById('title');if(!p)return;say=document.createElement('p');say.id='luu';say.style.cssText='font-size:13px;margin:0';p.append(say)}say.textContent=t};
