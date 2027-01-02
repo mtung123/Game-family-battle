@@ -233,6 +233,7 @@ body.front #cross{display:none}
 #sGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}#sGrid>div{background:#fff;border:3px solid var(--ink);border-radius:12px;padding:5px 4px;color:var(--ink)}#sGrid b{display:block;font-size:24px;line-height:1.2}#sGrid small{display:block;font-size:13px}
 .lmore{flex-wrap:wrap;justify-content:flex-end;max-width:min(520px,calc(100vw - 20px))}#lName{max-width:230px;overflow:hidden;text-overflow:ellipsis}
 .teams.one{grid-template-columns:1fr}.teams.one ul{display:flex;flex-wrap:wrap;gap:4px;justify-content:center}.teams.one li{padding:2px 12px}#netModes{flex-wrap:wrap}.big[disabled]{opacity:.45}
+#bDuck{right:180px;bottom:0;width:58px;height:58px;background:#c4b5fd;font-size:14px}#bDuck.down{background:var(--teal)}body.lobby #bDuck{display:none!important}
 </style>
 </head>
 <body>
@@ -299,6 +300,7 @@ Chạm 4 ô ở dưới để đổi vũ khí.</p>
   <button id="bScope">Ngắm</button>
   <button id="bReload">Nạp</button>
   <button id="bJump">Nhảy</button>
+  <button id="bDuck">Cúi</button>
   <button id="bDash">Lướt</button>
   <button id="bSkill">Chiêu</button>
   <button id="bFire">Bắn</button>
@@ -384,7 +386,7 @@ const W = {
 const SLOTS = [['rifle','shotgun','sniper','minigun','bazooka','bow'], ['pistol','sling','grenade','smoke'], ['sword','hammer','knife','axe'], ['medkit','shield','potion']];
 const SLOT_NAMES = ['Vũ khí chính','Vũ khí phụ','Cận chiến','Hỗ trợ'];
 const SKILL = {
-  rifle:{name:'Bão Bọt', desc:'bắn nhanh gấp 3, không rung tay trong 2,5 giây'},
+  rifle:{name:'Bão Bọt', desc:'bắn nhanh gấp 3 trong 2,5 giây, không rung tay, mỗi viên nhẹ hơn'},
   shotgun:{name:'Vòi Rồng', desc:'phun một luồng nước hất văng rô-bốt ở gần'},
   sniper:{name:'Mắt Đại Bàng', desc:'nạp đạn ngay, phát tiếp theo mạnh gấp đôi'},
   minigun:{name:'Quay Điên', desc:'3 giây không cần quay nòng, không tốn đạn'},
@@ -1022,7 +1024,7 @@ function fighter(){ return {pos:new THREE.Vector3(), vel:new THREE.Vector3(), ya
 const P=fighter(); P.maxHp=1000; P.isP=true; P.team=0;
 function resetKit(f){
   f.st=f.load.map(id=>{ const w=W[id]; return {ammo:w.mag||0, reloadT:0, charges:w.charges||0}; });
-  f.cur=0; f.prev=0; f.cd=0.3; f.skillCd=[0,0,0,0]; f.boostT=0; f.freeT=0; f.power=0; f.omniT=0; f.superT=0; f.swordT=0; f.rageT=0; f.slowT=0; f.spin=0; f.shieldT=0; f.shieldCd=0; f.speedT=0; f.useT=0; f.swingT=0;
+  f.duck=false; if(f.isP) setDuck(false); f.cur=0; f.prev=0; f.cd=0.3; f.skillCd=[0,0,0,0]; f.boostT=0; f.freeT=0; f.power=0; f.omniT=0; f.superT=0; f.swordT=0; f.rageT=0; f.slowT=0; f.spin=0; f.shieldT=0; f.shieldCd=0; f.speedT=0; f.useT=0; f.swingT=0;
 }
 const curW = f => W[f.load[f.cur]];
 
@@ -1074,6 +1076,7 @@ function animHuman(f,dt){
   if(f.hd) f.hd.rotation.x=tilt*0.6;
   if(melee){ const k=Math.sin(Math.max(0,Math.min(1,f.swingT/0.25))*Math.PI); R1.rotation.set(-0.75-k*0.9,0,0); R1.userData.e.rotation.x=-0.55+k*0.4; L1.rotation.set(sw*0.9-0.1,0,0.08); L1.userData.e.rotation.x=-0.5*f.go-0.1; }
   else { R1.rotation.set(-0.85,0,0.1); R1.userData.e.rotation.x=-0.65; L1.rotation.set(-1.15,0,-0.55); L1.userData.e.rotation.x=-0.45; }
+  lowTick(f,dt); poseLow(f);
 }
 // luôn có súng trên người: đang cầm món khác thì súng chính đeo sau lưng
 function backGun(f){
@@ -1190,7 +1193,7 @@ function spawnProj(owner,w,id,from,dir,extraUp){
   projs.push({m,p:from.clone(),v,w,id,owner,t:0});
   if(NET) netProj(owner,w,id,from,dir,extraUp);
 }
-function inBody(t,p){ const k=t.big||1; return Math.hypot(p.x-t.pos.x,p.z-t.pos.z)<0.5*k && p.y>t.pos.y && p.y<t.pos.y+1.9*k; }
+function inBody(t,p){ const k=t.big||1; return Math.hypot(p.x-t.pos.x,p.z-t.pos.z)<0.5*k && p.y>t.pos.y && p.y<t.pos.y+(1.9-0.6*lowOf(t))*k; }
 const pFrom=new THREE.Vector3(), pDir=new THREE.Vector3();
 function updateProjs(dt){
   for(let i=projs.length-1;i>=0;i--){
@@ -1203,7 +1206,7 @@ function updateProjs(dt){
       const tgt = state==='fight' ? enemiesOf(q.owner).find(t=>inBody(t,q.p)) : null;
       if(tgt){
         if(w.type==='throw'){ if(!w.smoke){ explode(q); done=true; } else q.v.multiplyScalar(-0.2); }
-        else { const head=q.p.y>tgt.pos.y+1.25*(tgt.big||1); const d=w.dmg*(head?(w.head||1.6):1); if(q.owner.isP){ stats.hits++; if(head) stats.head++; } dealDamage(tgt,d,head,q.owner,q.p); if(w.splash) explode(q,tgt); else burst(q.p,w.color,6); done=true; }
+        else { const head=q.p.y>tgt.pos.y+(1.25-0.48*lowOf(tgt))*(tgt.big||1); const d=w.dmg*(head?(w.head||1.6):1); if(q.owner.isP){ stats.hits++; if(head) stats.head++; } dealDamage(tgt,d,head,q.owner,q.p); if(w.splash) explode(q,tgt); else burst(q.p,w.color,6); done=true; }
         break;
       }
       pDir.copy(q.p).sub(pFrom); const len=pDir.length();
@@ -1515,7 +1518,7 @@ function coopStart(M){
   WV={n:M.fr-1,from:M.fr,passed:0,rest:0,togo:0,total:1,spawnT:0,left:0,calm:0,hp:0,boss:null,D:waveDiff(M.fr),clr:M.fr-1,mark:9,pl:M.ro.length,t0:0}; document.body.classList.add('wave');
 }
 const wvPack=()=>[WV.n,WV.left,WV.total,r2(Math.max(0,WV.rest)),WV.clr];
-const mobPack=()=>[Date.now()-NET.t0,NET.k,bots.filter(b=>b.mob&&b.alive).map(b=>[b.mi,b.gen,r2(b.pos.x),r2(b.pos.y),r2(b.pos.z),r2(b.yaw),r2(b.pitch),Math.ceil(b.hp),b.maxHp,b.cur,ALLW.indexOf(b.load[b.cur]),(b.boss?1:0)|(b.shieldT>0?2:0)|(b.omniT>0?4:0)])];
+const mobPack=()=>[Date.now()-NET.t0,NET.k,bots.filter(b=>b.mob&&b.alive).map(b=>[b.mi,b.gen,r2(b.pos.x),r2(b.pos.y),r2(b.pos.z),r2(b.yaw),r2(b.pitch),Math.ceil(b.hp),b.maxHp,b.cur,ALLW.indexOf(b.load[b.cur]),(b.boss?1:0)|(b.shieldT>0?2:0)|(b.omniT>0?4:0)|(b.duck?8:0)])];
 function takeMobs(q){
   if(!coop() || !playing() || !Array.isArray(q) || q[1]!==NET.k || !Number.isFinite(q[0]) || q[0]<=WV.t0 || !Array.isArray(q[2])) return; WV.t0=q[0];
   const now=Date.now(), seen=new Set(); let boss=null;
@@ -1524,7 +1527,7 @@ function takeMobs(q){
     const d=now-s[0], dd=now-q[0]; f.off=f.off===null||dd<f.off?dd:f.off+(dd-f.off)*0.03; if(f.hear) f.gap+=(Math.min(300,now-f.hear)-f.gap)*0.1; f.hear=now;
     f.buf.push({t:q[0],x:num(s[2],-AW,AW),y:num(s[3],0,40),z:num(s[4],-AD,AD),yaw:s[5],p:num(s[6],-1.5,1.5)}); if(f.buf.length>12) f.buf.shift();
     const c=s[9]>=0&&s[9]<4?s[9]|0:0, id=ALLW[s[10]]||STARTER[c]; if(f.cur!==c || f.load[c]!==id){ f.cur=c; f.load[c]=id; f.gunId=''; } setBotGun(f);
-    f.maxHp=num(s[8],1,500000); f.hp=num(s[7],0,f.maxHp); f.sh=s[11]&6; f.omniT=s[11]&4?0.5:0; if(f.boss) boss=f; }
+    f.maxHp=num(s[8],1,500000); f.hp=num(s[7],0,f.maxHp); f.sh=s[11]&6; f.duck=!!(s[11]&8); f.omniT=s[11]&4?0.5:0; if(f.boss) boss=f; }
   for(const f of bots) if(f.mob && f.alive && !seen.has(f)){ f.alive=false; f.hp=0; burst(tmpV2.copy(f.pos).setY(f.pos.y+1),0xff7b00,25); if(f.boss){ sfx('win'); boomFx(tmpV.copy(f.pos).setY(2),9,f.boss.color); } }
   WV.boss=boss;
 }
@@ -1677,7 +1680,7 @@ function dash(){
   dashDir.set(-sy*f+cy*s,0,-cy*f-sy*s).normalize();
   P.dashT=0.22; P.dashCd=1.8; sfx('dash');
 }
-function jump(){ if(P.ground && P.alive && (state==='fight'||state==='lobby')){ P.vel.y=P.superT>0?11:8.2; P.ground=false; sfx('jump'); } }
+function jump(){ if(P.ground && P.alive && (state==='fight'||state==='lobby')){ if(P.duck) setDuck(false); P.vel.y=P.superT>0?11:8.2; P.ground=false; sfx('jump'); } }
 const fwd=new THREE.Vector3(), dirV=new THREE.Vector3(), eyeV=new THREE.Vector3(), muzzle=new THREE.Vector3();
 function useCurrent(f){
   const id=f.load[f.cur], w=W[id], s=f.st[f.cur], isP=f.isP;
@@ -1767,7 +1770,7 @@ function gunSkill(f,id,w,s){
       for(let i=0;i<5;i++){ const a=i/5*Math.PI*2, r=i?1.9:0; spawnProj(f,RPG_RAIN,'rpg',new THREE.Vector3(cx+Math.cos(a)*r,13+i*2.2,cz+Math.sin(a)*r),new THREE.Vector3(0,-1,0),0); } sfx('bazooka',v); break; }
     case 'laser': { skillAim(f); const from=skFrom.clone(), dir=skDir.clone(); ray.set(from,dir); ray.far=90; const h=ray.intersectObjects([...solidMeshes,floor],false)[0]; const end=h?h.point.clone():from.clone().addScaledVector(dir,90);
       const bs=isP&&view?view.userData.tip.getWorldPosition(new THREE.Vector3()):from; beam(bs,end,isP?0.14:0.28,0.8); sfx('laserBig',v); if(NET) fEmit(f,'b',r2(from.x),r2(from.y-0.25),r2(from.z),r2(end.x),r2(end.y),r2(end.z));
-      for(const t of enemiesOf(f)){ evP.copy(t.pos); evP.y+=1; if(segDist(from,end,evP)<1){ const got=dealDamage(t,45,false,f,f.pos); if(isP&&got>0) stats.hits++; } } break; }
+      for(const t of enemiesOf(f)){ evP.copy(t.pos); evP.y+=1-0.4*lowOf(t); if(segDist(from,end,evP)<1){ const got=dealDamage(t,45,false,f,f.pos); if(isP&&got>0) stats.hits++; } } break; }
   }
   gunSkillFx(id,f.pos,fx,fz);
 }
@@ -1867,7 +1870,7 @@ function holeTick(dt){
 }
 function pierceSkill(f,w){
   skillAim(f); const from=skFrom.clone(), end=from.clone().addScaledVector(skDir,90), tip=from.clone().addScaledVector(skDir,1.2); beam(tip,end,0.2,0.5); glow(tip,w.color,1.1,0.12); sfx('laserBig',f.isP?1:0.6); if(NET) fEmit(f,'b',...[tip,end].flatMap(v=>[v.x,v.y,v.z]).map(r2));
-  for(const t of enemiesOf(f)){ const k=t.big||1; evP.copy(t.pos); evP.y+=k; if(segDist(from,end,evP)<0.9*k){ const got=dealDamage(t,80,false,f,f.pos); if(f.isP&&got>0) stats.hits++; } }
+  for(const t of enemiesOf(f)){ const k=t.big||1; evP.copy(t.pos); evP.y+=k-0.4*lowOf(t); if(segDist(from,end,evP)<0.9*k){ const got=dealDamage(t,80,false,f,f.pos); if(f.isP&&got>0) stats.hits++; } }
 }
 
 function swordHit(f){
@@ -1912,13 +1915,29 @@ function updateUse(f,dt){
   f.useT-=dt;
   if(f.useT<=0){ const w=curW(f), s=f.st[f.cur]; if(w.type==='heal' && s.charges>0){ s.charges--; f.hp=Math.min(f.maxHp,f.hp+w.heal); sfx('heal', f.isP?1:0.6); if(f.isP){ healFx(); buildSlots(true); backFromUtility(); } } }
 }
+// ================= cúi người: thấp xuống thật, chạy chậm, khó trúng đạn hơn =================
+// f.duck: đang cúi hay không; f.low: 0 đứng thẳng, 1 cúi hẳn (chuyển dần)
+const lowOf=f=>f.low||0;
+function setDuck(on){ if(on && (!P.alive || state==='lobby')) return; P.duck=on; $('bDuck').classList.toggle('down',on); $('bDuck').textContent=on?'Đứng':'Cúi'; }
+function toggleDuck(){ setDuck(!P.duck); }
+function lowTick(f,dt){ const w=f.duck&&f.alive!==false?1:0, l=lowOf(f); f.low=l+(w-l)*Math.min(1,dt*14); if(Math.abs(w-f.low)<0.01) f.low=w; }
+function poseLow(f){
+  const k=lowOf(f); if(!k && !f.wasLow) return; f.wasLow=k>0; const a=f.up.rotation.x+0.45*k, [body,base,head]=f.parts||[];
+  f.up.rotation.x=a; f.up.position.y+=0.76-0.5*k-0.76*Math.cos(0.45*k); f.up.position.z=-0.76*Math.sin(0.45*k); if(f.hd) f.hd.rotation.x-=0.35*k;
+  f.leg.forEach((g,i)=>{ g.position.y=0.76-0.5*k; g.rotation.x=g.rotation.x*(1-0.6*k)-(i?1.5:0.9)*k; g.userData.k.rotation.x=g.userData.k.rotation.x*(1-0.6*k)+(i?2.1:2.2)*k; });
+  f.arm.forEach(g=>{ g.rotation.x-=0.3*k; });
+  if(body){ body.position.set(0,0.72-0.24*k,0.05*k); body.scale.y=1-0.3*k; base.position.y=0.3-0.06*k; head.position.set(0,1.5-0.5*k,0.28*k); }
+  if(f.tag) f.tag.position.y=2.4-0.6*k;
+}
 function updateBotMatrices(){ for(const b of bots) b.model.updateMatrixWorld(true); }
+// Bão Bọt bắn nhanh gấp 3 nhưng mỗi viên nhẹ hơn, tổng sát thương chỉ nhỉnh hơn bắn thường một chút
+const boostCut=f=>f.boostT>0 && f.load[f.cur]==='rifle'?0.4:1;
 function playerHitscan(w){
   camera.updateMatrixWorld(); updateBotMatrices();
   camera.getWorldDirection(fwd); eyeV.copy(camera.position);
   myTip().getWorldPosition(muzzle);
   if(scoped && w.zoom>2){ muzzle.copy(eyeV).addScaledVector(fwd,0.3); muzzle.y-=0.15; }
-  const spread=w.spread*(scoped?0.35:1)*(P.ground?1:1.6)*(P.boostT>0?0.2:1);
+  const spread=w.spread*(scoped?0.35:1)*(P.ground?1:1.6)*(P.boostT>0?0.2:1)*(P.duck?0.7:1);
   const targets=[...solidMeshes,floor,...enemyParts(P)];
   const dmgBy=new Map(), pts=[]; let anyHead=false;
   for(let i=0;i<w.pellets;i++){
@@ -1938,7 +1957,7 @@ function playerHitscan(w){
   if(NET) netShot(pts);
   if(dmgBy.size){
     stats.hits++; if(anyHead) stats.head++;
-    const mul = (P.power>0?2:1)*(P.rageT>0?1.5:1); P.power=0;
+    const mul = (P.power>0?2:1)*(P.rageT>0?1.5:1)*boostCut(P); P.power=0;
     for(const [t,d] of dmgBy) { if(w.slow) slowHit(t,w.slow); dealDamage(t,d*mul,anyHead,P,P.pos); }
   }
 }
@@ -1972,28 +1991,28 @@ const PREF_DIST={rifle:13, shotgun:5, sniper:26, minigun:11, bazooka:12, bow:18,
 const botEye=new THREE.Vector3(), tChest=new THREE.Vector3(), tHead=new THREE.Vector3(), toT=new THREE.Vector3(), aimV=new THREE.Vector3();
 function pickTarget(b){
   let best=null, bs=1e9; botEye.copy(b.pos); botEye.y+=1.5;
-  for(const t of enemiesOf(b)){ tChest.copy(t.pos); tChest.y+=1.1; let sc=t.pos.distanceTo(b.pos); if(!clearLine(botEye,tChest,true)) sc*=1.8; if(t.isP) sc*=0.9; if(sc<bs){ bs=sc; best=t; } }
+  for(const t of enemiesOf(b)){ tChest.copy(t.pos); tChest.y+=1.1-0.45*lowOf(t); let sc=t.pos.distanceTo(b.pos); if(!clearLine(botEye,tChest,true)) sc*=1.8; if(t.isP) sc*=0.9; if(sc<bs){ bs=sc; best=t; } }
   return best;
 }
 function botHitscan(b,w){
   const D=diff(), t=b.target; if(!t) return;
   b.gun.userData.tip.getWorldPosition(muzzle);
   sfx(b.load[b.cur],Math.max(0.15,1-P.pos.distanceTo(b.pos)/50)*0.7);
-  tChest.copy(t.pos); tChest.y+=1.1;
+  tChest.copy(t.pos); tChest.y+=1.1-0.45*lowOf(t);
   const tSpeed=Math.hypot(t.vel.x,t.vel.z);
   const rangeF=Math.min(1,Math.max(0.15,1.15-b.dist/w.range));
-  const p=D.hit*rangeF*(tSpeed>3?0.75:1)*(t.ground?1:0.7)*(b.ground?1:0.7)*(w.spin?0.8:1)*(b.boostT>0?1.3:1)*botFocus(b);
+  const p=D.hit*rangeF*(tSpeed>3?0.75:1)*(t.ground?1:0.7)*(1-0.45*lowOf(t))*(b.ground?1:0.7)*(w.spin?0.8:1)*(b.boostT>0?1.3:1)*botFocus(b);
   let dmg=0, head=false; mobTracer(b,[tChest.x+Math.random()-0.5,tChest.y+Math.random()*0.8-0.4,tChest.z+Math.random()-0.5]);
   for(let i=0;i<w.pellets;i++){
     if(Math.random()<p){ const hd=Math.random()<(w.dmg>=60?0.06:0.14); dmg+=w.dmg*(hd?1.6:1)*(b.dist>w.range?0.5:1); if(hd) head=true; tracer(muzzle,tmpV2.copy(tChest).add(tmpV.set(Math.random()-0.5,Math.random()*0.6-0.3,Math.random()-0.5).multiplyScalar(0.5)),w.color); }
     else if(i<3) tracer(muzzle,tmpV2.copy(tChest).add(tmpV.set(Math.random()-0.5,Math.random()-0.3,Math.random()-0.5).multiplyScalar(2.6)),w.color);
   }
-  if(b.power>0 && dmg>0) dmg*=2; b.power=0; if(b.rageT>0) dmg*=1.5; if(w.slow && dmg>0) slowHit(t,w.slow);
+  if(b.power>0 && dmg>0) dmg*=2; b.power=0; if(b.rageT>0) dmg*=1.5; dmg*=boostCut(b); if(w.slow && dmg>0) slowHit(t,w.slow);
   if(dmg>0) dealDamage(t,dmg,head,b,b.pos);
 }
 function botAimDir(b,speed,grav,err){
   const t=b.target, tt=b.dist/speed;
-  aimV.copy(t.pos).addScaledVector(t.vel,tt*0.7); aimV.y+=1.1;
+  aimV.copy(t.pos).addScaledVector(t.vel,tt*0.7); aimV.y+=1.1-0.45*lowOf(t);
   aimV.x+=(Math.random()-0.5)*err*2; aimV.z+=(Math.random()-0.5)*err*2; aimV.y+=(Math.random()-0.5)*err;
   aimV.y+=0.5*grav*tt*tt;
   botEye.copy(b.pos); botEye.y+=1.5;
@@ -2040,7 +2059,7 @@ const autoGun=w=>w.type==='hit' && w.rate>=4;
 function freeSpot(x,z){ return Math.abs(x)<AW-0.8 && Math.abs(z)<AD-0.8 && !solids.some(s=>s.y0<1.6 && s.y1>0.3 && x+0.5>s.x0 && x-0.5<s.x1 && z+0.5>s.z0 && z-0.5<s.z1); }
 // tìm chỗ gần nhất đi thẳng tới được mà đối thủ không nhìn thấy
 function findCover(b,t){
-  covT.copy(t.pos).setY(t.pos.y+1.5); covA.copy(b.pos).setY(b.pos.y+0.9); let best=null, bs=1e9; const a0=Math.random()*6.28;
+  covT.copy(t.pos).setY(t.pos.y+1.5-0.5*lowOf(t)); covA.copy(b.pos).setY(b.pos.y+0.9); let best=null, bs=1e9; const a0=Math.random()*6.28;
   for(let i=0;i<14;i++){
     const a=a0+i/14*Math.PI*2, r=2+(i%3)*2.2, x=b.pos.x+Math.cos(a)*r, z=b.pos.z+Math.sin(a)*r;
     if(r>bs || !freeSpot(x,z)) continue;
@@ -2087,7 +2106,7 @@ function updateBot(b,dt){
   const t=b.target;
   tickKit(b,dt);
   if(!t){ b.vel.x*=0.8; b.vel.z*=0.8; physics(b,dt); return; }
-  botEye.copy(b.pos); botEye.y+=1.5; tChest.copy(t.pos); tChest.y+=1.1; tHead.copy(t.pos); tHead.y+=1.6;
+  botEye.copy(b.pos); botEye.y+=1.5-0.5*lowOf(b); tChest.copy(t.pos); tChest.y+=1.1-0.45*lowOf(t); tHead.copy(t.pos); tHead.y+=1.6-0.6*lowOf(t);
   b.see = clearLine(botEye,tChest,true) || clearLine(botEye,tHead,true);
   toT.copy(t.pos).sub(b.pos); toT.y=0; b.dist=toT.length(); toT.normalize();
   if(b.see){ b.seeT+=dt; b.lastSeen.copy(t.pos); } else b.seeT=Math.max(0,b.seeT-dt*2);
@@ -2115,6 +2134,7 @@ function updateBot(b,dt){
     if(tmpV.length()<1.5) b.lastSeen.copy(t.pos);
     move.copy(tmpV.normalize());
   }
+  b.duck=!b.big && !!b.cover && move.lengthSq()<0.01;
   // keep a little space from teammates
   for(const o of bots){ if(o===b || !o.alive || o.team!==b.team) continue; const dx=b.pos.x-o.pos.x, dz=b.pos.z-o.pos.z, d=Math.hypot(dx,dz); if(d<1.6 && d>0.01){ move.x+=dx/d*0.8; move.z+=dz/d*0.8; } }
   if(move.lengthSq()>0) move.normalize();
@@ -2200,7 +2220,7 @@ $('info').addEventListener('click',e=>{ const b=e.target.closest('#buy'); if(!b)
 $('modes').addEventListener('click',e=>{ const b=e.target.closest('.chip'); if(!b) return; pref.n=+b.dataset.n; pref.g=0; savePref(); paintMenu(); sfx('pick'); });
 $('autos').addEventListener('click',e=>{ const b=e.target.closest('.chip'); if(!b) return; pref.a=b.dataset.a==='1'; savePref(); paintMenu(); sfx('pick'); });
 $('diffs').addEventListener('click',e=>{ const b=e.target.closest('.chip'); if(!b) return; pref.d=+b.dataset.d; savePref(); paintMenu(); sfx('pick'); });
-if(!TOUCH) $('howTxt').textContent='Bấm vào màn hình để khoá chuột.\nW A S D để chạy, chuột để ngắm, bấm chuột để bắn hoặc dùng đồ, chuột phải để ngắm xa, phím 1 2 3 4 hoặc lăn chuột để đổi đồ, Space để nhảy, Shift để lướt, F để dùng chiêu, R để nạp đạn, Esc để tạm dừng.';
+if(!TOUCH) $('howTxt').textContent='Bấm vào màn hình để khoá chuột.\nW A S D để chạy, chuột để ngắm, bấm chuột để bắn hoặc dùng đồ, chuột phải để ngắm xa, phím 1 2 3 4 hoặc lăn chuột để đổi đồ, C để cúi, Space để nhảy, Shift để lướt, F để dùng chiêu, R để nạp đạn, Esc để tạm dừng.';
 
 function slotCount(i){ const w=W[P.load[i]], s=P.st[i]; if(!s) return '';
   if(w.type==='hit'||w.type==='proj') return s.reloadT>0?'…':String(s.ammo);
@@ -2250,6 +2270,7 @@ holdBtn($('bFire'),()=>firing=true,()=>{ firing=false; firedOnce=false; },true);
 holdBtn($('bFireL'),()=>firing=true,()=>{ firing=false; firedOnce=false; },false);
 holdBtn($('bJump'),jump,null,false);
 holdBtn($('bDash'),dash,null,false);
+$('bDuck').addEventListener('pointerdown',e=>{ e.preventDefault(); e.stopPropagation(); initAudio(); toggleDuck(); });
 holdBtn($('bSkill'),()=>useSkill(P),null,false);
 holdBtn($('bReload'),()=>reload(P),null,false);
 holdBtn($('bScope'),()=>setScope(!scoped),null,false);
@@ -2270,6 +2291,7 @@ addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT') return;
   keys[e.code]=true;
   if(e.code==='Space'){ jump(); if(state!=='menu') e.preventDefault(); }
+  if(e.code==='KeyC' && !e.repeat) toggleDuck();
   if(e.code==='KeyR' && P.load.length) reload(P);
   if(e.code==='KeyF' && P.load.length) useSkill(P);
   if(e.code==='Enter' && state==='lobby' && nearKey){ if(document.pointerLockElement) document.exitPointerLock(); $('near').click(); }
@@ -2315,8 +2337,8 @@ function updatePlayer(dt,canMove){
   const m=Math.hypot(f,s); if(m>1){ f/=m; s/=m; }
   const sy=Math.sin(P.yaw), cy=Math.cos(P.yaw);
   wish.set(-sy*f+cy*s,0,-cy*f-sy*s);
-  const speed=6.5*(scoped?0.5:1)*(P.superT>0?1.7:P.speedT>0?1.35:1)*(w.spin&&P.spin>0?0.6:1)*(w.fast||1)*(P.useT>0?0.6:1)*(P.slowT>0?0.4:1);
-  const acc=P.ground?14:4;
+  const speed=6.5*(scoped?0.5:1)*(P.superT>0?1.7:P.speedT>0?1.35:1)*(w.spin&&P.spin>0?0.6:1)*(w.fast||1)*(P.useT>0?0.6:1)*(P.slowT>0?0.4:1)*(P.duck?0.55:1);
+  const acc=P.ground?14:4; if(P.duck && P.dashT>0) setDuck(false); lowTick(P,dt);
   P.dashCd=Math.max(0,P.dashCd-dt);
   if(P.dashT>0){ P.dashT-=dt; P.vel.x=dashDir.x*20; P.vel.z=dashDir.z*20; }
   else { P.vel.x+=(wish.x*speed-P.vel.x)*Math.min(1,acc*dt); P.vel.z+=(wish.z*speed-P.vel.z)*Math.min(1,acc*dt); }
@@ -2324,7 +2346,7 @@ function updatePlayer(dt,canMove){
   $('bDash').classList.toggle('cool', P.dashCd>0);
   { const c=P.skillCd[P.cur]; $('bSkill').classList.toggle('cool', c>0); $('bSkill').textContent = c>0?Math.ceil(c)+'s':'Chiêu'; $('skillKey').textContent = c>0?`Chiêu ${SKILL[P.load[P.cur]].name}: ${Math.ceil(c)} giây`:`F: chiêu ${SKILL[P.load[P.cur]].name}`; }
   if(canMove && keys.Space) jump();
-  camera.position.set(P.pos.x,P.pos.y+EYE,P.pos.z);
+  camera.position.set(P.pos.x,P.pos.y+EYE-0.6*lowOf(P),P.pos.z);
   camera.rotation.set(P.pitch,P.yaw,0);
   tickKit(P,dt);
   const onT = state==='fight' && aimOnBot(w);
@@ -2399,7 +2421,7 @@ function syncMe(dt){
   const on=outside() && state!=='over' && state!=='menu';
   if(!on){ if(PM) PM.model.visible=false; if(view && P.alive && !scoped) view.visible=true; document.body.classList.toggle('front',false); return false; }
   if(!PM) PM=makeBot(0,3);
-  PM.load=P.load; PM.cur=P.cur; PM.pitch=P.pitch; PM.swingT=P.swingT; if(PM.gunId!==P.load[P.cur]) PM.gunId=''; setBotGun(PM);
+  PM.duck=P.duck; PM.load=P.load; PM.cur=P.cur; PM.pitch=P.pitch; PM.swingT=P.swingT; if(PM.gunId!==P.load[P.cur]) PM.gunId=''; setBotGun(PM);
   PM.model.visible=true; PM.model.position.copy(P.pos); PM.model.rotation.y=P.yaw+Math.PI; animHuman(PM,dt); PM.shieldMesh.visible=P.shieldT>0;
   if(PM.gun){ if(PM.gun.userData.melee) PM.gun.rotation.x=0.9-Math.sin((P.swingT/0.25)*Math.PI)*1.2; if(PM.gun.userData.spinner) PM.gun.userData.spinner.rotation.z+=dt*P.spin*40; }
   if(view) view.visible=false; document.body.classList.toggle('front',pref.v===1);
@@ -2463,7 +2485,7 @@ function loop(t){
 // Người tạo phòng (chủ phòng) giữ tỉ số, đồng hồ và danh sách người chơi, rồi chuyển trạng thái của mọi máy cho nhau.
 // Mỗi máy tự chạy nhân vật của mình và tự trừ máu mình; máy bắn trúng chỉ báo "trúng ai, bao nhiêu".
 // Đường truyền nằm ở room.js. Gói có thể rơi, nên trạng thái luôn gửi trọn và sự kiện được gửi lặp kèm số thứ tự.
-const NV=6, WEB='https://mtung123.github.io/Game-family-battle/ban-sung/';
+const NV=7, WEB='https://mtung123.github.io/Game-family-battle/ban-sung/';
 const ONWEB=!!window.SanDauRoom && /(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname);
 const PREP_WAIT=window.SD_PREP||12000;   // đủ người thì còn chừng này để chọn đồ
 const DELAY_OFF=6000;              // im lặng quá lâu thì coi như đã ra khỏi hiệp
@@ -2573,7 +2595,7 @@ addEventListener('pagehide',()=>{ if(NET) NET.room.leave(); });
 // ---------- gửi và nhận ----------
 const LOADX=f=>f.load.map((id,i)=>SLOTS[i].indexOf(id));
 function packMe(){
-  const fl=(P.alive?1:0)|(P.shieldT>0?2:0)|(P.omniT>0?4:0)|(P.st[P.cur]&&P.st[P.cur].reloadT>0?8:0);
+  const fl=(P.alive?1:0)|(P.shieldT>0?2:0)|(P.omniT>0?4:0)|(P.st[P.cur]&&P.st[P.cur].reloadT>0?8:0)|(P.duck?16:0);
   return [Date.now()-NET.t0,NET.M.rd,r2(P.pos.x),r2(P.pos.y),r2(P.pos.z),r2(P.yaw+Math.PI),r2(P.pitch),Math.ceil(P.hp),P.cur,fl,NET.M.k,...LOADX(P)];
 }
 function netEmit(kind,...a){ if(NET && NET.k) NET.ev.push([++NET.evN,kind,...a,Date.now()]); }   // phần tử cuối là giờ tạo, bỏ đi khi gửi
@@ -2767,7 +2789,7 @@ function takeState(id,s){
   b.push({t:s[0],x:num(s[2],-AW,AW),y:num(s[3],0,40),z:num(s[4],-AD,AD),yaw:s[5],p:num(s[6],-1.5,1.5)}); if(b.length>12) b.shift();
   const load=s.slice(11).map((x,i)=>SLOTS[i][x]||STARTER[i]); if(load.join()!==f.load.join()){ f.load=load; f.gunId=''; }
   const cur=s[8]>=0&&s[8]<4?s[8]|0:0; f.cur=cur; setBotGun(f);
-  f.hp=num(s[7],0,f.maxHp); f.sh=s[9]&6; f.omniT=s[9]&4?0.5:0;
+  f.hp=num(s[7],0,f.maxHp); f.sh=s[9]&6; f.duck=!!(s[9]&16); f.omniT=s[9]&4?0.5:0;
   if(f.alive && !(s[9]&1)){ f.alive=false; burst(tmpV2.copy(f.pos).setY(f.pos.y+1),f.team?0xff7b00:0x22b8cf,25); } else if(s[9]&1) f.alive=true;
 }
 function netPuppets(dt){
