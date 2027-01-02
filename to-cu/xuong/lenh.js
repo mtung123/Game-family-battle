@@ -74,13 +74,19 @@ export function hieuAi(cau, a, ids) {
 
 // ---- hỏi AI qua máy chủ của Tổ Cú (may-chu/src/ai.js). Khoá API chỉ nằm ở máy chủ, không bao giờ ở trang này ----
 // BAT = true khi máy chủ đã có khoá. Phải đăng nhập mới hỏi được.
-const BAT = false, MAY_CHU = window.TOCU_MAYCHU ?? 'https://to-cu.to-cu.workers.dev';
+const BAT = true, MAY_CHU = window.TOCU_MAYCHU ?? 'https://to-cu.to-cu.workers.dev';
 const the = () => { try { return JSON.parse(localStorage.getItem('tocu-mc') || 'null')?.[HS.toi()?.id]?.the || ''; } catch { return ''; } };
 export const coAI = () => !!(window.TOCU_AI ?? BAT);
 const LOI = { 'chua-dang-nhap': 'Cần đăng nhập Tổ Cú mới nhờ AI được. Về sảnh, bấm Tài khoản để đặt mật khẩu nhé.', 'chua-moi': 'Tài khoản này chưa được mở phần AI. Nhờ người lớn trong nhà mở giúp nhé.', 'het-luot': 'Hôm nay bạn đã nhờ AI hết lượt. Mai lại nhờ tiếp, còn dựng tay thì cứ dựng thoải mái.', 'het-tien': 'AI của cả nhà hết lượt trong tháng này. Bạn dựng tay nhé.', 'chua-bat': 'AI chưa bật.', 'ai-tu-choi': 'AI không làm được câu này. Bạn thử nói kiểu khác nhé.' };
+// không được dùng AI (chưa đăng nhập, chưa mở, hết lượt) thì vẫn hiểu câu ngắn ngay trên máy
+const loiTay = k => Object.assign(new Error(LOI[k]), { tay: 1 });
+export async function aiHoacTay(ai, tay) {
+  let loi; if (coAI()) try { return await ai(); } catch (e) { if (!e.tay) throw e; loi = e; }
+  try { return tay(); } catch (e) { throw loi || e; }
+}
 export async function hoiAI(cau, viec, du) {
-  const t = the(); if (!t) throw new Error(LOI['chua-dang-nhap']); let r, o;
+  const t = the(); if (!t) throw loiTay('chua-dang-nhap'); let r, o;
   try { r = await fetch(MAY_CHU + '/ai', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t }, body: JSON.stringify({ viec, cau: String(cau).slice(0, 400), du }), signal: AbortSignal.timeout?.(90000) }); o = await r.json(); } catch { throw new Error('Chưa nối được tới AI. Bạn thử lại nhé.'); }
-  if (!r.ok) throw new Error(LOI[o.loi] || 'AI đang bận. Bạn thử lại sau nhé.'); return o;
+  if (!r.ok) throw ['ai-tu-choi', undefined].includes(o.loi) || !LOI[o.loi] ? new Error(LOI[o.loi] || 'AI đang bận. Bạn thử lại sau nhé.') : loiTay(o.loi); return o;
 }
 export const tomTat = b => ({ canh: b.canh, nhe: b.nhe, mon: b.do });

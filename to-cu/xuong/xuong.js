@@ -2,7 +2,7 @@
 // Kiểu game mới sau này (vượt chướng ngại, trốn tìm...) là thêm một mục vào KIEU và một màn dựng riêng.
 import { DO, LOAI, CANH, CHE, MUC, SAN, MAX_CHANG, GIOI_HAN, SUNG, dung, moi, aiMoi, sachAi } from './do.js';
 import * as K from './kho.js';
-import { lamViec, hieu, hieuAi, coAI, hoiAI, tomTat } from './lenh.js';
+import { lamViec, hieu, hieuAi, coAI, hoiAI, aiHoacTay, tomTat } from './lenh.js';
 import { VO_SI, ten as tenVS, so as soVS } from './vosi.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -60,7 +60,7 @@ function sua(id) { const m = timMap(id); if (m) return moMap(m); const a = K.ai(
 const oLenh = (vd, goi) => `<form class="lenh"><input name="cau" maxlength="300" autocomplete="off" enterkeyhint="go" aria-label="Ra lệnh" placeholder="${vd}"><button class="chinh">Làm</button></form><p class="tra" role="status"></p><div class="goiy">${goi.map(g => `<button type="button" data-goi="${g}">${g}</button>`).join('')}</div>${coAI() ? '' : '<p class="mo">Giờ Xưởng hiểu câu ngắn như các ví dụ trên. Câu dài, tả cả khung cảnh thì chờ bật AI.</p>'}`;
 function ganLenh(goc, f) {
   const fm = goc.querySelector('.lenh'), tra = goc.querySelector('.tra');
-  fm.onsubmit = async e => { e.preventDefault(); const cau = fm.cau.value.trim(), n = fm.querySelector('button'); if (!cau || n.disabled) return; n.disabled = true; tra.textContent = coAI() ? 'AI đang dựng, chờ chút nhé…' : ''; try { tra.textContent = await f(cau); fm.cau.value = ''; } catch (er) { tra.textContent = er.message; } n.disabled = false; };
+  fm.onsubmit = async e => { e.preventDefault(); const cau = fm.cau.value.trim(), n = fm.querySelector('button'); if (!cau || n.disabled) return; n.disabled = true; tra.textContent = coAI() ? 'Đang dựng, chờ chút nhé…' : ''; try { tra.textContent = await f(cau); fm.cau.value = ''; } catch (er) { tra.textContent = er.message; } n.disabled = false; };
   goc.querySelectorAll('[data-goi]').forEach(b => { b.onclick = () => { fm.cau.value = b.dataset.goi; fm.requestSubmit(); }; });
 }
 
@@ -88,7 +88,7 @@ function veThe() {
   if (tab === 'lenh') {
     o.innerHTML = ban(b) ? oLenh('Ví dụ: sa mạc có 6 tường chắn', ['Sa mạc, 6 tường chắn và 4 ụ chắn', 'Đêm sao, 4 thùng hàng, 2 chòi cao', 'Thêm 2 lò xo và 2 bậc thang', 'Xoá hết cây']) : oLenh('Ví dụ: bãi biển có 5 cây dừa', ['Bãi biển có 5 cây dừa và 2 bục', 'Đêm sao, 1 lâu đài to, 4 cột đèn', 'Thêm 2 bẫy gai và 1 lò xo', 'Xoá hết cây']);
     ganLenh(o, async cau => {
-      const truoc = b.do.length; let L; if (coAI()) L = (await hoiAI(cau, ban(b) ? 'sung' : 'map', tomTat(b))).viec; else { L = hieu(cau, b); if (!L.length) throw new Error('Mình chưa hiểu câu này. Thử nói tên món và số lượng, ví dụ: thêm 3 cây thông.'); }
+      const truoc = b.do.length; const L = await aiHoacTay(async () => (await hoiAI(cau, ban(b) ? 'sung' : 'map', tomTat(b))).viec, () => { const l = hieu(cau, b); if (!l.length) throw new Error('Mình chưa hiểu câu này. Thử nói tên món và số lượng, ví dụ: thêm 3 cây thông.'); return l; });
       const cu = chup(), bo = ap(L), n = b.do.length - truoc; return (chup() === cu ? 'Map đã sẵn như vậy rồi.' : n > 0 ? `Xong, thêm ${n} món.` : n < 0 ? `Xong, bớt ${-n} món.` : 'Xong.') + (bo ? ` Có ${bo} món hết chỗ nên chưa đặt được.` : '');
     });
   } else if (tab === 'luat') {
@@ -156,7 +156,7 @@ function veAi() {
     <button class="mat" data-mat><canvas data-v="${esc(c.doi)}"></canvas>${esc(tenVS(c.doi))}<u>Đổi</u></button><div class="gr"><label>Đấu ở${cs('san', (M.length ? `<optgroup label="Map của mình">${M.map(m => `<option value="${esc(m.id)}">${esc(m.ten)}</option>`).join('')}</optgroup>` : '') + `<optgroup label="Sàn có sẵn">${SAN.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</optgroup>`, c.san)}</label><label>Mức khó${cs('muc', MUC.map((t, k) => `<option value="${k}">${t}</option>`).join(''), c.muc)}</label><label>Loại${cs('trum', '<option value="0">Đối thủ thường</option><option value="1">Trùm khổng lồ</option>', c.trum)}</label><label class="ca">Lời nói trước trận<input data-o="loi" maxlength="100" autocomplete="off" placeholder="Ví dụ: Muốn qua đây thì thắng ta đã!" value="${esc(c.loi)}"></label></div></div>`).join('')}
   <button data-them style="display:block;width:100%;min-height:56px;background:#fff" ${a.chang.length >= MAX_CHANG ? 'disabled' : ''}>Thêm chặng</button><p class="mo">Muốn đấu trên map của mình thì làm một game Đấu võ trước, map sẽ hiện trong ô Đấu ở.</p>`;
   veMat($('ai')); $('ai').scrollTop = y;
-  ganLenh($('aLenh'), async cau => { let r; if (coAI()) r = { ...a, chang: (await hoiAI(cau, 'ai', { ai: { ten: a.ten, chang: a.chang }, map: M.map(m => [m.id, m.ten]) })).chang }; else { r = hieuAi(cau, a, VO_SI.map(v => v[0])); if (!r) throw new Error('Mình chưa hiểu câu này. Thử nói số chặng và nơi đấu, ví dụ: 4 chặng ở sa mạc.'); } r = sachAi(r); if (!r.chang.length) throw new Error('Chưa xếp được. Bạn thử câu khác nhé.'); a = r; luuAi(); veAi(); const n = a.chang.length; setTimeout(() => { const t = $('aLenh').querySelector('.tra'); if (t) t.textContent = `Xong, ải có ${n} chặng.`; }, 0); return ''; });
+  ganLenh($('aLenh'), async cau => { let r = await aiHoacTay(async () => ({ ...a, chang: (await hoiAI(cau, 'ai', { ai: { ten: a.ten, chang: a.chang }, map: M.map(m => [m.id, m.ten]) })).chang }), () => { const k = hieuAi(cau, a, VO_SI.map(v => v[0])); if (!k) throw new Error('Mình chưa hiểu câu này. Thử nói số chặng và nơi đấu, ví dụ: 4 chặng ở sa mạc.'); return k; }); r = sachAi(r); if (!r.chang.length) throw new Error('Chưa xếp được. Bạn thử câu khác nhé.'); a = r; luuAi(); veAi(); const n = a.chang.length; setTimeout(() => { const t = $('aLenh').querySelector('.tra'); if (t) t.textContent = `Xong, ải có ${n} chặng.`; }, 0); return ''; });
 }
 $('ai').addEventListener('change', e => { const k = e.target.dataset.o, i = e.target.closest('.chang')?.dataset.i; if (e.target.id === 'aTen') a.ten = e.target.value.trim() || 'Ải mới'; else if (k) a.chang[i][k] = k === 'muc' || k === 'trum' ? +e.target.value : e.target.value; else return; luuAi(); });
 $('ai').addEventListener('click', e => {
