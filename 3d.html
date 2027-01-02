@@ -68,14 +68,14 @@
 <script src="royale.js?v=897fee85"></script>
 <script src="tudo.js?v=11f103ac"></script>
 <script src="game.js?v=575fa2fd"></script>
-<script src="adv.js?v=5f58812e"></script>
-<script src="ai2.js?v=f8ca7fa1"></script>
-<script src="hanhtrinh.js?v=ca835fb9"></script>
+<script src="adv.js?v=e1dd6f96"></script>
+<script src="ai2.js?v=95be557b"></script>
+<script src="hanhtrinh.js?v=ea434606"></script>
 <script type="module">import('./view.js').catch(e=>{console.error(e);document.getElementById('load').textContent='Máy này chưa mở được hình 3D. Bạn thử cập nhật trình duyệt, hoặc chơi bản 2D nhé.'})</script>
 <script>
 // Lưu game vào máy để chơi không cần mạng (sw.js), và tự chuyển sang bản mới khi trên mạng có.
 // Chỉ tải lại khi đang ở menu chính, hoặc lúc mới mở mà chưa chạm gì, không cắt ngang trận đấu.
-(()=>{if(!location.protocol.startsWith('http'))return;const BAN='b5cea319c5e0',sw=navigator.serviceWorker;let hit=0,busy=0,reg,want,say;
+(()=>{if(!location.protocol.startsWith('http'))return;const BAN='ba37f6fe44a7',sw=navigator.serviceWorker;let hit=0,busy=0,reg,want,say;
   for(const k of['pointerdown','keydown'])addEventListener(k,()=>hit=1,true);
   const scr=()=>document.getElementById('app')?.dataset.screen==='title',free=()=>scr()&&(!hit||document.getElementById('dlg')?.hidden!==false);
   const note=t=>{if(!say){const p=document.getElementById('title');if(!p)return;say=document.createElement('p');say.id='luu';say.style.cssText='font-size:13px;margin:0';p.append(say)}say.textContent=t};

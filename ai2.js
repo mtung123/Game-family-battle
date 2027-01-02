@@ -441,5 +441,5 @@ LV2.intro=(end)=>X.film('mo2',end||(()=>X.advLevel(0,0,2)));
 LV2.result=()=>{A=window.ADV.A;const two=A.chest.every(c=>c.o),cl=A.num>=5,clean=!A.down&&!A.lost,st=1+(two&&cl)+clean,first=!P.adv?.[2],got=(first?150:50)+A.xu;P.adv={...P.adv,2:Math.max(st,P.adv?.[2]||0)};P.coins+=got;P.earned+=got;save();showCoins();const s=Math.round(A.time/60);sfx('win');
  dlg(`<h2>Xong ải 2!</h2><canvas id="advst" width="330" height="96" style="width:165px;margin:0 auto" aria-label="${st} sao"></canvas><p>Cứu được bé Quyết, nhặt ${A.num}/5 dấu vết, mở ${A.chest.filter(c=>c.o).length}/3 hòm xu, hết ${Math.floor(s/60)} phút ${s%60} giây.</p><p class="note">Sao thứ hai: đủ 5 dấu vết và 3 hòm xu. Sao thứ ba: không ai gục lần nào.</p><p class="got">Nhận ${coin('+'+got)} Đang có ${coin(P.coins)}</p><button class="big" data-adv="map2">Về bản đồ</button><div class="row"><button data-adv="shop">Cửa hàng</button><button data-adv="again2">Chơi lại ải 2</button></div>`);
  X.stars(st)};
-window.AI2={get A(){return A},CREW,drawHorse,kidD,eagle,dressUp,wpnOf,openC,getClue,dmgFoe,dmgBoss,grabMe,mk,TALK,BX,W0,one,talk,bgn};
+window.AI2={get A(){return A},CREW,drawHorse,kidD,eagle,dressUp,wpnOf,openC,getClue,dmgFoe,dmgBoss,grabMe,mk,TALK,BX,W0,one,talk,bgn,nameTag,nut,projD};
 })();

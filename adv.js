@@ -67,7 +67,7 @@ function spawnWave(i,F){for(const[k,n]of LV1.wave[i])for(let j=0;j<n;j++){const 
 
 // ---------- Địa hình ----------
 const landAt=x=>{for(const[a,b,h]of CL().land)if(x>=a&&x<=b)return h;return-400};
-function floorUnder(x,y,thin=1){let m=Math.max(landAt(x-11),landAt(x+11));if(thin){for(const[a,b,h]of CL().deck)if(x>a-8&&x<b+8&&y>=h-3&&h>m)m=h;if(A?.mv)for(const[a,b,h]of A.mv)if(x>a-8&&x<b+8&&y>=h-9&&h>m)m=h}return m}
+function floorUnder(x,y,thin=1){let m=Math.max(landAt(x-11),landAt(x+11));if(thin){for(const[a,b,h,k]of CL().deck)if(x>a-8&&x<b+8&&y>=h-(k==='sat'?20:3)&&h>m)m=h;if(A?.mv)for(const[a,b,h]of A.mv)if(x>a-8&&x<b+8&&y>=h-9&&h>m)m=h}return m}
 // ---------- Đánh trúng ----------
 const foeBox=e=>e.box||({chim:[24,34],chuot:[32,38],cho:[56,84]})[e.k];
 const heroMul=f=>(.76+f.c.pow*.04)*(1+f.up.dmg*.12)*(f.gm||1);
@@ -121,8 +121,8 @@ function setRun(v){if(!A)return;A.run=v;const k=document.querySelector('#pads [d
 const JA=['air','pj'];MV.pj={...MV.air};POSE.pj={...POSE.jump,l:16,xa:1.36,aF:[18,112],aB:[100,2]};
 const near1=(f,r)=>A.foes.filter(e=>!['di','nem'].includes(e.st)&&Math.abs(e.x-f.x)<r&&e.y<tot(f)+150&&e.y>tot(f)-50).sort((a,b)=>Math.abs(a.x-f.x)-Math.abs(b.x-f.x))[0];
 function hero(f){
-  const n=f.in,Z=A.phase==='play';if(!Z)Object.assign(n,newIn(),{c:0});const dir=n.r-n.l,air=f.y>0;for(const k of['u','p','k','s','g','w','v'])if(n[k]>0)n[k]--;if(f.wcd>0)f.wcd--;if(A.wpn!=null&&(n.s||n.g)){n.s=n.g=0;n.v=8}
-  const run=!!dir&&(A.run||!!n.n),V=(2.3+f.c.spd*.3)*(1+f.up.spd*.07)*(f.gs||1)*(f.horse?1.45:1)*(run?1.6:1);if(n.w&&A.L.sw){n.w=0;A.L.sw(f)}
+  const n=f.in,Z=A.phase==='play';if(!Z)Object.assign(n,newIn(),{c:0});const dir=n.r-n.l,sw=f.swim,air=f.y>0&&!sw;for(const k of['u','p','k','s','g','w','v'])if(n[k]>0)n[k]--;if(f.wcd>0)f.wcd--;if(A.wpn!=null&&(n.s||n.g)){n.s=n.g=0;n.v=8}
+  const run=!!dir&&(A.run||!!n.n),V=(2.3+f.c.spd*.3)*(1+f.up.spd*.07)*(f.gs||1)*(f.horse?1.45:1)*(run?1.6:1)*(sw?sw:1);if(n.w&&A.L.sw){n.w=0;A.L.sw(f)}
   f.tired=run&&f.st==='idle';if(f.tired&&!A.seen.run&&A.tip===''){A.seen.run=1;tip('Đang chạy thì năng lượng không tăng. Bấm Chạy lần nữa để đi bộ.')}
   f.t++;if(f.inv>0)f.inv--;if(f.flash>0)f.flash--;f.coy=air?f.coy-1:7;if(f.arm&&f.st==='idle'&&f.t>34)f.arm=0;
   const go=(b,arm)=>{if(dir)f.face=dir;f.arm=arm;f.seen=new Set();f.cutN=0;f.hitN=0;if(air){n.p=n.k=0;set(f,'atk',b==='p'?'pj':'air');sfx('swing')}else{swing(f,b);n.w=0}},
@@ -131,13 +131,13 @@ function hero(f){
     if(n.w&&!air)go('p',1);else if(n.p)go('p',0);else if(n.k)go('k',0);
     else if(n.v&&!(f.wcd>0)&&f.mt<WPN[A.wpn].mt){n.v=0;tip('Chưa đủ năng lượng. Đấm đá trúng địch để nạp thêm.')}
     else if(n.v&&!(f.wcd>0)){n.v=0;f.mt-=WPN[A.wpn].mt;A.seen.ch=1;if(dir)f.face=dir;f.arm=0;f.wcd=WPN[A.wpn].cd;set(f,'nemda')}
-    else if(n.u&&f.coy>0)jump();
+    else if(n.u&&f.coy>0&&!sw)jump();
     else if(!air&&(n.s||n.g)){const e=near1(f,105),c=50;if(f.mt<c){n.s=n.g=0;tip('Chưa đủ năng lượng. Đấm đá trúng địch để nạp thêm.')}
       else if(n.s){n.s=0;f.mt-=c;f.arm=0;if(dir)f.face=dir;startSp(f);A.seen.ch=1;if(A.tipT>0)A.tipT=1;sfx('spec')}
       else if(e){n.g=0;f.mt-=c;f.arm=0;f.face=e.x>=f.x?1:-1;set(f,'throw');e.st='nem';e.t=0;f.held=e;sfx('spec')}else{n.g=0;tip('Giữ nút Chiêu để tung chiêu. Chạm nhanh khi sát địch thì vật nó đi.')}}
-    else if(!air&&n.c){f.hi=1;set(f,'block')}
-    else if(!air&&n.d){f.hi=0;if(CL().deck.some(([a,b,h])=>f.b===h&&f.x>a-8&&f.x<b+8&&landAt(f.x)<h&&landAt(f.x)>-50)&&f.dn){f.drop=f.b;f.y=.1;f.dn=0}else set(f,'block')}
-    if(f.st==='idle'){if(dir)f.face=dir;if(air)f.vx=lerp(f.vx,dir*V,.14);else{f.vx=lerp(f.vx,dir*V,.45);if(!dir&&Math.abs(f.vx)<.5)f.vx=0;f.walk=dir?(f.walk||0)+(run?.25:.18):0;if(run&&f.t%8===0)puff(f.x-dir*16,GY-f.b-4,1,'#ffffffcc')}}
+    else if(!air&&n.c&&!sw){f.hi=1;set(f,'block')}
+    else if(!air&&n.d&&!sw){f.hi=0;if(CL().deck.some(([a,b,h])=>f.b===h&&f.x>a-8&&f.x<b+8&&landAt(f.x)<h&&landAt(f.x)>-50)&&f.dn){f.drop=f.b;f.y=.1;f.dn=0}else set(f,'block')}
+    if(f.st==='idle'){if(dir)f.face=dir;if(air)f.vx=lerp(f.vx,dir*V,.14);else{f.vx=lerp(f.vx,dir*V,.45);if(!dir&&Math.abs(f.vx)<.5)f.vx=0;f.walk=dir?(f.walk||0)+(run?.25:.18):0;if(run&&!sw&&f.t%8===0)puff(f.x-dir*16,GY-f.b-4,1,'#ffffffcc')}}
     f.dn=!n.d&&f.b>0?1:f.dn}
   else if(f.st==='atk'){const m=MV[f.mv],w=f.arm;f.vx=air?lerp(f.vx,dir*V,.08):w?lerp(f.vx,run?0:dir*V*.62,run?.5:.3):f.vx*.7;
     if(f.t>m.s&&f.t<=m.s+m.a){// liềm chỉ gặt lúa; tay chân chỉ đánh đối thủ
@@ -152,10 +152,12 @@ function hero(f){
   // đi ngang rồi rơi xuống
   let Y=tot(f),x=f.x+f.vx;const s=Math.sign(f.vx),w=landAt(x+s*16);if(s&&w>Y+10)x=f.x,f.vx=0;
   const[a,b]=A.lock||[40,(A.L.len||LEN)-60];f.x=Math.max(a+24,Math.min(b-24,x));
-  if(f.y>0||f.vy>0){f.vy-=n.uh||f.vy<5||f.st!=='idle'?.62:1;f.vy=Math.max(f.vy,-15)}const thin=h=>f.drop!==h;let fl=floorUnder(f.x,Y);if(f.drop!==undefined&&!thin(fl)){fl=floorUnder(f.x,Y,0);if(Y<f.drop-20)f.drop=undefined}
-  Y+=f.y>0||f.vy>0?f.vy:0;if(Y<=fl&&f.vy<=0){if(f.y>0&&f.vy<-3){puff(f.x,GY-fl-2,2,'#fff');if(f.st==='atk'&&JA.includes(f.mv))set(f,'idle')}f.b=fl;f.y=0;f.vy=0}else{f.b=fl;f.y=Math.max(.01,Y-fl)}
+  // bơi: giữ Nhảy hoặc vuốt lên để ngoi lên, vuốt xuống để lặn. ceil là trần nước, trần đá của ải
+  if(sw){const up=f.st==='down'?-.6:(n.c||n.uh?1:0)-(n.d?1:0);f.vy=lerp(f.vy,up?up*V*.9:-.35,.13);const fl=Math.max(0,floorUnder(f.x,Y+12)),top=q=>A.L.ceil(q)-112,tx=top(f.x+Math.sign(f.vx)*26);if(f.vx&&Y>tx+14&&f.st!=='down'){f.x-=f.vx;f.vx=0}Y=Math.min(Math.max(fl,Y+f.vy),Math.max(fl,top(f.x)));f.b=fl;f.y=Y-fl;if(f.y<=0&&f.vy<0)f.vy=0}
+  else{if(f.y>0||f.vy>0){f.vy-=n.uh||f.vy<5||f.st!=='idle'?.62:1;f.vy=Math.max(f.vy,-15)}const thin=h=>f.drop!==h;let fl=floorUnder(f.x,Y);if(f.drop!==undefined&&!thin(fl)){fl=floorUnder(f.x,Y,0);if(Y<f.drop-20)f.drop=undefined}
+  Y+=f.y>0||f.vy>0?f.vy:0;if(Y<=fl&&f.vy<=0){if(f.y>0&&f.vy<-3){puff(f.x,GY-fl-2,2,'#fff');if(f.st==='atk'&&JA.includes(f.mv))set(f,'idle')}f.b=fl;f.y=0;f.vy=0}else{f.b=fl;f.y=Math.max(.01,Y-fl)}}
   if(f.y<=0&&landAt(f.x-46)===f.b&&landAt(f.x+46)===f.b)f.safe=f.x;
-  if(tot(f)<-46&&f.hp>0){sfx('splash');for(let i=0;i<14;i++)bit(f.x,-30,'nuoc');f.hp=Math.max(0,f.hp-8);f.flash=5;f.x=f.safe;f.b=landAt(f.x);f.y=.1;f.vx=f.vy=0;f.inv=80;if(f.hp<=0){set(f,'down');f.lie=0}else{set(f,'idle');pop('Ùm! Ướt hết rồi!',f.x,GY-f.b-210,'#8fe3ff')}}
+  if(!sw&&tot(f)<-46&&f.hp>0){sfx('splash');for(let i=0;i<14;i++)bit(f.x,-30,'nuoc');f.hp=Math.max(0,f.hp-8);f.flash=5;f.x=f.safe;f.b=landAt(f.x);f.y=.1;f.drop=undefined;f.vx=f.vy=0;f.inv=80;if(f.hp<=0){set(f,'down');f.lie=0}else{set(f,'idle');pop('Ùm! Ướt hết rồi!',f.x,GY-f.b-210,'#8fe3ff')}}
   gainA(f,.05);if(f.hp>0)f.hp=Math.min(100,f.hp+f.up.reg*.0022);f.gh=f.gh>f.hp?Math.max(f.hp,f.gh-.6):f.hp;
   if(f.hp<=0&&A.phase==='play'&&!A.L.out?.(f)){A.phase='dead';A.pt=0}}
 
@@ -387,7 +389,7 @@ addEventListener('pointermove',e=>{if(!MV1||e.pointerId!==MV1.id)return;const s=
   // vuốt ngược lại nhanh thì quay đầu ngay, không phải kéo hết quãng cũ
   const o=s.h.r?1:s.h.l?-1:0,t=e.timeStamp,X=ptX(e);if(!o||(X-(s.ex??X))*o>=0){s.et=t;s.ex=X}else if(t-s.et>220){s.et=t;s.ex=s.px}if(o&&(s.ex-X)*o>30){s.cx=X+o*14;x=-o*14;s.ex=X;s.et=t}s.px=X;
   // kéo xuống thì đỡ thấp, kéo lên thì che đầu
-  const v=Math.abs(y)>24&&Math.abs(y)>Math.abs(x)*.95;mvSet({l:x<-9&&!v,r:x>9&&!v,d:v&&y>0,c:v&&y<0});if(s.h.l||s.h.r)A.seen.di=1;});
+  const sw=G?.f?.[0].swim,v=Math.abs(y)>(sw?15:24)&&Math.abs(y)>Math.abs(x)*(sw?.42:.95),h=!v||sw&&Math.abs(x)>Math.abs(y)*.42;mvSet({l:x<-9&&h,r:x>9&&h,d:v&&y>0,c:v&&y<0});if(s.h.l||s.h.r)A.seen.di=1;});
 for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(MV1&&e.pointerId===MV1.id)mvEnd()});
 KEYS.KeyQ=[0,'c'];
 {const p0=press;press=function(pl,k,on){if(G?.adv&&!CUT){if(k==='b'){if(on&&!paused)setRun(A.run?0:1);return}if(k==='j')k='u';else if(k==='c'){G.f[0].in.c=on&&!paused?1:0;return}else if(k==='s'&&A.wpn!=null){if(on&&!paused)G.f[0].in.v=8;return}}if(k!=='c')p0(pl,k,on)};const f0=TURN.fresh;TURN.fresh=()=>{mvEnd();f0()}}
