@@ -1,0 +1,41 @@
+// Kho game: Kiểu game, rồi trò, rồi map. Thêm trò mới là thêm một mục ở đây.
+// xu(ls): các con số chỉ tăng khi chơi, đọc từ bản lưu của chính trò đó; nhân với hệ số ra xu Tổ Cú.
+//   Chỉ đọc được khi trò chạy cùng địa chỉ web với Tổ Cú (mtung123.github.io).
+export const MAY = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+export const CUNG_NHA = location.hostname === 'mtung123.github.io' || MAY;
+const GOC = (CUNG_NHA ? location.origin : 'https://mtung123.github.io') + '/Game-family-battle/';
+const doc = k => { try { return JSON.parse(localStorage.getItem(k) || 'null') || {}; } catch { return {}; } };
+const n = v => Number.isFinite(v) && v > 0 ? v : 0;
+const ghi = (k, v) => { try { localStorage.setItem(k, v); } catch { /* máy không cho lưu */ } };
+// đặt biệt danh vào trò, trừ khi người chơi đã tự đặt tên khác trong đó
+function datTen(khoa, ten) {
+  try { const cu = localStorage.getItem(khoa), ta = localStorage.getItem('tocu-ten'); if (!cu || cu === ta) ghi(khoa, ten); ghi('tocu-ten', ten); } catch { /* bỏ qua */ }
+}
+
+export const KIEU = [
+  { id: 'ban-sung', ten: 'Bắn súng', mau: '#2f6fe0', tro: [{
+    id: 'ban-sung', ten: 'Chiến Trường Súng', url: GOC + 'ban-sung/', moi: c => '#phong-' + c, online: 'Trong game, bấm Chơi online rồi Tạo phòng.',
+    ta: 'Bắn súng bọt, tập với rô-bốt hoặc đấu cả nhóm.',
+    map: [['Phòng Trắng', '#6fa8ff'], ['Bến Cảng', '#3f9bd8'], ['Đồi Cỏ', '#6dbb5a'], ['Sân Kẹo', '#f48fb1']].map(([ten, mau], i) => ({ id: 'm' + i, ten, mau })),
+    chuanBi(map, ten) { const i = this.map.findIndex(m => m.id === map); if (i >= 0) ghi('sanDauSungBot2', JSON.stringify({ ...doc('sanDauSungBot2'), m: i })); datTen('sanDauSungTen', ten); },
+    xu: () => { const o = doc('sanDauSungChiSo'); return [[n(o.w), 30], [n(o.p) + n(o.b), 2]]; },
+  }] },
+  { id: 'danh-nhau', ten: 'Đánh nhau', mau: '#d92b34', tro: [{
+    // Trò này đang mang tên thật người nhà nên chưa có địa chỉ ở đây: ai trong nhà thì dán link vào máy mình một lần.
+    id: 'danh-nhau', ten: 'Đánh nhau cả nhà', kin: 1, moi: c => '#phong-' + c, online: 'Trong game, bấm Qua mạng rồi tạo phòng.',
+    ta: 'Võ đài tung chiêu. Chỉ mở cho người trong nhà.',
+    map: [], xu: () => [[n(doc('dccn2d-save').earned), .25]], chuanBi() {},
+  }] },
+  { id: 'lam-banh', ten: 'Làm bánh', mau: '#e0457b', tro: [{
+    id: 'tiem-banh', ten: 'Tiệm bánh bốn mùa', url: GOC + 'tiem-banh/', moi: c => '#phong=' + c, online: 'Trong game, bấm Cuộc thi rồi Tạo phòng mới.',
+    ta: 'Làm bánh, trang trí, giao bánh và nâng cấp tiệm.',
+    map: [], xu: () => { const o = doc('banhgung'); return [[n(o.coins), .25], [n(o.wins), 30], [Math.max(0, n(o.day) - 1), 10]]; }, chuanBi() {},
+  }] },
+];
+export const TRO = Object.fromEntries(KIEU.flatMap(k => k.tro.map(t => [t.id, { ...t, kieu: k }])));
+// link trò kín: chỉ nhận đúng nhà mtung123.github.io, lưu trên máy này
+export function linkKin(v) {
+  if (v !== undefined) { let u; try { u = new URL(String(v).trim()); } catch { return ''; } if (u.protocol !== 'https:' && !MAY || u.hostname !== 'mtung123.github.io' && !MAY) return ''; u.hash = ''; u.search = ''; ghi('tocu-kin', u.href); return u.href; }
+  try { const u = new URL(localStorage.getItem('tocu-kin') || ''); return u.hostname === 'mtung123.github.io' || MAY ? u.href : ''; } catch { return ''; }
+}
+export const diaChi = t => { const u = t.kin ? linkKin() : t.url; return u && CUNG_NHA && t.kin ? new URL(new URL(u).pathname, location.origin).href : u; };

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<title>Tổ Cú</title>
+<meta name="claude:search" content="Sảnh game 3D bằng tiếng Việt cho nhóm bạn quen: tạo nhân vật bằng biệt danh, mặc đồ mua bằng xu kiếm được khi chơi, đi lại trong sảnh, vào tổ bằng mã và mở phòng chơi chung. 3D social game lobby with avatars, wardrobe, coins and private rooms, like a tiny Roblox.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="same-origin">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head><body>
+<canvas id="canh" aria-label="Sảnh Tổ Cú"></canvas>
+<div id="ten" aria-hidden="true"></div>
+<header id="dau" hidden>
+  <button id="bTo"><b id="tTen"></b><span class="xu" id="tXu"></span></button>
+  <button id="bMang"><i id="den"></i><span id="tMang"></span></button>
+</header>
+<div id="goi" hidden><button class="chinh" id="bGoi"></button></div>
+<div id="can" hidden><i id="num"></i></div>
+<button id="bNhay" hidden>Nhảy</button>
+<nav id="duoi" hidden>
+  <button data-mo="choi">Chơi</button><button data-mo="tu">Tủ đồ</button><button data-mo="phong">Phòng<sup id="soPhong" hidden></sup></button><button data-mo="noi">Nói</button>
+</nav>
+<aside id="tam" hidden role="dialog" aria-modal="false" aria-labelledby="tamTen"><div class="td"><h2 id="tamTen"></h2><button id="dong">Đóng</button></div><div id="than"></div></aside>
+<section id="khung" hidden><div id="thanh"><button id="bVe">Về sảnh</button><span id="kTen"></span><span id="kTin"></span><span class="xu" id="kXu"></span></div><div id="cho"></div></section>
+<div id="bao" role="status" aria-live="polite"></div>
+<p id="tai">Đang mở Tổ Cú…</p>
+<script type="module" src="js/app.js"></script>
+</body></html>
