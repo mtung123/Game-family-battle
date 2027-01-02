@@ -1,6 +1,6 @@
 import { DANG, DA, MAUTOC, KHO, DO, LOAI, sach } from '../nv/doi.js';
 import * as HS from './ho-so.js';
-import { KIEU, TRO, CUNG_NHA, diaChi, linkKin } from './kho.js';
+import { KIEU, TRO, CUNG_NHA, XUONG, moGame, diaChi, linkKin } from './kho.js';
 import { chuanMa, dep, maMoi } from './mang.js';
 import * as MC from './may-chu.js';
 import * as N from './nhom.js';
@@ -20,10 +20,17 @@ const linkMoi = r => location.href.split('#')[0] + '#moi-' + nhom.ma + (r ? '-' 
 // ---- bảng bên cạnh ----
 const BANG = {};
 function moBang(k, ...a) {
-  mo = k; const b = BANG[k]; S.boAnh(); tam.hidden = false; tam.classList.toggle('cao', !!b.cao); $('tamTen').textContent = b.ten; $('dong').hidden = !!b.batbuoc; S.soi(!!b.soi);
-  for (const i of ['dau', 'duoi', 'can', 'bNhay']) $(i).hidden = !!b.batbuoc || i !== 'dau' && innerWidth < 761; $('goi').hidden = true; b.ve(...a); than.scrollTop = 0; lech();
+  mo = k; const b = BANG[k]; S.boAnh(); tam.hidden = false; tam.classList.toggle('cao', !!b.cao); $('tamTen').textContent = b.ten; $('dong').hidden = !!b.batbuoc; S.soi(!!b.soi); hien(); $('goi').hidden = true; b.ve(...a); than.scrollTop = 0; lech();
 }
-function dong() { if (!mo) return; if (mo === 'tu') boThu(); mo = ''; S.boAnh(); tam.hidden = true; S.soi(false); for (const i of ['dau', 'duoi', 'can', 'bNhay']) $(i).hidden = false; lech(); gan(S.sanh.gan); }
+function dong() { if (!mo) return; if (mo === 'tu') boThu(); mo = ''; S.boAnh(); tam.hidden = true; S.soi(false); hien(); lech(); gan(S.sanh.gan); }
+// đang đứng ở trang chủ hay trong sảnh 3D; trang chủ hiện thì sảnh nghỉ vẽ cho máy mát
+let o = ''; const choNao = () => dang ? dang.xuong ? 'xuong' : dang.id : o === 'nha' ? 'nha' : S.sanh.map?.id === 'sanh' ? '' : 'map';
+function hien() {
+  const b = mo && BANG[mo], nha = o === 'nha' && !dang && !b?.soi, s = o === 'sanh' && !dang; $('nha').hidden = $('day').hidden = !nha; $('man').hidden = !(nha && mo); S.sanh.che = !!dang || nha;
+  for (const i of ['dau', 'duoi', 'can', 'bNhay']) $(i).hidden = !s || !!b && (!!b.batbuoc || i !== 'dau' && innerWidth < 761);
+  const c = choNao(); if (ta.s !== c) { ta.s = c; N.phat(); } if (nha && !mo) veNha();
+}
+function den(x) { o = x; if (mo) dong(); else { hien(); gan(S.sanh.gan); } }
 function lech() { const r = tam.getBoundingClientRect(); document.body.classList.toggle('mo', !tam.hidden); S.bien1.lech = tam.hidden ? [0, 0] : r.width > innerWidth * .8 ? [0, innerHeight - r.top] : [innerWidth - r.left, 0]; }
 addEventListener('resize', lech); $('dong').onclick = dong; addEventListener('keydown', e => { if (e.key === 'Escape' && mo && !BANG[mo].batbuoc) dong(); });
 const veLai = () => mo && BANG[mo].doi?.();
@@ -33,7 +40,7 @@ const bam = (q, f) => than.querySelectorAll(q).forEach(b => { b.onclick = () => 
 function veDau() { const h = HS.toi(); if (!h) return; $('tTen').textContent = h.ten; $('tXu').textContent = h.xu.toLocaleString('vi'); const on = nhom.tram > 0, n = nhom.ban.size + 1; $('den').className = on ? 'on' : ''; $('tMang').textContent = !nhom.ma ? 'Chưa vào tổ' : on ? n + ' người trong tổ' : CUNG_NHA ? 'Đang nối' : 'Bản xem thử'; const p = ta.r ? 0 : N.phongMo().length; $('soPhong').hidden = !p; $('soPhong').textContent = p; }
 function vaoCho() {
   const h = HS.toi(); ta.k = h.ten; ta.a = h.nv; S.bien1.ten = h.ten; S.datToi(h.nv); const ma = loi?.to || h.to; if (loi) { HS.sua(x => { x.to = loi.to; }); phongCho = loi.phong; loi = null; }
-  veDau(); dong(); if (ma) noiTo(ma); else moBang('to');
+  veDau(); o = 'nha'; dong(); if (ma) noiTo(ma);
 }
 function noiTo(ma) { HS.sua(h => { h.to = ma; }); N.vao(ma).then(() => { if (phongCho) { N.vaoPhong(phongCho); phongCho = ''; moBang('phong'); } }).catch(() => bao('Chưa nối được. Bạn thử mở lại trang nhé.')); veDau(); }
 
@@ -72,17 +79,18 @@ BANG.tk = { ten: 'Tài khoản', cao: 1, ve() {
   bat('oDoiMk', async () => { await MC.doiMk(h.id, mk()); this.ve(); bao('Đã đổi mật khẩu. Máy khác cần đăng nhập lại.'); });
   bat('oThoat', async () => { await MC.raTk(h.id); N.ra(); moBang(HS.danhSach().length ? 'ai' : 'tao'); });
 } };
-MC.noi.doi = id => { const h = HS.toi(); if (!h || h.id !== id) return; if (mo !== 'tu') { ta.a = h.nv; S.datToi(h.nv); N.phat(); } veDau(); if (mo === 'tk' && !$('oMk').value) BANG.tk.ve(); };
+MC.noi.doi = id => { const h = HS.toi(); if (!h || h.id !== id) return; if (mo !== 'tu') { ta.a = h.nv; S.datToi(h.nv); N.phat(); } veDau(); if (!$('nha').hidden) veNha(); if (mo === 'tk' && !$('oMk').value) BANG.tk.ve(); };
 // ---- tổ ----
 BANG.to = { ten: 'Tổ của mình', cao: 1, doi() { this.ve(); }, ve() {
   const h = HS.toi(), giu = $('oTo')?.value || '', ma = nhom.ma;
-  than.innerHTML = (ma ? `<p>Ai có mã này thì vào được tổ, nên chỉ gửi cho người quen.</p><div class="so nho">${dep(ma)}</div><div class="hang"><button class="chinh" id="oChep">Chép link mời</button><button id="oRa">Rời tổ</button></div>
-  <h3>${nhom.ban.size + 1} người đang ở đây</h3><div class="ban"><div><span>${esc(h.ten)} <em>(bạn)</em></span></div>${[...nhom.ban.values()].map(b => `<div><span>${esc(b.k)} <em>${b.s ? 'đang chơi ' + esc(TRO[b.s]?.ten || 'ở map riêng') : ''}</em></span></div>`).join('')}</div>${nhom.tram ? '' : `<p class="mo">${CUNG_NHA ? 'Đang tìm đường nối. Vẫn chơi một mình được trong lúc chờ.' : 'Đây là bản xem thử nên chưa gặp được máy khác.'}</p>`}`
+  than.innerHTML = (ma ? `<p>Ai có mã này thì vào được tổ, nên chỉ gửi cho người quen.</p><div class="so nho">${dep(ma)}</div><div class="hang"><button class="chinh" id="oChep">Chép link mời</button><button id="oPh">Phòng chơi chung</button><button id="oRa">Rời tổ</button></div>
+  <h3>${nhom.ban.size + 1} người đang ở đây</h3><div class="ban"><div><span>${esc(h.ten)} <em>(bạn)</em></span></div>${[...nhom.ban.values()].map(b => `<div><span>${esc(b.k)} <em>${esc(dauDo(b))}</em></span></div>`).join('')}</div>${nhom.tram ? '' : `<p class="mo">${CUNG_NHA ? 'Đang tìm đường nối. Vẫn chơi một mình được trong lúc chờ.' : 'Đây là bản xem thử nên chưa gặp được máy khác.'}</p>`}`
     : `<p>Vào chung một tổ thì thấy nhau trong sảnh và mở phòng chơi cùng.</p><button class="chinh rong" id="oLap">Lập tổ mới</button><label for="oTo">Hoặc nhập mã tổ bạn gửi</label><input id="oTo" class="ma" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="ABCD-2345" value="${esc(giu)}"><button class="rong" id="oVao">Vào tổ</button><button class="rong" id="oMinh">Chơi một mình</button>`)
   + (MC.CO ? '<h3>Người chơi</h3><div class="hang"><button id="oTk">Tài khoản</button><button id="oDoi">Đổi người chơi</button></div>' : `<details><summary>Đổi người chơi, chuyển máy</summary><p class="mo">Nhân vật và xu lưu trên máy này. Muốn sang máy khác thì chép mã rồi dán ở máy đó.</p><button class="rong" id="oChuyen">Chép mã chuyển máy</button><button class="rong" id="oDoi">Đổi người chơi</button></details>`);
   if (ma) { $('oChep').onclick = () => chep(linkMoi(), 'Đã chép link mời vào tổ.'); $('oRa').onclick = () => { N.ra(); HS.sua(x => { x.to = ''; }); veDau(); this.ve(); }; }
   else { $('oLap').onclick = () => { noiTo(maMoi()); this.ve(); }; $('oVao').onclick = () => { const m = chuanMa($('oTo').value); if (!m) return bao('Mã tổ có 8 chữ và số, ví dụ ABCD-2345.'); noiTo(m); dong(); }; $('oMinh').onclick = dong; }
   if (MC.CO) $('oTk').onclick = () => moBang('tk'); else $('oChuyen').onclick = () => chep(HS.maChuyen(), 'Đã chép mã. Đừng đăng mã này lên chỗ công khai.'); $('oDoi').onclick = () => { N.ra(); moBang('ai'); };
+  if (ma) $('oPh').onclick = () => moBang('phong');
 } };
 // ---- tủ đồ ----
 let loai = 'toc', thu = null;
@@ -120,9 +128,9 @@ BANG.choi = { ten: 'Chơi gì nào?', ve(id) {
 // ---- kho map dạng dữ liệu, gắn với tài khoản ----
 BANG.kho = { ten: 'Kho map của mình', cao: 1, ve() {
   const h = HS.toi(), khac = S.sanh.map.id !== 'sanh';
-  than.innerHTML = `${khac ? '<button class="chinh rong" id="oSanh">Về sảnh chung</button>' : ''}<div class="ban">${h.map.map(m => `<div><span>${esc(m.ten)} <em>${m.khoi.length} khối</em></span><button data-di="${m.id}">Vào</button><button data-bo="${m.id}">Xoá</button></div>`).join('') || '<p>Chưa có map nào. Sau này Xưởng và AI sẽ cất map vào đây.</p>'}</div><details ${h.map.length ? '' : 'open'}><summary>Thêm map bằng mã</summary><textarea id="oMap" aria-label="Mã map" placeholder='{"v":1,"ten":"Đảo nhỏ","khoi":[…]}'></textarea><div class="hang"><button id="oThem">Thêm vào kho</button><button id="oMau">Chép map mẫu</button></div></details>`;
-  if (khac) $('oSanh').onclick = () => { S.datMap(sanhGoc); ta.s = ''; N.phat(); dong(); };
-  bam('[data-di]', d => { S.datMap(h.map.find(m => m.id === d.di)); ta.s = 'map'; N.phat(); dong(); }); bam('[data-bo]', (d, b) => { if (b.dataset.chac) { HS.boMap(d.bo); this.ve(); } else { b.dataset.chac = 1; b.textContent = 'Xoá thật?'; } });
+  than.innerHTML = `${khac ? '<button class="chinh rong" id="oSanh">Về sảnh chung</button>' : ''}<div class="ban">${h.map.map(m => `<div><span>${esc(m.ten)} <em>${m.khoi.length} khối</em></span><button data-di="${m.id}">${moGame(m) ? 'Chơi' : 'Vào'}</button><button data-bo="${m.id}">Xoá</button></div>`).join('') || '<p>Chưa có map nào.</p>'}</div><details ${h.map.length ? '' : 'open'}><summary>Thêm map bằng mã</summary><textarea id="oMap" aria-label="Mã map" placeholder='{"v":1,"ten":"Đảo nhỏ","khoi":[…]}'></textarea><div class="hang"><button id="oThem">Thêm vào kho</button><button id="oMau">Chép map mẫu</button></div></details>`;
+  if (khac) $('oSanh').onclick = () => { S.datMap(sanhGoc); den('sanh'); };
+  bam('[data-di]', d => choiMap(d.di)); bam('[data-bo]', (d, b) => { if (b.dataset.chac) { HS.boMap(d.bo); this.ve(); } else { b.dataset.chac = 1; b.textContent = 'Xoá thật?'; } });
   $('oThem').onclick = () => { try { const m = HS.themMap($('oMap').value); this.ve(); bao(`Đã thêm ${m.ten}.`); } catch { bao('Mã map chưa đúng dạng.'); } };
   $('oMau').onclick = () => chep(JSON.stringify({ v: 1, ten: 'Đảo nhỏ', nen: { troi: '#8fd3f4', chan: '#fff0cf', dat: '#7cc46a', rong: 14 }, khoi: [{ h: 'hop', p: [0, 0, -4], s: [3, 1, 3], m: '#ffb703' }, { h: 'doc', p: [-2.5, 0, -4], s: [2, 1, 2], m: '#fb8500' }, { h: 'tru', p: [5, 0, 0], s: [1, 2, 1], m: '#8a5a36' }, { h: 'cau', p: [5, 1.6, 0], s: [3, 3, 3], m: '#3fae62', xuyen: 1 }], diem: [{ loai: 'xuatphat', p: [0, 0, 5], x: 180 }] }), 'Đã chép map mẫu.');
 } };
@@ -143,11 +151,11 @@ BANG.noi = { ten: 'Nói nhanh', ve() { const L = [...N.CAU, ...N.CHI.map(c => c[
 
 // ---- vào trò ----
 let dang = null;
-function choiTro(id, map, { phong = '', chu = 0 } = {}) {
-  const t = TRO[id], u = diaChi(t); if (!u) { moBang('choi', id); return; } const url = u + (phong ? t.moi(phong) : '');
+function choiTro(id, map, { phong = '', chu = 0, hash = '', xuong = 0, ten = '' } = {}) {
+  const t = TRO[id], u = diaChi(t); if (!u) { moBang('choi', id); return; } const url = (xuong ? XUONG : u) + (phong ? t.moi(phong) : hash);
   if (!CUNG_NHA) { moBang('ngoai', t, url); return; }
-  thoat(); dong(); const h = HS.toi(); t.chuanBi(map, h.ten); S.sanh.che = true; const f = document.createElement('iframe'); f.allow = 'autoplay; fullscreen; gamepad; clipboard-write; screen-wake-lock'; f.allowFullscreen = true; f.title = t.ten; f.src = url; $('cho').replaceChildren(f); $('khung').hidden = false; $('kTen').textContent = t.ten; $('kTin').textContent = chu ? t.online + ' Cả phòng sẽ tự vào theo.' : ''; f.onload = () => { try { f.contentWindow.focus(); } catch { /* trang khác nhà */ } };
-  dang = { id, t, f, chu, ho: h.id, xu: 0, le: 0, truoc: t.xu() }; $('kXu').textContent = '+0'; ta.s = id; N.phat();
+  thoat(); dong(); const h = HS.toi(); t.chuanBi(map, h.ten); const f = document.createElement('iframe'); f.allow = 'autoplay; fullscreen; gamepad; clipboard-write; screen-wake-lock'; f.allowFullscreen = true; f.title = ten || t.ten; f.src = url; $('cho').replaceChildren(f); $('khung').hidden = false; $('kTen').textContent = ten || t.ten; $('kTin').textContent = chu ? t.online + ' Cả phòng sẽ tự vào theo.' : ''; f.onload = () => { try { f.contentWindow.focus(); } catch { /* trang khác nhà */ } };
+  if (!xuong && !hash) HS.vuaChoi(id); dang = { id, t, f, chu, xuong, ho: h.id, xu: 0, le: 0, truoc: t.xu() }; $('kXu').textContent = '+0'; hien();
 }
 function demXu() { // xu = phần tăng thêm của các con số trong bản lưu của trò
   if (!dang || HS.toi()?.id !== dang.ho) return; const nay = dang.t.xu(); nay.forEach(([v, k], i) => { dang.le += Math.max(0, v - dang.truoc[i][0]) * k; }); dang.truoc = nay; const n = Math.floor(dang.le); if (n < 1) return; dang.le -= n; const k = HS.thuong(dang.id, n); if (k) { dang.xu += k; $('kXu').textContent = '+' + dang.xu; veDau(); }
@@ -155,19 +163,54 @@ function demXu() { // xu = phần tăng thêm của các con số trong bản l�
 function doPhong() { // chủ phòng vừa tạo phòng trong trò: đọc số phòng trên màn hình để bạn vào theo
   if (!dang?.chu || !ta.h) return; let c = ''; try { c = [...dang.f.contentDocument.querySelectorAll('.code')].map(e => e.textContent.trim()).find(s => /^\d{4,5}$/.test(s)) || ''; } catch { return; } if (c && c !== ta.h.c) { N.suaPhong({ c }); $('kTin').textContent = `Phòng ${c} đã báo cho cả nhóm.`; }
 }
-function thoat() { if (!dang) return; demXu(); const x = dang.xu; dang = null; $('cho').replaceChildren(); $('khung').hidden = true; S.sanh.che = false; ta.s = S.sanh.map.id === 'sanh' ? '' : 'map'; if (ta.h?.go) N.suaPhong({ c: '', go: 0 }); N.phat(); veDau(); if (x) bao(`Vừa kiếm được ${x} xu.`); gan(S.sanh.gan); }
+function thoat() { if (!dang) return; demXu(); const x = dang.xu; dang = null; $('cho').replaceChildren(); $('khung').hidden = true; if (ta.h?.go) N.suaPhong({ c: '', go: 0 }); hien(); veDau(); MC.dongBo(HS.toi()?.id); if (x) bao(`Vừa kiếm được ${x} xu.`); gan(S.sanh.gan); }
 $('bVe').onclick = thoat; setInterval(() => { demXu(); doPhong(); }, 1000);
 BANG.ngoai = { ten: 'Mở trò', ve(t, url) { than.innerHTML = `<p>${esc(t.ten)} mở ở trang riêng. Ở bản xem thử này xu chưa chảy về Tổ Cú.</p><p><a class="lk" href="${esc(url)}" target="_blank" rel="noopener">Mở ${esc(t.ten)}</a></p>`; } };
 // khách đi theo chủ phòng: có số phòng trong trò là vào thẳng
 let daTheo = '';
 function theo(c, tay) { const k = c.i + c.h.go + c.h.c; if (!c.h.g || !tay && (!c.h.c || k === daTheo)) return; daTheo = k; const t = TRO[c.h.g]; if (!diaChi(t)) { if (tay || mo !== 'choi') { bao('Trò này cần link người nhà gửi.'); moBang('choi', t.id); } return; } if (!c.h.c) { bao('Chủ phòng đang tạo phòng trong trò, chờ chút nhé.'); return; } choiTro(t.id, c.h.m, { phong: c.h.c }); }
-nhom.doi = () => { veDau(); N.kePhong(); const c = N.chu(); if (c && !c.toi && c.h.go && c.h.c && !dang) theo(c); if (['to', 'phong'].includes(mo)) veLai(); };
+nhom.doi = () => { veDau(); nhoBan(); if (!$('nha').hidden) veNha(); N.kePhong(); const c = N.chu(); if (c && !c.toi && c.h.go && c.h.c && !dang) theo(c); if (['to', 'phong'].includes(mo)) veLai(); };
+
+// ---- trang chủ: ảnh bìa to, bấm một cái là vào chơi ----
+const dauDo = b => b.r && b.h ? 'mở phòng ' + b.r : b.s === 'nha' ? 'ở trang chủ' : b.s === 'xuong' ? 'đang ở Xưởng' : b.s === 'map' ? 'ở map riêng' : b.s ? 'chơi ' + TRO[b.s].ten : 'ở sảnh';
+// nhớ các bạn đã gặp trong tổ này để hiện cả khi bạn chưa vào
+const docBan = () => { try { const d = JSON.parse(localStorage.getItem('tocu-ban')); return d?.ma === nhom.ma && Array.isArray(d.L) ? d.L : []; } catch { return []; } };
+function nhoBan() { if (!nhom.ma || !nhom.ban.size) return; const moi = [...nhom.ban.values()].map(b => ({ k: b.k, a: b.a })), L = [...moi, ...docBan().filter(x => !moi.some(y => y.k === x.k))].slice(0, 16), s = JSON.stringify({ ma: nhom.ma, L }); try { if (localStorage.getItem('tocu-ban') !== s) localStorage.setItem('tocu-ban', s); } catch { /* máy không cho lưu */ } }
+const biaMap = m => { const b = m.luat?.bia; return typeof b === 'string' && b.length <= 6000 && /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/.test(b) ? `<img src="${b}" alt="">` : `<i style="background:linear-gradient(${m.nen.troi} 58%,${m.nen.dat} 58%)"></i>`; };
+const anhTro = id => `<img src="bia/${id}.webp" alt="" draggable="false">`;
+async function choiMap(id) {
+  const m = HS.toi().map.find(x => x.id === id); if (!m) return; HS.vuaChoi('map:' + id);
+  if (moGame(m)) return choiTro('danh-nhau', '', { hash: moGame(m), ten: m.ten }); S.datMap(m); den('sanh');
+}
+let coXuong = null; async function moXuong(hash = '') { coXuong ??= fetch(XUONG, { method: 'HEAD' }).then(r => r.ok, () => false); if (await coXuong) choiTro('danh-nhau', '', { xuong: 1, hash, ten: 'Xưởng' }); else { coXuong = null; moBang('kho'); } }
+let htmlCu = '';
+function veNha() {
+  const h = HS.toi(); if (!h) return; const B = [...nhom.ban.values()], vang = docBan().filter(x => x.k !== h.ten && !B.some(b => b.k === x.k)), dem = id => B.filter(b => b.s === id).length, kem = (id, chu) => dem(id) ? `<small class="on">${dem(id)} bạn đang chơi</small>` : `<small>${esc(chu)}</small>`;
+  const T = Object.values(TRO).sort((a, b) => dem(b.id) - dem(a.id)), gan = h.gan.map(x => x.startsWith('map:') ? h.map.find(m => 'map:' + m.id === x) : TRO[x]).filter(Boolean).slice(0, 6), la = m => !TRO[m.id];
+  const html = `<div class="ntop"><button id="nToi"><canvas width="168" height="168" data-a="toi"></canvas><b>${esc(h.ten)}</b></button><span class="xu">${h.xu.toLocaleString('vi')}</span></div>
+  ${ta.r ? `<button class="nphong" id="nPhong"><b>Phòng ${ta.r}</b><span>${N.trongPhong(ta.r).length + 1} người trong phòng</span></button>` : ''}
+  <h2>Bạn bè${B.length ? ` (${B.length})` : ''}</h2><div class="nban"><button id="nMoi"><span class="tron"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4h3v6.500H20v3h-6.500V20h-3v-6.500H4v-3h6.500z"/></svg></span><b>${nhom.ma ? 'Mời bạn' : 'Vào tổ'}</b><small>${nhom.ma ? 'gửi link' : 'gặp bạn bè'}</small></button>${B.map(b => `<button data-b="${b.i}"><span class="tron on"><canvas width="168" height="168" data-a="${b.i}"></canvas></span><b>${esc(b.k)}</b><small>${esc(b.r && b.h ? 'mở phòng' : dauDo(b))}</small></button>`).join('')}${vang.map((b, i) => `<button data-v="${i}" class="vang"><span class="tron"><canvas width="168" height="168" data-v="${i}"></canvas></span><b>${esc(b.k)}</b><small>chưa vào</small></button>`).join('')}</div>
+  ${gan.length ? `<h2>Chơi tiếp</h2><div class="ntiep">${gan.map(x => `<button data-${la(x) ? 'map' : 'choi'}="${x.id}"><span class="bia">${la(x) ? biaMap(x) : anhTro(x.id)}</span><b>${esc(x.ten)}</b></button>`).join('')}</div>` : ''}
+  <h2>Chọn game</h2><div class="ngame">${T.map((t, i) => `<div class="gm${i ? '' : ' to'}"><button data-choi="${t.id}"><span class="bia">${anhTro(t.id)}</span><b>${esc(t.ten)}</b>${kem(t.id, t.kieu.ten)}</button><button class="ru" data-ru="${t.id}" aria-label="Rủ bạn chơi ${esc(t.ten)}">Rủ bạn</button></div>`).join('')}<div class="gm rg"><button id="nSanh"><span class="bia">${anhTro('sanh')}</span><b>Sảnh Tổ Cú</b>${kem('', 'Đi dạo và gặp nhau')}</button></div></div>
+  <h2>Game của mình</h2><div class="ncua"><div class="gm"><button id="nTao"><span class="bia tao"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 4h3v6.500H20v3h-6.500V20h-3v-6.500H4v-3h6.500z"/></svg></span><b>Tạo game mới</b><small>Trong Xưởng</small></button></div>${h.map.map(m => `<div class="gm"><button data-map="${m.id}"><span class="bia">${biaMap(m)}</span><b>${esc(m.ten)}</b><small>${m.kieu === 'dau' ? 'Map đấu' : m.kieu === 'ai-dau' ? 'Vượt ải' : 'Map đi dạo'}</small></button>${moGame(m) ? `<button class="ru" data-sua="${m.id}" aria-label="Sửa ${esc(m.ten)}">Sửa</button>` : ''}</div>`).join('')}</div>${h.map.length ? '<button id="nKho">Xoá hoặc thêm bằng mã</button>' : ''}`;
+  const key = html + JSON.stringify([h.nv, B.map(b => b.ak), vang]); if (key === htmlCu) return; htmlCu = key; const e = $('trang'), cuon = [...e.querySelectorAll('.nban,.ntiep')].map(x => x.scrollLeft); e.innerHTML = html; e.querySelectorAll('.nban,.ntiep').forEach((x, i) => { x.scrollLeft = cuon[i] || 0; });
+  e.querySelectorAll('canvas').forEach(c => S.xinAnh(c, c.dataset.v ? vang[c.dataset.v].a : c.dataset.a === 'toi' ? h.nv : nhom.ban.get(c.dataset.a).a, 'mat')); S.xinAnh($('day').querySelector('canvas'), h.nv, 'mat');
+  const q = (s, f) => e.querySelectorAll(s).forEach(b => { b.onclick = () => f(b.dataset); });
+  q('[data-choi]', d => choiTro(d.choi, '')); q('[data-ru]', d => moBang('choi', d.ru)); q('[data-map]', d => choiMap(d.map)); q('[data-sua]', d => moXuong('#sua-' + d.sua)); q('button[data-b]', d => moBang('ban', d.b)); q('button[data-v]', d => { bao(vang[d.v].k + ' chưa vào Tổ Cú.'); });
+  $('nToi').onclick = () => moBang(MC.CO ? 'tk' : 'to'); $('nMoi').onclick = () => nhom.ma ? chep(linkMoi(ta.r), 'Đã chép link mời. Gửi cho bạn nhé.') : moBang('to'); $('nSanh').onclick = () => den('sanh'); $('nTao').onclick = () => moXuong('#tao'); if ($('nPhong')) $('nPhong').onclick = () => moBang('phong'); if ($('nKho')) $('nKho').onclick = () => moBang('kho');
+}
+BANG.ban = { ten: 'Bạn', ve(i) {
+  const b = nhom.ban.get(i); if (!b) { dong(); return; } $('tamTen').textContent = b.k; const t = TRO[b.s];
+  than.innerHTML = `<p>${esc(b.k)} ${esc(dauDo(b))}.</p>${b.r ? '<button class="chinh rong" id="oCung">Vào chơi cùng</button>' : t ? `<button class="chinh rong" id="oCung">Chơi ${esc(t.ten)}</button><p class="mo">${esc(b.k)} đang chơi riêng. Muốn vào cùng một trận thì mở phòng rủ bạn.</p>` : '<button class="chinh rong" id="oCung">Gặp ở sảnh</button>'}<button class="rong" id="oRuB">${ta.r ? 'Xem phòng của mình' : 'Mở phòng rủ bạn'}</button>`;
+  $('oCung').onclick = () => { if (b.r) { N.vaoPhong(b.r); moBang('phong'); } else if (t) choiTro(t.id, ''); else den('sanh'); }; $('oRuB').onclick = () => { if (!ta.r) N.moPhong(); moBang('phong'); };
+} };
+$('day').onclick = e => { const k = e.target.closest('button')?.dataset.d; if (k === 'nha') { $('nha').scrollTo({ top: 0, behavior: 'smooth' }); } else if (k === 'xuong') moXuong(); else if (k) moBang(k); }; $('man').onclick = () => { if (mo && !BANG[mo].batbuoc) dong(); };
 
 // ---- cổng ----
-function gan(g) { const on = g && !mo && !dang; $('goi').hidden = !on; if (on) { $('bGoi').textContent = 'Vào ' + TRO[g].ten; $('bGoi').onclick = () => moBang('choi', g); } }
+function gan(g) { const on = g && !mo && !dang && o === 'sanh'; $('goi').hidden = !on; if (on) { $('bGoi').textContent = 'Vào ' + TRO[g].ten; $('bGoi').onclick = () => moBang('choi', g); } }
 S.sanh.khiGan = gan; addEventListener('keydown', e => { if (e.code === 'Enter' && !$('goi').hidden && !/INPUT|TEXTAREA|BUTTON/.test(e.target.tagName)) $('bGoi').click(); });
-$('bNhay').addEventListener('pointerdown', S.nhay); $('duoi').onclick = e => { const k = e.target.closest('button')?.dataset.mo; if (k) mo === k ? dong() : moBang(k); }; $('bTo').onclick = () => moBang('tu'); $('bMang').onclick = () => moBang('to');
-addEventListener('storage', e => { if (e.key === 'tocu1') veDau(); });
+$('bNhay').addEventListener('pointerdown', S.nhay); $('duoi').onclick = e => { const k = e.target.closest('button')?.dataset.mo; if (k) mo === k ? dong() : moBang(k); }; $('bNha').onclick = e => { e.stopPropagation(); den('nha'); }; $('bTo').onclick = () => moBang('tu'); $('bMang').onclick = () => moBang('to');
+addEventListener('storage', e => { if (e.key === 'tocu1') { veDau(); if (!$('nha').hidden) veNha(); } });
 
 try {
   sanhGoc = kiemMap(await (await fetch('map/sanh.json')).json()); S.datMap(sanhGoc); S.chay(); $('tai').hidden = true;

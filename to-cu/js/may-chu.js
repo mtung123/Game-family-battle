@@ -39,7 +39,7 @@ const gio = s => { const [a, b, c] = String(s).split('-').map(Number); return a 
 export function gop(goc, ta, mang) {
   const m = structuredClone(mang); m.xu += ta.xu - goc.xu;
   for (const k of ta.tui) if (!goc.tui.includes(k)) { if (m.tui.includes(k)) m.xu += DO[k].xu; else m.tui.push(k); } // hai máy cùng mua một món thì trả lại một lần tiền
-  m.xu = Math.max(0, m.xu); if (!giong(goc.nv, ta.nv)) m.nv = ta.nv; if (goc.to !== ta.to) m.to = ta.to;
+  m.xu = Math.max(0, m.xu); if (!giong(goc.nv, ta.nv)) m.nv = ta.nv; if (goc.to !== ta.to) m.to = ta.to; if (!giong(goc.gan, ta.gan)) m.gan = ta.gan;
   const co = (L, x) => L.some(y => y.id === x.id); m.map = [...m.map.filter(x => !co(goc.map, x) || co(ta.map, x)), ...ta.map.filter(x => !co(goc.map, x) && !co(m.map, x))].slice(-30);
   const a = gio(ta.nhan.ngay), b = gio(m.nhan.ngay); if (a > b) m.nhan = ta.nhan; else if (a === b) for (const [k, v] of Object.entries(ta.nhan.tro)) m.nhan.tro[k] = (m.nhan.tro[k] || 0) + v - (goc.nhan.ngay === ta.nhan.ngay ? goc.nhan.tro[k] || 0 : 0);
   return m;

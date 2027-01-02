@@ -32,6 +32,9 @@ export const KIEU = [
     map: [], xu: () => { const o = doc('banhgung'); return [[n(o.coins), .25], [n(o.wins), 30], [Math.max(0, n(o.day) - 1), 10]]; }, chuanBi() {},
   }] },
 ];
+// Xưởng: nơi người chơi tự tạo game. Game tự tạo nằm trong h.map, có kieu 'dau' (map đấu) hoặc 'ai-dau' (ải).
+export const XUONG = GOC + 'to-cu/xuong/';
+export const moGame = m => m.kieu === 'dau' ? '#map-' + m.id : m.kieu === 'ai-dau' ? '#ai-' + m.id : '';
 export const TRO = Object.fromEntries(KIEU.flatMap(k => k.tro.map(t => [t.id, { ...t, kieu: k }])));
 // link trò kín: chỉ nhận đúng nhà mtung123.github.io, lưu trên máy này
 export function linkKin(v) {

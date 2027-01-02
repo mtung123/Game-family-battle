@@ -24,7 +24,7 @@ function nhan(m) {
   if (m.t === 'b') { if (b) { nhom.ban.delete(i); nhom.doi(); } return; }
   if (!b) { if (m.t !== 'f' || nhom.ban.size >= DONG) return; b = { i, n: 0, p: [0, 0, 0, 0, 0], k: '', s: '', r: '', h: null, o: [0, 0] }; }
   b.n = m.n; b.at = Date.now(); const p = pos(m.p); if (p) b.p = p; if (m.t !== 'f') return;
-  const k = tenSach(m.k); if (!k) return; const nv = sach(m.a), key = JSON.stringify(nv), r = phong(m.r), h = chuPhong(m.h), s = m.s === 'map' || Object.hasOwn(TRO, String(m.s)) ? m.s : '';
+  const k = tenSach(m.k); if (!k) return; const nv = sach(m.a), key = JSON.stringify(nv), r = phong(m.r), h = chuPhong(m.h), s = ['nha', 'map', 'xuong'].includes(m.s) || Object.hasOwn(TRO, String(m.s)) ? m.s : '';
   const o = Array.isArray(m.o) && m.o.every(Number.isSafeInteger) && m.o[0] >= 0 && m.o[0] < CAU.length + CHI.length ? m.o : b.o;
   const moi = !nhom.ban.has(i), sau = JSON.stringify([k, key, r, h, s]), khac = moi || sau !== b.sau; if (!moi && o[1] !== b.o[1]) b.noi = { c: o[0], at: Date.now() };
   Object.assign(b, { k, a: nv, ak: key, r, h, s, o, sau }); if (moi) { nhom.ban.set(i, b); phat(); } if (khac) nhom.doi();

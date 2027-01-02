@@ -13,7 +13,7 @@ export function sachHo(h) {
   if (!h || typeof h !== 'object' || !tenSach(h.ten)) return null;
   const nv = sach(h.nv), tui = [...new Set((Array.isArray(h.tui) ? h.tui : []).filter(k => typeof k === 'string' && Object.hasOwn(DO, k)))];
   const map = []; for (const m of Array.isArray(h.map) ? h.map.slice(0, 30) : []) try { map.push(kiemMap(m)); } catch { /* map hỏng thì bỏ */ }
-  return { id: /^[a-z0-9]{6,14}$/.test(h.id) ? h.id : rid(), ten: tenSach(h.ten), nv, xu: so(h.xu), tui, to: /^[A-Z0-9]{8}$/.test(h.to) ? h.to : '', map,
+  return { id: /^[a-z0-9]{6,14}$/.test(h.id) ? h.id : rid(), ten: tenSach(h.ten), nv, xu: so(h.xu), tui, to: /^[A-Z0-9]{8}$/.test(h.to) ? h.to : '', map, gan: (Array.isArray(h.gan) ? h.gan : []).filter(x => typeof x === 'string' && /^[\w:-]{1,50}$/.test(x)).slice(0, 8),
     nhan: h.nhan && typeof h.nhan.ngay === 'string' && h.nhan.tro && typeof h.nhan.tro === 'object' ? { ngay: h.nhan.ngay, tro: Object.fromEntries(Object.entries(h.nhan.tro).slice(0, 30).map(([k, v]) => [k, so(v)])) } : { ngay: '', tro: {} } };
 }
 function docKho() {
@@ -53,4 +53,6 @@ export function nhapMa(v) {
 }
 // kho map: map gắn với tài khoản người tạo
 export const themMap = v => { const m = kiemMap(typeof v === 'string' ? JSON.parse(v) : v); return sua(h => { m.id = 'm' + rid(); m.tacGia = h.id; h.map.push(m); h.map = h.map.slice(-30); return m; }); };
+// trò hoặc game tự làm vừa chơi, mới nhất đứng đầu
+export const vuaChoi = x => sua(h => { h.gan = [x, ...h.gan.filter(y => y !== x)].slice(0, 8); });
 export const boMap = id => sua(h => { h.map = h.map.filter(m => m.id !== id); });

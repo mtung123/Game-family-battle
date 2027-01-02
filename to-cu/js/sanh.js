@@ -115,12 +115,12 @@ export function xinAnh(c, nv, loai) { hangDoi.push({ c, nv, loai, key: loai + JS
 export const boAnh = () => { hangDoi.length = 0; };
 function chup() {
   let q; while ((q = hangDoi.shift()) && !q.c.isConnected); if (!q) return; const g = q.c.getContext('2d'), co = anh.get(q.key); if (co) { g.drawImage(co, 0, 0); return; }
-  let P; try { P = dungNguoi(q.nv, .5); } catch (e) { console.error(q.key, e); return; } P.pose(THE.dung(0), {}); canhAnh.add(P.root); const H1 = P.cao, dau = q.loai === 'toc' || q.loai === 'mu'; P.root.rotation.y = q.loai === 'lung' ? Math.PI + .5 : .35;
-  camAnh.position.set(0, H1 * (dau ? .88 : .55), dau ? 2.1 : 3.9); camAnh.lookAt(0, H1 * (dau ? .86 : .52), 0); const s = 168, pr = R.getPixelRatio(), tone = R.toneMappingExposure; R.setViewport(0, 0, s / pr, s / pr); R.setScissor(0, 0, s / pr, s / pr); R.setScissorTest(true); R.setClearColor('#e9f3ea', 1); R.clear(); R.shadowMap.autoUpdate = false; R.render(canhAnh, camAnh); R.shadowMap.autoUpdate = true; R.toneMappingExposure = tone;
+  let P; try { P = dungNguoi(q.nv, .5); } catch (e) { console.error(q.key, e); return; } P.pose(THE.dung(0), {}); canhAnh.add(P.root); const H1 = P.cao, dau = q.loai === 'toc' || q.loai === 'mu' || q.loai === 'mat'; P.root.rotation.y = q.loai === 'lung' ? Math.PI + .5 : .35;
+  camAnh.position.set(0, H1 * (dau ? .88 : .55), dau ? 2.1 : 3.9); camAnh.lookAt(0, H1 * (dau ? .86 : .52), 0); if (q.loai === 'mat') { camAnh.position.set(0, H1 * .8, 1.9); camAnh.lookAt(0, H1 * .77, 0); } const s = 168, pr = R.getPixelRatio(), tone = R.toneMappingExposure; R.setViewport(0, 0, s / pr, s / pr); R.setScissor(0, 0, s / pr, s / pr); R.setScissorTest(true); R.setClearColor('#e9f3ea', 1); R.clear(); R.shadowMap.autoUpdate = false; R.render(canhAnh, camAnh); R.shadowMap.autoUpdate = true; R.toneMappingExposure = tone;
   const k = document.createElement('canvas'); k.width = k.height = s; k.getContext('2d').drawImage(cv, 0, cv.height - s, s, s, 0, 0, s, s); R.setScissorTest(false); R.setViewport(0, 0, W, H); P.root.removeFromParent(); P.dispose(); if (anh.size > 260) anh.clear(); anh.set(q.key, k); g.drawImage(k, 0, 0);
 }
 function khung(ms) {
-  requestAnimationFrame(khung); const dt = Math.min(.05, (ms - truoc) / 1000 || .016), that = ms - truoc; truoc = ms; if (sanh.che || !sanh.map || document.hidden) return; co(); if (!W || !H) return; const t = ms / 1000;
+  requestAnimationFrame(khung); const dt = Math.min(.05, (ms - truoc) / 1000 || .016), that = ms - truoc; truoc = ms; if (!sanh.map || document.hidden) return; if (sanh.che) { if (hangDoi.length) { co(); if (W && H) chup(); } return; } co(); if (!W || !H) return; const t = ms / 1000;
   buoc(dt); ve1(toi, toi.x, toi.y, toi.z, toi.yaw, toi.di, !toi.dat && toi.y - mat(vat, toi.x, toi.z, toi.y) > .25, t, dt); quay(dt); cam.updateMatrixWorld();
   nhan(toi, bien1.ten, toi.x, toi.y + (toi.P?.cao || 1.6) + .15, toi.z, W, H); banBe(t, dt, W, H); dauCong();
   nang.target.position.set(toi.x, 0, toi.z); nang.position.set(toi.x + 9, 17, toi.z + 11); vom.position.copy(cam.position); chup(); R.render(canh, cam);
