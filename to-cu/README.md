@@ -31,6 +31,12 @@ Máy chủ là một Cloudflare Worker lưu trong D1. `js/may-chu.js` có hằng
 - AI trong Xưởng (`may-chu/src/ai.js`): khoá nằm ở secret `ANTHROPIC_API_KEY` của Worker, không bao giờ ở trong mã. Người được dùng ghi ở biến `AI_NGUOI`. Đưa bản mới lên qua API thì gửi kèm `keep_bindings: ["secret_text", "plain_text"]` để khỏi mất khoá.
 - Muốn thử AI mà không cần trình duyệt: đặt lịch cron cho Worker một lúc, kết quả nằm ở bảng `thu` trong D1, xong thì bỏ lịch.
 
+## Tiến trình trong từng trò (`js/tien-trinh.js`, `may-chu/src/tien-trinh.js`)
+
+- Trò vẫn lưu vào localStorage như cũ, không phải sửa trò. Thêm trò mới thì khai các khoá lưu của nó trong `GOI`, thiếu thì trò đó không đi theo người chơi và hai bé chung máy sẽ lẫn nhau.
+- Mỗi người chơi trên máy có một ngăn. Trước khi mở trò, ngăn của người đang chơi được bày ra đúng các khoá trò đọc.
+- Có tài khoản thì ngăn được chép lên mạng theo số bản. Hai máy lệch nhau thì hỏi người chơi, bản không chọn được cất và lấy lại được ở Tài khoản.
+
 ## Nhắn tin trong tổ (`js/nhan.js`, `may-chu/src/nhan.js`, `may-chu/src/loc.js`)
 
 - Có mã tổ chưa đủ để nhắn: tài khoản phải được người quản lý cho vào một lần. Người quản lý ghi ở biến `QUAN_LY` của Worker (biệt danh, cách nhau bằng dấu phẩy); để trống thì không ai nhắn được. Người đổi tổ chỉ thấy tin từ lúc vào.
