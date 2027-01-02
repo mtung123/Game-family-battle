@@ -3,11 +3,14 @@
 //   { viec: 'canh', canh } { viec: 'them', d, x, z, y, t, r, m, s } { viec: 'sua', so, ...chỗ cần đổi } { viec: 'xoa', so } { viec: 'xoahet' } { viec: 'nhe', bat } { viec: 'ten', ten }
 //   so là số thứ tự của món trong danh sách gửi đi, tính từ 0.
 import { DO, CANH, MAU, SAN, MAX_CHANG, SUNG, dung, sachDs, sachMon } from './do.js';
-import { sachTham, datCho, ngau } from './the.js';
+import { THE, sachTham, datCho, ngau } from './the.js';
+import { sachLuat, luatCua, docLuat, MAX_THE } from './luat.js';
 import * as HS from '../js/ho-so.js';
 
+// thẻ mới cần nút chỉnh nào mà nút đó đang tắt thì bật lên cho thẻ chạy được
+function bat(the, tham, L) { const t = { ...tham }, T = THE[the].tham; for (const c of L) { if (T.giay && !t.giay && (c.khi === 'hetgio' || c.thi === 'gio' || c.thi === 'nhieudiem' && c.khi === 'hetgio')) t.giay = 60; if (T.mang && !t.mang && (c.khi === 'hetmang' || c.thi === 'mang' || c.neu === 'mangduoi')) t.mang = 3; } return sachTham(the, t); }
 export function lamViec(b, L) {
-  const ds = b.do.map(o => ({ ...o })), bo = new Set(), them = []; let tham = b.tham, canh = b.canh, nhe = b.nhe, ten = b.ten;
+  const ds = b.do.map(o => ({ ...o })), bo = new Set(), them = [], boThe = []; let tham = b.tham, luat = b.luat, canh = b.canh, nhe = b.nhe, ten = b.ten;
   for (const v of (Array.isArray(L) ? L : []).slice(0, 200)) {
     if (v.viec === 'canh' && Object.hasOwn(CANH, v.canh)) canh = v.canh;
     else if (v.viec === 'xoahet') { ds.forEach((_, i) => bo.add(i)); them.length = 0; }
@@ -18,9 +21,14 @@ export function lamViec(b, L) {
     else if (v.viec === 'them') them.push(v);
     // kiểu choi: luat đổi một nút chỉnh, nen thay cả map bằng nền vừa dựng (the.js)
     else if (b.kieu === 'choi' && v.viec === 'luat') tham = sachTham(b.the, { ...tham, [v.ma]: /^\d+$/.test(v.gt) ? +v.gt : v.gt });
-    else if (b.kieu === 'choi' && v.viec === 'nen') { ds.forEach((_, i) => bo.add(i)); them.length = 0; them.push(...v.do); canh = v.canh; tham = sachTham(b.the, v.tham); }
+    else if (b.kieu === 'choi' && v.viec === 'nen') { ds.forEach((_, i) => bo.add(i)); them.length = 0; them.push(...v.do); canh = v.canh; tham = sachTham(b.the, v.tham); if (v.luat !== undefined) luat = v.luat; }
+    // thẻ luật: the thay cả bộ (L null là về bộ có sẵn), themthe thêm thẻ (L, hoặc một thẻ ngay trong việc), xoathe bỏ thẻ thứ so
+    else if (b.kieu === 'choi' && v.viec === 'the') { luat = v.L ? sachLuat(v.L) : null; if (v.moi) tham = bat(b.the, tham, [v.moi]); }
+    else if (b.kieu === 'choi' && v.viec === 'themthe') { const M = sachLuat(v.L || [v]), cu = luatCua({ ...b, tham, luat }); if (M.length && cu.length + M.length <= MAX_THE) { luat = [...cu, ...M]; tham = bat(b.the, tham, M); } }
+    else if (b.kieu === 'choi' && v.viec === 'xoathe') boThe.push(v.so);
   }
-  const r = sachDs(ds.filter((_, i) => !bo.has(i)).concat(them), b.kieu); return { b: { ...b, canh, nhe, ten, ...(tham ? { tham } : {}), do: r.ds }, bo: r.bo };
+  if (boThe.length) { const goc = luatCua(b), bo1 = boThe.map(i => JSON.stringify(goc[i])); luat = luatCua({ ...b, tham, luat }).filter(c => { const i = bo1.indexOf(JSON.stringify(c)); if (i < 0) return true; bo1.splice(i, 1); return false; }); }
+  const r = sachDs(ds.filter((_, i) => !bo.has(i)).concat(them), b.kieu); return { b: { ...b, canh, nhe, ten, ...(tham ? { tham, luat } : {}), do: r.ds }, bo: r.bo };
 }
 
 // ---- hiểu câu đơn giản ngay trên máy, không cần AI ----
@@ -29,6 +37,7 @@ const thoat = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), R = s => new RegExp
 const TEN_DO = Object.entries(DO).flatMap(([d, g]) => g.tu.split('|').map(t => [t, d])).sort((a, b) => b[0].length - a[0].length);
 const TEN_MAU = Object.keys(MAU).sort((a, b) => b.length - a.length);
 export function hieu(cau, b) {
+  if (b.kieu === 'choi') { const M = String(cau).split(/(?<=[.;])\s+|\n/).flatMap(c => docLuat(c.replace(/^[^:]{1,20}:\s*/, '')) || []); if (M.length) { const con = String(cau).split(/(?<=[.;])\s+|\n/).filter(c => !docLuat(c.replace(/^[^:]{1,20}:\s*/, ''))).join(' '); return [{ viec: 'themthe', L: M }, ...(con.trim() ? hieu(con, b) : [])]; } }
   const s = ' ' + String(cau).normalize('NFC').toLowerCase().replace(/\s+/g, ' ') + ' ', ra = []; let ds = b.do;
   if (R('xo[áa]|xóa|bỏ|dọn').test(s) && R('hết|tất cả|sạch').test(s) && !TEN_DO.some(([t, k]) => dung(k, b.kieu, b.che || '') && R(thoat(t)).test(s))) return [{ viec: 'xoahet' }];
   // tách từng vế; vế không có động từ thì theo động từ của vế trước
@@ -128,4 +137,4 @@ export async function hoiAI(cau, viec, du) {
   try { r = await goiMay({ viec, cau: String(cau).slice(0, 800), du }, 90000); o = await r.json(); } catch { throw new Error('Mạng chập chờn nên mình nghe không rõ. Đơn vẫn còn đây, bạn bấm Làm lại nhé.'); }
   if (!r.ok) throw o.loi === 'ai-tu-choi' || !LOI[o.loi] ? new Error(LOI[o.loi] || 'Ôi, mình nghĩ mãi chưa ra. Đơn vẫn còn đây, bạn bấm Làm lại nhé.') : loiTay(o.loi); return o;
 }
-export const tomTat = b => ({ canh: b.canh, nhe: b.nhe, mon: b.do });
+export const tomTat = b => ({ ...(b.kieu === 'choi' ? { the: b.the, tham: b.tham, luat: luatCua(b) } : {}), canh: b.canh, nhe: b.nhe, mon: b.do });

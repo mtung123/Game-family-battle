@@ -13,6 +13,7 @@ export const CAY = { hoi: 'Trong game của bạn, người chơi làm gì nhi�
   { ten: 'Chạy đua', tiep: { hoi: 'Đua bằng gì nào?', chon: [DUA, { ten: 'Đua xe', sap: 1, gan: DUA }] } },
   { ten: 'Trốn và đuổi', tiep: { hoi: 'Trốn đuổi kiểu gì nào?', chon: [TRON, { ten: 'Đuổi bắt', loai: 'choi', the: 'duoi' }, MECUNG] } },
   { ten: 'Xây và buôn bán', tiep: { hoi: 'Bạn muốn xây gì nào?', chon: [{ ten: 'Cửa hàng', sap: 1, gan: VO }, { ten: 'Nông trại', sap: 1, gan: VO }, { ten: 'Thành phố', sap: 1, gan: VO }] } },
+  { ten: 'Tự nghĩ luật riêng', loai: 'choi', the: 'tudo' },
   { ten: 'Khám phá, giải đố', tiep: { hoi: 'Khám phá kiểu gì nào?', chon: [{ ten: 'Tìm đường trong mê cung', loai: 'choi', the: 'mecung' }, { ten: 'Phiêu lưu, làm nhiệm vụ', sap: 1, gan: VUOT }, { ten: 'Nuôi thú', sap: 1, gan: AI }, { ten: 'Đố vui', sap: 1, gan: MECUNG }] } },
 ] };
 
@@ -57,7 +58,9 @@ export const GIAI = {
 const THUTHACH = { vuot: { hoi: 'Muốn đường đi khó hay vui thêm chỗ nào?', goi: ['Búa lắc ở đoạn cuối', 'Nhiều sao và lò xo', 'Thanh quay ở giữa đường'], dau: 'Thử thách' }, dua: { hoi: 'Trên đường đua có thêm gì?', goi: ['Thật nhiều ô tăng tốc', 'Búa lắc và dung nham', 'Hàng rào để nhảy qua'], dau: 'Thử thách' }, mecung: { hoi: 'Trong mê cung có thêm gì?', goi: ['Thật nhiều sao', 'Vài ô dung nham', 'Lò xo để nhảy lên nhìn đường'], dau: 'Thử thách' } };
 for (const the of Object.keys(THE)) GIAI[the] = [
   { id: 'nen', ten: 'Nền', hoi: THE[the].hoi },
-  { id: 'thuthach', ten: 'Thử thách', sua: ['duong', 'bay', 'luat', 'dua', 'san', 'nap'], themCung: 1, hoi: [THUTHACH[the] || { hoi: 'Trên sân có thêm gì?', goi: ['Nhiều tường và thùng hàng', 'Lò xo và ô tăng tốc', 'Búa lắc ở giữa sân'], dau: 'Thử thách' }] },
-  { id: 'canhchoi', ten: 'Cảnh vật', sua: ['cay', 'canh', 'khoi'], themCung: 1, hoi: [{ hoi: 'Quanh đó có thêm những gì?', goi: ['Thật nhiều cây và hoa', 'Một lâu đài to ở xa', 'Cột đèn và bóng bay'], dau: 'Cảnh vật' }] },
+  { id: 'thuthach', ten: 'Thử thách', sua: ['duong', 'bay', 'luat', 'dua', 'san', 'nap', 'maymoc', 'vatlieu'], themCung: 1, hoi: [THUTHACH[the] || { hoi: 'Trên sân có thêm gì?', goi: ['Nhiều tường và thùng hàng', 'Lò xo và ô tăng tốc', 'Búa lắc ở giữa sân'], dau: 'Thử thách' }] },
+  // câu “Khi … thì …” thì máy ghép thẻ luôn, miễn phí; ý khác ghi vào đơn cho AI
+  { id: 'the', ten: 'Luật riêng', sua: ['maymoc', 'luat', 'bay'], themCung: 1, hoi: [{ hoi: 'Muốn có luật gì lạ không? Bạn nói kiểu “Khi… thì…” là mình ghép ngay.', goi: ['Khi chạm nấm thì bật thật cao', 'Khi nhặt hết sao thì hiện chữ Giỏi quá!', 'Khi chạm trái tim thì chạy nhanh 5 giây'], dau: 'Luật' }] },
+  { id: 'canhchoi', ten: 'Cảnh vật', sua: ['cay', 'canh', 'khoi', 'vatlieu'], themCung: 1, hoi: [{ hoi: 'Quanh đó có thêm những gì?', goi: ['Thật nhiều cây và hoa', 'Một lâu đài to ở xa', 'Cột đèn và bóng bay'], dau: 'Cảnh vật' }] },
   { id: 'chitiet', ten: 'Chi tiết', hoi: [THEM] },
 ];

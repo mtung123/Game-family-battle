@@ -21,10 +21,14 @@ const khungMap = (D, MON = MON0, them = []) => obj({ noi: NOI, viec: { type: 'ar
     obj({ viec: la('them'), d: { type: 'string', enum: D.map(d => d[0]) }, ...MON }, ['viec', 'd', 'x', 'z']), obj({ viec: la('sua'), so: { type: 'integer' }, ...MON }, ['viec', 'so']), obj({ viec: la('xoa'), so: { type: 'integer' } }), obj({ viec: la('xoahet') }), ...them,
   ] } }, goi: GOI });
 const BO_SUNG = [...DO_SUNG, ...DO.filter(d => d[0] !== 'gai')];
+// thẻ luật, chép từ xuong/luat.js
+const KHI = ['batdau', 'cham', 'sao', 'diem', 'roi', 'quai', 'bibat', 'ha', 'bathet', 'hetdot', 'sau', 'moi', 'hetmang', 'hetgio'], NEU = ['', 'saodu', 'diemtu', 'diemduoi', 'mangduoi', 'henxui'];
+const THI = ['diem', 'mang', 'gio', 'vexp', 'vemoc', 'toi', 'bat', 'nhanh', 'cham', 'dung', 'nhe', 'baove', 'an', 'hien', 'mo', 'dong', 'quai', 'chu', 'thang', 'nhieudiem', 'thua'];
 const BO_CHOI = [...DO_CHOI, ...DO_SUNG, ...DO];
 const KHUNG = {
   map: khungMap(DO), sung: khungMap(BO_SUNG),
-  choi: khungMap(BO_CHOI, { ...MON0, q: so, v: so }, [obj({ viec: la('luat'), ma: { type: 'string', enum: ['mang', 'giay', 'may', 'suc', 'vong', 'vai', 'dot'] }, gt: { type: 'string' } })]),
+  choi: khungMap(BO_CHOI, { ...MON0, q: so, v: so, k: { type: 'integer' } }, [obj({ viec: la('luat'), ma: { type: 'string', enum: ['mang', 'giay', 'may', 'suc', 'vong', 'vai', 'dot'] }, gt: { type: 'string' } }),
+    obj({ viec: la('themthe'), khi: { type: 'string', enum: KHI }, d: { type: 'string' }, k: { type: 'integer' }, n: { type: 'integer' }, neu: { type: 'string', enum: NEU }, nn: { type: 'integer' }, thi: { type: 'string', enum: THI }, td: { type: 'string' }, tk: { type: 'integer' }, tn: { type: 'integer' }, chu: { type: 'string' } }), obj({ viec: la('xoathe'), so: { type: 'integer' } })]),
   ai: obj({ noi: NOI, chang: { type: 'array', items: obj({ san: { type: 'string' }, doi: { type: 'string', enum: VO_SI.map(v => v[0]) }, muc: { type: 'integer', enum: [0, 1, 2, 3] }, trum: { type: 'integer', enum: [0, 1] }, loi: { type: 'string' } }) }, goi: GOI }),
 };
 const CHUNG = `
@@ -43,7 +47,8 @@ const PHAN = {
   nap: 'Công đoạn chỗ nấp: chỉ thêm hoặc sửa chỗ nấp. Giữ nguyên bầu trời và địa hình.',
   diahinh: 'Công đoạn địa hình: chỉ thêm hoặc sửa bậc thang, chòi, bục, lò xo, dốc và khối làm đường đi. Giữ nguyên bầu trời và chỗ nấp.',
   chitiet: 'Công đoạn chi tiết: thêm vài nét riêng theo ý bạn nhỏ. Giữ nguyên những gì đã có, trừ thứ bạn nhỏ muốn đổi.',
-  thuthach: 'Công đoạn thử thách: thêm hoặc sửa bệ, bẫy, mốc, sao, chỗ nấp và luật chơi cho game vui và hợp ý bạn nhỏ. Giữ nguyên bầu trời và cây cối.',
+  thuthach: 'Công đoạn thử thách: thêm hoặc sửa bệ, bẫy, mốc, sao, chỗ nấp và nút luật chơi cho game vui và hợp ý bạn nhỏ. Giữ nguyên bầu trời, cây cối và thẻ luật.',
+  the: 'Công đoạn luật riêng: dùng themthe, xoathe để ghép luật theo ý bạn nhỏ, thường 2 tới 6 thẻ, và chỉ thêm vài món máy móc, bẫy, sao mà luật mới cần. Giữ nguyên mọi thứ khác.',
   canhchoi: 'Công đoạn cảnh vật: chỉ thêm hoặc sửa cây cối, cảnh vật và khối trang trí để kể câu chuyện của game. Giữ nguyên bầu trời, đường đi và bẫy.',
   nhanvat: 'Công đoạn nhân vật: chỉ đổi doi, trum, muc, loi. Giữ nguyên số chặng, thứ tự và san.',
   loi: 'Công đoạn lời thoại: chỉ viết lại loi cho từng chặng. Giữ nguyên mọi thứ khác.',
@@ -64,7 +69,7 @@ Bộ đồ lắp (mã, tên, loại, bán kính): ${BO_SUNG.map(d => d.join(', '
 Bầu trời: ${CANH.map(c => c.join(' ')).join('; ')}.
 Việc: canh đổi bầu trời; nhe bat 1 là nhảy cao; them thêm món; sua và xoa dùng so là số thứ tự trong danh sách món hiện có, tính từ 0; xoahet xoá mọi món. Khi người chơi tả cả một khung cảnh, hãy dựng khoảng 20 tới 40 món. Khi họ chỉ xin một thay đổi nhỏ thì chỉ làm đúng thay đổi đó. ${CHUNG.replace('GOI_MAU', GOI_MAP)}`,
   choi: `Bạn dựng map 3D cho các game chạy nhảy góc nhìn sau lưng, bằng một bộ đồ lắp có sẵn. Nền chơi được đã có rồi, bạn làm cho nó vui hơn. Trả về danh sách việc để sửa map hiện tại theo câu người chơi.
-"the" là kiểu game: vuot là nhảy qua các bệ trên vực tới cúp đích; dua là chạy đua qua các cổng mốc (moc) theo thứ tự rồi về vạch đích (dich); duoi là đuổi bắt; tron là trốn tìm; mecung là mê cung tường chắn, nhặt đủ sao thì cúp mới mở; song là chống các đợt quái chui ra từ ổ quái. Các kiểu trừ vuot chơi trên sân đất phẳng y = 0.
+"the" là kiểu game: vuot là nhảy qua các bệ trên vực tới cúp đích; dua là chạy đua qua các cổng mốc (moc) theo thứ tự rồi về vạch đích (dich); tudo là game tự chế luật, chơi thế nào là do các thẻ trong "luat"; duoi là đuổi bắt; tron là trốn tìm; mecung là mê cung tường chắn, nhặt đủ sao thì cúp mới mở; song là chống các đợt quái chui ra từ ổ quái. Các kiểu trừ vuot chơi trên sân đất phẳng y = 0.
 Toạ độ tính bằng mét: x và z từ -42 tới 42, y lên trên từ 0 tới 24, gốc ở giữa; y của món là đáy món. Ở x, z cho trước, mặt trên của món có s là y + s[1]. Món nằm trên bệ nào thì y bằng mặt trên bệ đó, và nằm trong lòng bệ: lấy số từ "mon".
 Người chơi cao 1.4, rộng 0.65, chạy 5 mét mỗi giây, nhảy cao 1.3 mét, nhảy xa tối đa 3.3 mét tính từ mép bệ này tới mép bệ kia. Khoảng hở giữa hai bệ liền nhau nên từ 1.2 tới 2.6 mét, bệ sau không cao hơn bệ trước quá 1 mét; lò xo bật lên cao khoảng 4 mét. Ở vuot, rơi khỏi bệ là về cờ hồi sinh gần nhất, nên đừng xoá hay dời bệ trên đường chính nếu không được yêu cầu, và đừng đặt bẫy sát chỗ xuất phát, cờ (co) hay cúp (cup) dưới 3 mét. Muốn nối thêm đường ở vuot thì đặt bệ tiếp từ bệ cuối rồi dời cúp tới bệ mới.
 Ở dua, đừng đặt tường chắn ngang cả đường, luôn chừa lối rộng 2 mét. Ở mecung, chỉ đặt món giữa lối đi, đừng bịt lối. Ở duoi, tron và song, rải chỗ nấp và bẫy đều khắp sân trong khoảng tham.rong mét quanh gốc, chừa lối đi rộng 2 mét.
@@ -72,7 +77,12 @@ t là cỡ (0.4 tới 3, thường là 1), r độ xoay, m màu #rrggbb. Món c�
 Cảnh vật của vuot đặt trên bệ (t khoảng 0.5, sát mép để không chắn đường) hoặc bên ngoài, cách đường đi ít nhất 4 mét. Cảnh vật của các kiểu khác đặt ngoài rìa sân hoặc chỗ không vướng lối.
 Bộ đồ lắp (mã, tên, loại, cỡ hoặc bán kính): ${BO_CHOI.map(d => d.join(', ')).join('; ')}.
 Bầu trời: ${CANH.map(c => c.join(' ')).join('; ')}.
-Việc: canh đổi bầu trời; nhe bat 1 là nhảy cao; them thêm món; sua và xoa dùng so là số thứ tự trong danh sách món hiện có, tính từ 0; luat đổi một nút luật chơi, ma là tên nút có trong "tham", gt là giá trị: mang số mạng 0, 3, 5, 8 (0 là chơi mãi); giay thời gian tính bằng giây; may số máy chơi cùng 0 tới 5; suc máy hiền 0, vừa 1, giỏi 2; vong số vòng 1 tới 3; dot số đợt quái 3, 5, 8; vai là bat hoặc chay ở duoi, tron hoặc tim ở tron. Đừng dùng xoahet. Khi bạn nhỏ xin cả một phần, làm khoảng 10 tới 25 món; khi chỉ xin một thay đổi nhỏ thì chỉ làm đúng thay đổi đó. ${CHUNG.replace('GOI_MAU', GOI_MAP)}`,
+Việc: canh đổi bầu trời; nhe bat 1 là nhảy cao; them thêm món; sua và xoa dùng so là số thứ tự trong danh sách món hiện có, tính từ 0; luat đổi một nút luật chơi, ma là tên nút có trong "tham", gt là giá trị: mang số mạng 0, 3, 5, 8 (0 là chơi mãi); giay thời gian tính bằng giây; may số máy chơi cùng 0 tới 5; suc máy hiền 0, vừa 1, giỏi 2; vong số vòng 1 tới 3; dot số đợt quái 3, 5, 8; vai là bat hoặc chay ở duoi, tron hoặc tim ở tron. Đừng dùng xoahet.
+Thẻ luật "Khi… thì…" quyết định chuyện xảy ra trong game, danh sách đang có nằm ở "luat". themthe thêm một thẻ, xoathe bỏ thẻ thứ so tính từ 0; muốn đổi một thẻ thì bỏ thẻ cũ rồi thêm thẻ mới. Tối đa 30 thẻ. Trường không dùng thì để chuỗi rỗng hoặc 0.
+khi: batdau vào chơi; cham chạm món d (mã món, hoặc "bay" là mọi bẫy), chỉ món có nhãn k nếu k khác 0; sao nhặt đủ n sao, n = 0 là hết sao; diem được n điểm; roi rơi xuống vực; quai bị quái hay ma chạm; bibat bị bắt; ha hạ đủ n quái; bathet bắt hết mọi người; hetdot hết các đợt quái; sau chơi được n giây; moi cứ mỗi n giây; hetmang; hetgio.
+neu là điều kiện kèm theo, thường để rỗng: saodu đã hết sao; diemtu có từ nn điểm; diemduoi dưới nn điểm; mangduoi còn dưới nn mạng; henxui 1 trong nn lần.
+thi: diem, mang, gio cộng tn (số âm là trừ); vexp về chỗ xuất phát; vemoc về cờ gần nhất; toi bay tới món td; bat bật thật cao; nhanh, cham, dung, nhe (nhảy cao), baove (không sợ bẫy) trong tn giây; an, hien, mo, dong món td có nhãn tk (0 là mọi món loại đó); quai gọi ra tn quái, chỉ khi sân đất phẳng; chu hiện câu chu dưới 40 chữ cái; thang; nhieudiem ai nhiều điểm nhất thì thắng; thua.
+Nhãn k từ 1 tới 9 nối nút bấm (nut), chìa khoá (chia) với cửa (cua), thang máy, bệ trôi, cổng cùng nhãn: không cần thẻ vẫn mở được. Món khác cũng đặt nhãn được để thẻ gọi đúng món. Mỗi luật mới phải có đủ món nó cần trên map và chơi được tới lúc thắng. Luôn còn ít nhất một cách thắng. Khi bạn nhỏ xin cả một phần, làm khoảng 10 tới 25 món; khi chỉ xin một thay đổi nhỏ thì chỉ làm đúng thay đổi đó. ${CHUNG.replace('GOI_MAU', GOI_MAP)}`,
   ai: `Bạn xếp ải cho game đánh nhau: từ 1 tới 10 chặng nối nhau, mỗi chặng một đối thủ. chang là toàn bộ danh sách chặng sau khi sửa theo câu người chơi; lượt này không đổi gì thì để chang trống.
 san là mã sàn có sẵn hoặc mã map của người chơi; doi là mã đối thủ; muc 0 dễ, 1 vừa, 2 khó, 3 siêu khó; trum 1 là trùm khổng lồ, thường để ở cuối; loi là một câu ngắn dưới 100 chữ đối thủ nói trước trận, bằng tiếng Việt, các câu nối nhau thành câu chuyện. Độ khó nên tăng dần, đừng lặp đối thủ nếu không được yêu cầu.
 Sàn có sẵn: ${SAN.map(s => s.join(' ')).join('; ')}. Đối thủ: ${VO_SI.map(s => s.join(' ')).join('; ')}. ${CHUNG.replace('GOI_MAU', GOI_AI)}`,

@@ -27,7 +27,7 @@ export const bo = id => { if (HS.toi()) HS.boMap(id); else ghiTam(docTam().filte
 // ---- mã gửi bạn: một map, hoặc một ải kèm các map nó dùng ----
 const nen = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const mo = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)));
-export const maMap = b => 'TCX1.' + nen(JSON.stringify({ map: [{ ...b, bia: '' }] }));
+export const maMap = b => 'TCX1.' + nen(JSON.stringify({ map: [{ ...b, bia: '', ...(b.kieu === 'choi' ? { tu: b.tu || HS.toi()?.ten || 'bạn' } : {}) }] }));
 export const maAi = a => 'TCX1.' + nen(JSON.stringify({ ai: { ...a, bia: '' }, map: mapDau().filter(m => a.chang.some(c => c.san === m.id)).map(m => ({ ...m, bia: '' })) }));
 export function nhapMa(v) {
   const s = String(v).replace(/\s+/g, ''); if (!s.startsWith('TCX1.') || s.length > 400000) throw new Error('mã');

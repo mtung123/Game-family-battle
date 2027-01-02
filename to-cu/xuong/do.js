@@ -5,6 +5,7 @@
 import { kiemMap } from '../js/map.js';
 
 import { DO, CANH, CHE, khoiCua, giuNhom, dung, sachDsSung, sachMonSung, sachDsChoi, sachMonChoi } from './mon.js';
+import { sachLuat } from './luat.js';
 import { THE, laThe, sachTham } from './the.js';
 export * from './mon.js';
 export const GIOI_HAN = { do: 80, x: 14, z: 14 };
@@ -44,21 +45,22 @@ export function sachDs(L, kieu) {
   const ds = M.filter((m, i) => giu.has(i) && n++ < GIOI_HAN.do); return { ds, bo: M.length - ds.length };
 }
 // bản nháp của Xưởng <-> map chung
-// Kiểu 'choi' (chạy ở choi/) có thêm the: mã trong THE và tham: các nút chỉnh của kiểu đó.
-export const moi = (kieu, the = 'vuot') => kieu === 'choi' ? { id: '', ten: THE[the].ten, kieu, the, tham: sachTham(the), canh: 'dongco', nhe: 0, che: '', do: [] } : ({ id: '', ten: 'Map mới', kieu: kieu === 'sung' ? 'sung' : 'dau', canh: 'dongco', nhe: 0, che: '', do: [] });
+// Kiểu 'choi' (chạy ở choi/) có thêm the: mã trong THE, tham: các nút chỉnh của kiểu đó, luat: thẻ luật (luat.js, null là bộ thẻ có sẵn;
+// trong map đã lưu thì nằm ở luat.bo) và tu: biệt danh người làm bản gốc nếu đây là bản làm lại.
+export const moi = (kieu, the = 'vuot') => kieu === 'choi' ? { id: '', ten: THE[the].ten, kieu, the, tham: sachTham(the), luat: null, canh: 'dongco', nhe: 0, che: '', do: [] } : ({ id: '', ten: 'Map mới', kieu: kieu === 'sung' ? 'sung' : 'dau', canh: 'dongco', nhe: 0, che: '', do: [] });
 // Lưu thì chỉ giữ danh sách món cho nhẹ; dayDu() ghép lại thành khối khi cần dựng ở nơi khác (sảnh, trò khác).
 const BIA = /^data:image\/(webp|jpeg);base64,[A-Za-z0-9+/=]+$/;
 export const sachBia = v => typeof v === 'string' && v.length <= 6000 && BIA.test(v) ? v : '';
 export function thanhMap(b) {
   const c = CANH[b.canh] || CANH.dongco, bia = sachBia(b.bia), kieu = b.kieu === 'sung' || b.kieu === 'choi' && laThe(b.the) ? b.kieu : 'dau';
-  return kiemMap({ v: 1, id: b.id, ten: b.ten, kieu, nen: { troi: c.troi, chan: c.chan, dat: c.dat, rong: 26 }, khoi: [], diem: [{ loai: 'xuatphat', p: [0, 0, 3], x: 180 }], luat: { canh: Object.hasOwn(CANH, b.canh) ? b.canh : 'dongco', nhe: b.nhe ? 1 : 0, ...(kieu === 'sung' && b.che && Object.hasOwn(CHE, b.che) ? { che: b.che } : {}), ...(kieu === 'choi' ? { the: b.the, tham: sachTham(b.the, b.tham) } : {}), do: sachDs(b.do, kieu).ds, ...(bia ? { bia } : {}) } });
+  return kiemMap({ v: 1, id: b.id, ten: b.ten, kieu, nen: { troi: c.troi, chan: c.chan, dat: c.dat, rong: 26 }, khoi: [], diem: [{ loai: 'xuatphat', p: [0, 0, 3], x: 180 }], luat: { canh: Object.hasOwn(CANH, b.canh) ? b.canh : 'dongco', nhe: b.nhe ? 1 : 0, ...(kieu === 'sung' && b.che && Object.hasOwn(CHE, b.che) ? { che: b.che } : {}), ...(kieu === 'choi' ? { the: b.the, tham: sachTham(b.the, b.tham), ...(b.luat ? { bo: sachLuat(b.luat) } : {}), ...(b.tu ? { tu: chu(b.tu, 14) } : {}) } : {}), do: sachDs(b.do, kieu).ds, ...(bia ? { bia } : {}) } });
 }
 export const dayDu = m => (laMapDau(m) || laMapSung(m) || laMapChoi(m)) && !m.khoi.length ? kiemMap({ ...m, khoi: sachDs(m.luat.do, m.kieu).ds.flatMap(khoiCua) }) : m;
 export const laMapDau = m => m?.kieu === 'dau' && Array.isArray(m.luat?.do);
 // map bắn súng: cùng dạng với map đấu, chỉ khác giới hạn sân và bộ món
 export const laMapSung = m => m?.kieu === 'sung' && Array.isArray(m.luat?.do);
 export const laMapChoi = m => m?.kieu === 'choi' && laThe(m.luat?.the) && Array.isArray(m.luat.do);
-export const tuMap = m => ({ id: m.id, ten: m.ten, kieu: laMapSung(m) ? 'sung' : laMapChoi(m) ? 'choi' : 'dau', ...(laMapChoi(m) ? { the: m.luat.the, tham: sachTham(m.luat.the, m.luat.tham) } : {}), canh: Object.hasOwn(CANH, m.luat.canh) ? m.luat.canh : 'dongco', nhe: m.luat.nhe ? 1 : 0, che: laMapSung(m) && Object.hasOwn(CHE, m.luat.che) ? m.luat.che : '', do: sachDs(m.luat.do, m.kieu).ds, bia: sachBia(m.luat.bia) });
+export const tuMap = m => ({ id: m.id, ten: m.ten, kieu: laMapSung(m) ? 'sung' : laMapChoi(m) ? 'choi' : 'dau', ...(laMapChoi(m) ? { the: m.luat.the, tham: sachTham(m.luat.the, m.luat.tham), luat: Array.isArray(m.luat.bo) ? sachLuat(m.luat.bo) : null, ...(m.luat.tu ? { tu: chu(m.luat.tu, 14) } : {}) } : {}), canh: Object.hasOwn(CANH, m.luat.canh) ? m.luat.canh : 'dongco', nhe: m.luat.nhe ? 1 : 0, che: laMapSung(m) && Object.hasOwn(CHE, m.luat.che) ? m.luat.che : '', do: sachDs(m.luat.do, m.kieu).ds, bia: sachBia(m.luat.bia) });
 
 // ---- Ải tự làm: vài chặng nối nhau, mỗi chặng một map, một đối thủ ----
 // chang: { san: mã sàn có sẵn hoặc mã map của mình, doi: mã võ sĩ, muc: 0 dễ..3 siêu khó, trum: 1 nếu là trùm khổng lồ, loi: lời đối thủ nói }

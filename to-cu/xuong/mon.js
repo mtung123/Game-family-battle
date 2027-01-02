@@ -84,7 +84,7 @@ export const DO = {
   oquai: { ten: 'Ổ quái', loai: 'luat', chi: 'choi', r: 1.3, mau: '#8d4fe0', tu: 'ổ quái|hang quái|quái', va: [], v: m => [k('tru', 0, 0, 0, 2.6, .1, 2.6, '#2b1a44'), k('tru', 0, .08, 0, 1.9, .06, 1.9, m, { sang: 1 }), ...tron(6, (i, a) => k('chop', Math.cos(a) * 1.2, 0, Math.sin(a) * 1.2, .4, .8, .4, '#5b4a7a'))] },
 };
 // nhóm món của các kiểu chơi trong choi/, đứng trước các nhóm chung
-export const LOAI_CHOI = [['duong', 'Đường nhảy'], ['bay', 'Bẫy'], ['luat', 'Mốc và sao']]; // thêm ['maymoc', 'Máy móc'] khi choi/tran.js đã chạy được cửa, nút, thang máy, cổng
+export const LOAI_CHOI = [['duong', 'Đường nhảy'], ['bay', 'Bẫy'], ['maymoc', 'Máy móc'], ['luat', 'Mốc và sao']];
 // Luật của map bắn súng (trường che của map). Bỏ trống là luật bắn theo đội như các sân có sẵn.
 export const CHE = {
   '': { ten: 'Bắn theo đội', ta: 'Hai đội bắn nhau, hạ hết bên kia là thắng hiệp' },
@@ -162,7 +162,8 @@ export function sachMonChoi(o) {
   const r = { d: o.d, x: tr(so(o.x, -CHOI.x, CHOI.x, 0)), y: tr(so(o.y, 0, CHOI.y, g.bay || 0)), z: tr(so(o.z, -CHOI.z, CHOI.z, 0)), t: tr(so(o.t, .4, 3, 1)), r: Math.round(so(o.r, -360, 360, 0)) };
   if (/^#[0-9a-f]{6}$/i.test(o.m)) r.m = o.m.toLowerCase();
   if (g.s) { r.s = g.s.map((d, i) => tr(so(o.s?.[i], d < .2 && i === 1 ? .04 : .2, i === 1 ? g.loai === 'vatlieu' ? 16 : 8 : 40, d))); if (g.smin) r.s = r.s.map((v, i) => Math.max(v, g.smin[i])); r.t = 1; }
-  if (g.q) r.q = tr(so(o.q, 0, g.qmax || 10, g.q)); if (g.day) { const n = Number.isInteger(o.k) && o.k >= 0 && o.k <= 9 ? o.k : g.kmac; if (n || g.kmac) r.k = n; } if (g.nhip) r.v = tr(so(o.v, 1, 12, g.nhip));
+  if (g.q) r.q = tr(so(o.q, 0, g.qmax || 10, g.q)); if (g.day) { const n = Number.isInteger(o.k) && o.k >= 0 && o.k <= 9 ? o.k : g.kmac; if (n || g.kmac) r.k = n; } else if (Number.isInteger(o.k) && o.k > 0 && o.k < 10) r.k = o.k; // món khác cũng đeo nhãn được, để thẻ luật gọi đúng món
+  if (g.nhip) r.v = tr(so(o.v, 1, 12, g.nhip));
   return giuNhom(o, r);
 }
 // Món tự ghép (mon-ghep.js): vài món gom lại, toạ độ tính từ tâm đáy. Đặt ở đây vì hồ sơ người chơi cũng cần làm sạch nó

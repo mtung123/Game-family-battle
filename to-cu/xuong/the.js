@@ -4,12 +4,12 @@
 //   luat(tham)    luật viết bằng dữ liệu, máy chơi (choi/tran.js) đọc:
 //       san   'vuc' rơi xuống là hồi sinh, 'dat' nền đất phẳng
 //       thang 'dich' tới đích, 'bat' bắt hết, 'gio' trụ hết giờ, 'dot' qua hết các đợt quái
-//       dau   chạm bẫy thì 'hoisinh' về cờ gần nhất, 'choang' đứng hình một lát, 'tim' mất một mạng
+//       chạm bẫy, rơi vực, thắng thua ra sao thì nằm ở thẻ luật (luat.js), người chơi đổi được
 //       may   máy đóng vai gì: 'dua' chạy đua, 'duoi' đuổi mình, 'chay' chạy trốn mình, 'tim' đi tìm mình, 'tron' trốn cho mình tìm, 'ma' canh mê cung, 'quai' kéo tới từng đợt
 //       thuTu phải qua mốc theo thứ tự, canSao đủ sao mới mở đích, dem số giây cho người trốn chạy trước, nem có nút ném bóng
 //   tham          các nút chỉnh của kiểu đó: { mã: { ten, chon: [[giá trị, chữ]], mac } }
 //   hoi           câu hỏi trắc nghiệm của Harry; ct: câu trả lời nào đặt phần nào của công thức
-//   nen(ct)       dựng nền chơi được ngay từ công thức: { hat, kho 0..2, dai 1..3, ...} → { do, tham }. Cùng hat thì ra cùng map
+//   nen(ct)       dựng nền chơi được ngay từ công thức: { hat, kho 0..2, dai 1..3, ...} → { do, tham, luat nếu có thẻ riêng }. Cùng hat thì ra cùng map
 import { DO, CANH, CHOI, sachDsChoi, vatChoi } from './mon.js';
 
 const tr = v => Math.round(v * 100) / 100, kep = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -87,6 +87,20 @@ function sanRong(ct, R, rong, so, mon) {
   return { L, dat };
 }
 
+// ---- tự chế luật: sân trống hoặc vài mẫu để trẻ xem thẻ luật chạy thế nào rồi đổi ----
+function tuDo(ct, R) {
+  const mau = ct.mau || 'trong', rong = [0, 12, 16, 22][ct.dai], kho = ct.kho, K = (khi, thi, o) => ({ khi, thi, ...o }), xp = L => L.filter(o => o.d !== 'sao');
+  if (mau === 'dungnham') {
+    const L = [{ d: 'be', x: 0, z: 0, y: 2, s: [3.6, .5, 3.6] }, { d: 'xuatphat', x: 0, z: 0, y: 2.5 }], n = ct.dai + 1; for (let i = -n; i <= n; i++) for (let j = -n; j <= n; j++) { if (!i && !j) continue; const u = R(), d = u < .2 + kho * .2 ? 'beroi' : 'be', y = tr(2 + R() * .6 - .3), x = i * 4.2, z = j * 4.2; L.push({ d, x, z, y, s: d === 'be' ? [2.5, .5, 2.5] : [2.4, .4, 2.4] }); if (u > .55) L.push({ d: u > .9 ? 'loxo' : 'sao', x, z, y: y + .55 }); }
+    return { do: L, tham: { san: 'vuc', giay: [90, 90, 120, 180][ct.dai], mang: 3 }, luat: [K('batdau', 'chu', { chu: 'Nhặt hết sao, đừng rơi xuống!' }), K('roi', 'mang', { tn: -1 }), K('roi', 'vexp'), K('sao', 'thang', { n: 0 }), K('hetmang', 'thua'), K('hetgio', 'thua')] };
+  }
+  const { L, dat } = sanRong(ct, R, rong, mau === 'trong' ? 0 : [0, 5, 8, 12][ct.dai], ['baocat', 'thung', 'da', 'cay']);
+  if (mau === 'nhat') { for (let i = 0; i < 8 + ct.dai * 4; i++) dat({ d: 'sao', y: .1 }, .4); for (let i = 0; i < 2 + kho * 3; i++) dat({ d: 'nham', s: [2.2, .1, 2.2] }, 1.2); dat({ d: 'loxo' }, .8); return { do: L, tham: { san: 'dat', rong, giay: 60 }, luat: [K('batdau', 'chu', { chu: 'Nhặt thật nhiều sao!' }), K('cham', 'diem', { d: 'sao', tn: 1 }), K('cham', 'diem', { d: 'nham', tn: -2 }), K('moi', 'hien', { n: 15, td: 'sao' }), K('hetgio', 'nhieudiem')] }; }
+  if (mau === 'khobau') { const z = -(rong - 4), Q = [[0, z + 2.5, 0, 1], [0, z - 2.5, 0], [-2.5, z, 90], [2.5, z, 90]]; const M = L.filter(o => Math.hypot(o.x, o.z - z) > 6.5 || Math.abs(o.x) > rong + 2); for (const [x, y, r, k] of Q) M.push(k ? { d: 'cua', x, z: y, r, s: [5, 2.6, .5], k: 3 } : { d: 'tuong', x, z: y, r, s: [5.6, 2.6, .5] }); M.push({ d: 'cup', x: 0, z }); for (let i = 0; i < 1 + kho; i++) dat({ d: 'thanhquay' }, 3); return { do: M.concat(L.filter(o => o.d === 'thanhquay' && !M.includes(o) && Math.hypot(o.x, o.z - z) > 7)), tham: { san: 'dat', rong, loai: 'ma', may: kho, mang: 0 }, luat: [K('batdau', 'chu', { chu: 'Nhặt hết sao để mở kho báu!' }), K('sao', 'mo', { n: 0, td: 'cua', tk: 3 }), K('sao', 'chu', { n: 0, chu: 'Cửa vàng mở rồi!' }), K('cham', 'vexp', { d: 'bay' }), K('quai', 'vexp'), K('cham', 'thang', { d: 'cup' })] }; }
+  if (mau === 'quaiden') { dat({ d: 'loxo' }, .8); for (let i = 0; i < 3 - kho; i++) dat({ d: 'tim', y: .1 }, .5); return { do: xp(L), tham: { san: 'dat', rong, mang: 5, suc: kho }, luat: [K('batdau', 'quai', { tn: 2 }), K('moi', 'quai', { n: [10, 8, 6][kho], tn: 2 }), K('quai', 'mang', { tn: -1 }), K('cham', 'bat', { d: 'nam' }), K('ha', 'thang', { n: [8, 12, 20][kho] }), K('hetmang', 'thua')] }; }
+  return { do: xp(L), tham: { san: 'dat', rong }, luat: [] };
+}
+
 // ---- mê cung: đào đường bằng cách đi ngẫu nhiên, rồi phá thêm vài bức tường cho có đường vòng ----
 function meCung(ct, R) {
   const n = [0, 5, 7, 9][ct.dai], o = 3.6, W = n * o / 2, L = [], ngang = Array.from({ length: n + 1 }, () => Array(n).fill(1)), doc = Array.from({ length: n }, () => Array(n + 1).fill(1)), qua = Array.from({ length: n }, () => Array(n).fill(0)), T = [[0, 0]], sau = {}; qua[0][0] = 1; sau['0,0'] = 0;
@@ -149,12 +163,19 @@ export const THE = {
     hoi: [HODAU, { hoi: 'Có mấy đợt quái?', goi: ['3 đợt', '5 đợt', '8 đợt'], dau: 'Quái', ct: { '3 đợt': { dot: 3 }, '5 đợt': { dot: 5 }, '8 đợt': { dot: 8 } } }, HDAI('Sân rộng cỡ nào?', ['Nhỏ', 'Vừa', 'Rộng'], 'Sân'), HKHO],
     nen(ct, R) { const rong = [0, 12, 16, 22][ct.dai], { L, dat } = sanRong(ct, R, rong, [0, 6, 10, 16][ct.dai], ['baocat', 'thung', 'da', 'tuong', 'cay']); for (let i = 0; i < 4; i++) { const a = (i + .5) * Math.PI / 2, u = rong * .82; L.push({ d: 'oquai', x: Math.cos(a) * u * 1.2, z: Math.sin(a) * u * 1.2 }); } for (let i = 0; i < 3 - ct.kho; i++) dat({ d: 'tim', y: .1 }, .6); dat({ d: 'loxo' }, .8); return { do: L, tham: { rong, suc: ct.kho, dot: ct.dot, mang: [8, 5, 3][ct.kho] } }; },
   },
+  tudo: {
+    ten: 'Tự chế luật', ta: 'Ghép thẻ “Khi… thì…” để ra luật của riêng bạn', mau: '#0f4c3a',
+    luat: t => ({ san: t.san || 'dat', thang: 'the', ...(t.san !== 'vuc' && t.may && t.loai ? { may: t.loai } : {}) }),
+    tham: { san: { ten: 'Mặt đất', mac: 'dat', chon: [['dat', 'Sân phẳng'], ['vuc', 'Vực sâu, rơi được']] }, rong: { ten: 'Sân', mac: 16, chon: [[12, 'Nhỏ'], [16, 'Vừa'], [22, 'Rộng'], [0, 'Theo đồ đã đặt']] }, loai: { ten: 'Máy đóng vai', mac: '', chon: [['', 'Không có'], ['ma', 'Ma đi canh'], ['duoi', 'Người đuổi bắt']] }, may: MAY('Mấy máy', [0, 1, 2, 3, 5], 1), suc: SUC, giay: GIAY([30, 60, 90, 120, 180], 0, 1), mang: MANG(0) },
+    hoi: [{ hoi: 'Bạn muốn bắt đầu từ đâu?', goi: ['Nhặt sao lấy điểm', 'Sàn nhà là dung nham', 'Mở cửa kho báu', 'Quái kéo tới', 'Sân trống, mình tự nghĩ'], dau: 'Mẫu', ct: { 'Nhặt sao lấy điểm': { mau: 'nhat' }, 'Sàn nhà là dung nham': { mau: 'dungnham' }, 'Mở cửa kho báu': { mau: 'khobau' }, 'Quái kéo tới': { mau: 'quaiden' }, 'Sân trống, mình tự nghĩ': { mau: 'trong' } } }, HODAU, HDAI('Sân rộng cỡ nào?', ['Nhỏ', 'Vừa', 'Rộng'], 'Sân'), HKHO],
+    nen: tuDo,
+  },
 };
 export const laThe = v => typeof v === 'string' && Object.hasOwn(THE, v);
 export function sachTham(the, t) { const r = {}; for (const [k, g] of Object.entries(THE[the].tham)) r[k] = g.chon.some(c => c[0] === t?.[k]) ? t[k] : g.mac; return r; }
 export function sachCt(ct) { const so = (v, a, b, d) => Number.isInteger(v) ? kep(v, a, b) : d; ct = ct && typeof ct === 'object' ? ct : {}; return { ...ct, hat: so(ct.hat, 0, 1e9, 1), kho: so(ct.kho, 0, 2, 0), dai: so(ct.dai, 1, 3, 2), canh: canhCua(ct) }; }
-// Dựng nền từ công thức. Trả về phần của bản nháp cần thay: { the, canh, do, tham }
-export function dungNen(the, ct) { const c = sachCt(ct), r = THE[the].nen(c, ngau(c.hat)); return { the, canh: c.canh, do: sachDsChoi(r.do).ds, tham: sachTham(the, r.tham) }; }
+// Dựng nền từ công thức. Trả về phần của bản nháp cần thay: { the, canh, do, tham, luat }
+export function dungNen(the, ct) { const c = sachCt(ct), r = THE[the].nen(c, ngau(c.hat)); return { the, canh: c.canh, do: sachDsChoi(r.do).ds, tham: sachTham(the, r.tham), luat: r.luat || null }; } // luat null: dùng bộ thẻ có sẵn của kiểu đó (boSan trong luat.js)
 
 // ---- soát map: có chỗ xuất phát và đích chưa, nhảy tới được không ----
 // Tầm nhảy (mét) khi sang chỗ cao hơn dy; tính dư so với sức nhảy thật ở choi/tran.js để bé nhảy thoải mái
@@ -205,8 +226,8 @@ export function datCho(b, d, R = Math.random) {
     const W = (b.tham?.rong || Math.max(10, ...L.filter(o => DO[o.d].loai !== 'canh').map(o => Math.max(Math.abs(o.x), Math.abs(o.z))))) - ca; let p = { x: 0, z: 0 }, m = -99;
     for (let i = 0; i < 70; i++) { const x = (R() * 2 - 1) * W, z = (R() * 2 - 1) * W, q = Math.min(4, ...L.filter(o => o.d !== 'duong').map(o => Math.hypot(o.x - x, o.z - z) - co(o) * .9 - ca)); if (q > m) { m = q; p = { x, z }; } if (q > .6) break; } return { x: tr(p.x), z: tr(p.z), y: g.cham === 'sao' || g.cham === 'tim' ? .1 : 0 };
   }
-  const B = L.filter(o => o.d === 'be' || o.d === 'hop' || o.d === 'buc'), tai = (o, u, w) => { const a = o.r * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return { x: tr(o.x + u * c + w * s), z: tr(o.z + w * c - u * s), y: tr(o.y + o.s[1]), r: o.r }; };
-  if (!B.length) return { x: 0, z: 0, y: 2 }; if (g.loai === 'duong' && d !== 'tangtoc' || g.loai === 'khoi') { const o = B[Math.floor(R() * B.length)], q = tai(o, 0, o.s[2] / 2 + 1.5 + ca); return { ...q, y: tr(Math.max(0, q.y - (g.s?.[1] || 0))) }; }
+  const B = L.filter(o => o.d === 'be' || o.d === 'hop' || o.d === 'buc' || DO[o.d].loai === 'vatlieu' && DO[o.d].dac), tai = (o, u, w) => { const a = o.r * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return { x: tr(o.x + u * c + w * s), z: tr(o.z + w * c - u * s), y: tr(o.y + o.s[1]), r: o.r }; };
+  if (!B.length) return { x: 0, z: 0, y: 2 }; if (g.loai === 'duong' && d !== 'tangtoc' || g.loai === 'khoi' || g.loai === 'vatlieu' || d === 'thangmay') { const o = B[Math.floor(R() * B.length)], q = tai(o, 0, o.s[2] / 2 + 1.5 + ca); return { ...q, y: tr(Math.max(0, q.y - (g.s?.[1] || 0))) }; }
   const nho = g.loai === 'cay' || g.loai === 'canh' || g.loai === 'nap', xa = L.filter(o => o.d === 'xuatphat' || o.d === 'cup' || DO[o.d].cham === 'dau'), ung = B.filter(o => Math.min(o.s[0], o.s[2]) >= (nho ? 3 : 2) && (g.loai !== 'bay' || o.s[0] >= 3 && !xa.some(q => Math.hypot(q.x - o.x, q.z - o.z) < 3))), o = (ung.length ? ung : B)[Math.floor(R() * (ung.length || B.length))];
   if (nho) return { ...tai(o, (R() < .5 ? -1 : 1) * (o.s[0] / 2 - .6), (R() < .5 ? -1 : 1) * (o.s[2] / 2 - .6)), t: .6 }; return tai(o, (R() - .5) * Math.max(0, o.s[0] - 2.2), g.loai === 'bay' ? 0 : (R() - .5) * Math.max(0, o.s[2] - 1.6));
 }
