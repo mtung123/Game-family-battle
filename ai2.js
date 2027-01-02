@@ -42,7 +42,7 @@ const LV2={n:'Ải 2: Đại bàng quắp bé Quyết',len:13000,deadT:'Ôi, c�
  cp:[250,4420,11380],zone:['Khu 1: Băng qua rừng','Khu 2: Vượt suối, leo núi','Khu 3: Hang Đại Bàng'],arena:[11760,12800],horse:6170,ride:[5720,9690],
  btn(){if(NET?.adv)return['w','Gọi cả nhà','<b>Gọi</b>'];return['w','Đổi người: '+CREW[1-A.who].n,'<svg viewBox="0 0 32 32"><path d="M5 13h17l-5-6 4-3 9 11H5z"/><path d="M27 19H10l5 6-4 3L2 17h25z"/></svg><b>'+CREW[1-A.who].n+'</b>']},
  more(){return A.wp.length>1?[['e','Đổi chiêu, đang dùng '+WPN[A.wpn].n.toLowerCase(),'<b>Đổi chiêu</b>']]:[]}};
-window.ADV.LVS[2]=LV2;
+window.ADV.LVS[2]=LV2;LV2.ghost=b=>!['ket','quat'].includes(b.st)&&!(b.st==='rot'&&b.y<=TOP+4);
 
 // ---------- Chiêu ----------
 const SV=(d)=>`<svg viewBox="0 0 32 32">${d}</svg>`;
@@ -90,7 +90,7 @@ LV2.out=f=>{if(coop()){if(!f.dn2){f.dn2=1;A.down++;A.rev=0;tip('Hết máu rồi
 
 // ---------- Đánh trúng ----------
 const KH={qua:8,qda:9,soc:7,lon:24},BX={qua:[28,38],qda:[30,40],soc:[30,52],lon:[50,64]};
-const mk=(k,x,y,r)=>({id:A.id++,k,x,y,r,x0:x,y0:y,vx:0,vy:0,hp:KH[k],t:Math.random()*60|0,st:k==='lon'?'canh':k==='soc'?'ngoi':'bay',face:-1,cd:50+Math.random()*70|0,flash:0,walk:0,box:BX[k]});
+const mk=(k,x,y,r)=>({id:A.id++,k,x,y,r,x0:x,y0:y,vx:0,vy:0,hp:KH[k],t:Math.random()*60|0,st:k==='lon'?'canh':k==='soc'?'ngoi':'bay',face:-1,cd:50+Math.random()*70|0,flash:0,walk:0,box:BX[k],fix:k==='soc'});
 LV2.hurtFoe=(e,n,dir,big)=>dmgFoe(e,n,dir,big);LV2.hurtBoss=(n,dir,x,y)=>dmgBoss(n,dir,x,y);
 function dmgFoe(e,n,dir,big,o){if(!live(e))return 0;e.flash=6;G.stop=big?5:3;puff(e.x,GY-e.y-e.box[1]*.6,big?8:4,'star');sfx(big?'big':'hit');if(guest()){HT.ev(['f',e.id,n,dir,big?1:0,o?.rope||0]);return 1}
  e.hp-=n;if(e.hp<=0){e.st='di';e.t=0;e.vx=dir*7;e.vy=7;e.face=dir;if(e.k!=='lon'&&e.k!=='soc')for(let i=0;i<5;i++)bit(e.x,e.y+16,'long');sfx(e.k==='lon'?'ut':e.k==='soc'?'squeak':'qua')}
@@ -186,12 +186,31 @@ function horse(f){const L=LV2;if(f.horse){if(f.x>L.ride[1]||f.x<L.ride[0]||f.hp<
   if(A.horse&&f.hp>0&&f.y<=0&&f.x>L.ride[0]+20&&f.x<L.ride[1]-20&&Math.abs(f.x-(A.hx??L.horse))<44&&f.st==='idle'&&!(A.hT>A.t)){f.horse=1;sfx('ngua');A.hx=null;if(!A.seen.ngua){A.seen.ngua=1;tip('Lên ngựa! Ngựa chạy nhanh, húc văng thú dữ và không bị ngã.')}}
   if(!A.horse&&!A.ask&&f.x>L.horse-70&&f.x<L.horse+140&&f.y<=0&&A.phase==='play'){A.ask=1;f.in=newIn();f.vx=0;window.HT?.sellHorse(()=>{A.horse=1;A.hx=null})}}
 
-// ---------- Người đi theo: bước đúng vào vết chân người đi trước nên không bao giờ kẹt ----------
-function follow(f){const m=A.mate;if(!m)return;const q=m.f,T=A.tr,l=T.at(-1),Y=tot(f),mv=!l||Math.hypot(l[0]-f.x,l[1]-Y)>3;if(mv)T.push([f.x,Y]);q.face0=q.x;let s=null;
- if(mv){while(T.length>20)s=T.shift()}else if(T.length>1){const fl=floorUnder(q.x,q.yy??0);if(fl<-50||(q.yy??0)>fl+4&&T.length>6&&landAt(q.x)<-50||vineAt(q.x,q.yy??0))s=T.shift()}
- if(s){q.x=s[0];q.yy=s[1]}else{const fl=floorUnder(q.x,(q.yy??0)+2);if(fl>-50&&q.yy>fl)q.yy=Math.max(fl,q.yy-8)}
- if(Math.abs(q.x-f.x)>900){q.x=f.x;q.yy=Y;T.length=0}
- const d=q.x-q.face0;q.vx=d;if(Math.abs(d)>.4)q.face=Math.sign(d);else if(Math.abs(d)<.1&&Math.abs(f.x-q.x)>20)q.face=Math.sign(f.x-q.x);q.walk=Math.abs(d)>.4?(q.walk||0)+Math.min(.25,.05+Math.abs(d)*.035):0;q.t++;const fl=Math.max(0,floorUnder(q.x,(q.yy??0)+2));q.b=fl;q.y=Math.max(0,(q.yy??0)-fl);q.horse=f.horse;q.hp=m.hp;if(q.st!=='idle')set(q,'idle');
+// ---------- Người đi cùng ----------
+// Đi thì bước đúng vào vết chân người đi trước nên không bao giờ kẹt. Có địch ở gần thì tự lao vào đánh, sức yếu: chừng một phần năm người chơi.
+function aimMate(q,f){const Y=q.yy??0,b=A.boss;let m=null,d=1e9;for(const e of A.foes)if(live(e)&&Math.abs(e.x-f.x)<330){const gr=e.k[0]!=='q'&&Math.abs(e.y-Y)<46,w=Math.abs(e.x-q.x)+(gr?0:160);if(w<d&&(gr?w<300:Math.abs(e.x-q.x)<330&&Math.abs(e.y-Y)<340)){d=w;m={e,gr,x:e.x,y:e.y+e.box[1]*.5,w:e.box[0]}}}
+ if(!m&&b&&bHit(b)&&b.y<=TOP+30&&['ket','rot'].includes(b.st)&&Math.abs(Y-TOP)<30)m={b,gr:1,x:b.x,y:b.y+70,w:b.box[0]*.72};return m}
+function weak(t,n,dir){const s=G.stop,k=G.shake;if(t.b)dmgBoss(n,dir,t.x,t.y);else dmgFoe(t.e,n,dir);G.stop=s;G.shake=k}
+function mateFight(m,f){const q=m.f,Y=q.yy??0;if(m.cd>0)m.cd--;if(m.hp<=0||A.phase!=='play'||f.horse||f.leo)return 0;
+ if(q.st==='hurt'){const x=q.x-q.face*3;if(q.t<8&&X.okAt(x,Y))q.x=x;if(q.t>20)set(q,'idle');return 1}
+ for(const e of A.foes)if(live(e)&&e.k[0]!=='q'&&e.st!=='troi'&&Math.abs(e.y-Y)<60&&Math.abs(e.x-q.x)<e.box[0]*.72+18){const k=Math.sign(q.x-e.x)||1,x=q.x+k*6;if(X.okAt(x,Y))q.x=x;if(e.st==='lao'){q.face=-k;set(q,'hurt');m.hp=Math.max(5,m.hp-3);sfx('hit');return 1}}
+ if(q.st==='atk'){const M=MV[q.mv],t=aimMate(q,f);if(q.t===M.s+2&&t&&t.gr&&Math.abs(t.x-q.x)<t.w+78)weak(t,q.mv[0]==='k'?3:2.2,q.face);if(q.t>M.s+M.a+M.r)set(q,'idle');return 1}
+ if(q.st==='nemda'){if(q.t===9){const x=q.x+q.face*34,y=GY-Y-118*q.c.h,t=aimMate(q,f);let vy=-2.6;if(t){const T=Math.max(2,Math.abs(t.x-x)/12);vy=Math.max(-12,Math.min(9,(GY-t.y-y)/T-.13*T))}G.proj.push({k:'da',x,y,vx:q.face*12,vy,g:.26,rot:0,spin:.3*q.face,r:11,life:60,dmg:2.2,yeu:1})}if(q.t>20)set(q,'idle');return 1}
+ if(Math.abs(q.x-f.x)>400||Math.abs(Y-tot(f))>140||Math.abs(floorUnder(q.x,Y+4)-Y)>6||landAt(q.x)<-50&&!LV2.deck.some(d=>d[2]===Y&&q.x>d[0]&&q.x<d[1]))return 0;
+ const t=aimMate(q,f);if(!t)return 0;const d=t.x-q.x,s=Math.sign(d)||1,R=t.w+50;q.face=s;
+ const gp=q.x-f.x;if(Math.abs(gp)<46&&Math.abs(Y-tot(f))<60){const x=q.x+(Math.sign(gp)||-f.face)*4;if(X.okAt(x,Y)){q.x=x;q.yy=Math.max(0,floorUnder(x,Y+4))}}
+ if(!t.gr){if(!(m.cd>0)){m.cd=130+hz(A.t)*60|0;set(q,'nemda');return 1}return Math.abs(d)<260?1:0}
+ const go=Math.abs(d)>R+14?s*3.6:Math.abs(d)<R-10?-s*2.4:0,x=q.x+go,stop=go&&(Math.abs(x-f.x)<44&&Math.abs(x-f.x)<Math.abs(q.x-f.x)||!X.okAt(x,Y)||A.lock&&(x<A.lock[0]+30||x>A.lock[1]-30));if(go&&!stop){q.x=x;q.yy=Math.max(0,floorUnder(x,Y+4))}
+ if(Math.abs(d)<R+20&&!(m.cd>0)){m.cd=52+hz(A.t,2)*34|0;set(q,'atk',['p1','k1','p2'][m.n=((m.n||0)+1)%3]);sfx('swing')}return 1}
+function follow(f){const m=A.mate;if(!m)return;const q=m.f,T=A.tr,l=T.at(-1),Y=tot(f),mv=!l||Math.hypot(l[0]-f.x,l[1]-Y)>3;if(mv)T.push([f.x,Y]);q.face0=q.x;q.tx??=q.x;let s=null;
+ if(mateFight(m,f)){q.tx=q.x;q.ox=0}else{if(q.st!=='idle')set(q,'idle');
+ if(mv||T.length>24){while(T.length>20)if((s=T.shift())&&T.length>20&&T.length<60)break}else if(T.length>1){const fl=floorUnder(q.tx,q.yy??0);if(fl<-50||(q.yy??0)>fl+4&&T.length>6&&landAt(q.tx)<-50||vineAt(q.tx,q.yy??0))s=T.shift()}
+ const far=s&&Math.abs(s[0]-q.tx)>18&&X.okAt(q.tx+Math.sign(s[0]-q.tx)*7,q.yy??0)&&Math.abs(s[1]-(q.yy??0))<60;if(far){T.unshift(s);q.tx+=Math.sign(s[0]-q.tx)*7;q.yy=Math.max(0,floorUnder(q.tx,(q.yy??0)+4))}
+ else if(s){q.tx=s[0];q.yy=s[1]}else{const fl=floorUnder(q.tx,(q.yy??0)+2);if(fl>-50&&q.yy>fl)q.yy=Math.max(fl,q.yy-8)}
+ if(Math.abs(q.tx-f.x)>900){q.tx=f.x-60;q.yy=Math.max(0,landAt(f.x-60));if(landAt(f.x-60)<-50)q.tx=f.x,q.yy=Y;T.length=0}
+ // đứng sát quá thì bị xô sang bên, không chồng lên người chơi
+ const gx=q.tx-f.x,sd=Math.sign(q.ox||gx)||-f.face,need=!f.horse&&Math.abs(gx)<46&&Math.abs((q.yy??0)-Y)<60?f.x+sd*46-q.tx:0,o1=(q.ox||0)+Math.max(-6,Math.min(6,need-(q.ox||0)));q.ox=o1&&Math.abs(floorUnder(q.tx+o1,(q.yy??0)+4)-(q.yy??0))<8?o1:need?q.ox||0:0;q.x=q.tx+q.ox}
+ const d=q.x-q.face0;q.vx=d;if(q.st==='idle'){if(Math.abs(d)>.4&&!(m.hp>0&&A.foes.length&&Math.abs(d)<2.6))q.face=Math.sign(d);else if(Math.abs(d)<.1&&Math.abs(f.x-q.x)>20&&!aimMate(q,f))q.face=Math.sign(f.x-q.x)}q.walk=Math.abs(d)>.4?(q.walk||0)+Math.min(.25,.05+Math.abs(d)*.035):0;q.t++;const fl=Math.max(0,floorUnder(q.x,(q.yy??0)+2));q.b=fl;q.y=Math.max(0,(q.yy??0)-fl);q.horse=f.horse;q.hp=m.hp;
  if(m.hp>0){m.mt=Math.min(100,m.mt+.05);m.hp=Math.min(100,m.hp+.012)}
  if(f.dn2&&A.t-f.dn2>58){f.dn2=0;const o=f.x;f.b=Math.max(0,landAt(f.x));swap(f);f.inv=90;f.lie=0;sfx('big');pop(CREW[1-A.who].n+' mệt rồi, '+f.nm+' vào thay!',o,GY-tot(f)-250,'#ffe36e')}}
 const vineAt=(x,y)=>LV2.vine.find(([w,a,b])=>x>w-56&&x<w+10&&y>=a-6&&y<b+30);
@@ -208,11 +227,11 @@ LV2.tick=()=>{A=window.ADV.A;const f=G.f[0],gs=guest();A.t++;if(A.tipT>0&&--A.ti
  if(coop()&&f.dn2)revive(f);
  for(const p of G.proj){p.life--;p.vx+=p.ax||0;p.x+=p.vx;p.y+=p.vy;p.vy+=p.g||0;p.rot+=p.spin||0;p.seen??=new Set();const y=GY-p.y;
   if(p.k==='non'){if(p.ax*p.vx>0&&!p.bk){p.bk=1;p.seen=new Set()}if(p.bk)p.y=lerp(p.y,GY-tot(f)-100,.12);if(p.bk&&Math.abs(p.x-f.x)<34){p.life=0;continue}sweep(f,p.x-30,p.x+30,y-34,y+30,p.dmg*heroMul(f),p.dmg>12,p.seen,Math.sign(p.vx))}
-  else if(sweep(f,p.x-p.r,p.x+p.r,y-p.r-10,y+p.r+10,p.dmg*heroMul(f),0,p.seen,Math.sign(p.vx)))p.life=0;else if(y<landAt(p.x)+6&&landAt(p.x)>0){p.life=0;puff(p.x,p.y,3,'#fff')}
+  else if(sweep(f,p.x-p.r,p.x+p.r,y-p.r-10,y+p.r+10,p.dmg*(p.yeu?1:heroMul(f)),0,p.seen,Math.sign(p.vx)))p.life=0;else if(y<landAt(p.x)+6&&landAt(p.x)>0){p.life=0;puff(p.x,p.y,3,'#fff')}
   for(const s of A.shot)if(!s.boss&&s.k!=='long'&&p.life>0&&Math.hypot(s.x-p.x,s.y-y)<s.r+p.r){s.t=999;s.y=-999;puff(p.x,p.y,5,'star');if(gs)HT.ev(['s',s.id])}}
  G.proj=G.proj.filter(p=>p.life>0);if(A.rope&&++A.rope.t>26)A.rope=null;
  // đòn tay chân cũng đánh vỡ được hạt dẻ, đá
- if(!gs){A.foes=A.foes.filter(foe);if(A.boss&&(A.phase!=='talk'||A.boss.st==='day'))boss(A.boss);for(const s of A.shot)s.id??=A.id++;A.shot=A.shot.filter(shot);if(A.phase==='play')roller(f)}else HT.guestWorld?.(A);
+ if(!gs){A.foes=A.foes.filter(foe);if(A.boss&&(A.phase!=='talk'||A.boss.st==='day'))boss(A.boss);for(const s of A.shot)s.id??=A.id++;A.shot=A.shot.filter(shot);if(A.phase==='play')roller(f)}else HT.guestWorld?.(A);if(A.phase==='play')X.shove(f,!gs);
  fish(f);for(const h of A.pup)if(h.iv>0)h.iv--;
  if(gs&&A.boss.st==='quat'&&A.boss.t>40&&f.hp>0&&!f.cap)wind(A.boss.face);
  for(const q of A.bits){q.a++;q.x+=q.vx;q.y+=q.vy;q.vy-=q.k==='long'?.14:.34;q.vx*=.97;if(q.k==='long')q.vy=Math.max(q.vy,-1.4)}A.bits=A.bits.filter(q=>q.a<(q.k==='long'?90:54));
