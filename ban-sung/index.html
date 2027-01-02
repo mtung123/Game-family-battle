@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Sàn đấu súng bọt</title>
+<title>Chiến Trường Súng</title>
 <meta name="claude:search" content="Game bắn súng đồ chơi góc nhìn thứ nhất với sảnh chờ đi lại được, quầy cửa hàng mua vũ khí bằng xu kiếm được trong game và kho đồ. Đứng vào vòng tròn 1v1 đến 5v5 để đấu theo đội với rô-bốt, ai thắng 5 hiệp trước là thắng trận. Có 4 bản đồ khối vuông và 17 món vũ khí, mỗi món một chiêu riêng. Kiểu arena shooter, duel FPS hoạt hình chơi trên điện thoại hoặc máy tính.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Be+Vietnam+Pro:wght@500;600;700;800&display=swap" rel="stylesheet">
@@ -288,7 +288,7 @@ Chạm 4 ô ở dưới để đổi vũ khí.</p>
 <div id="lobbyUI" class="hide">
   <div class="lbar"><div class="coins"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="#ffbe0b" stroke="#1d1a26" stroke-width="2"/><path d="M10 5v10M7 8h5a2 2 0 010 4H8" fill="none" stroke="#1d1a26" stroke-width="1.6"/></svg><b id="coinL">0</b> xu</div>
     <button class="chip" id="lShop">Cửa hàng</button><button class="chip" id="lInv">Kho đồ</button><button class="chip" id="lNet">Chơi online</button><button class="chip" id="lGo">Tập với rô-bốt</button></div>
-  <div class="ltitle">Sàn đấu súng bọt</div>
+  <div class="ltitle">Chiến Trường Súng</div>
   <div class="lmore"><button class="chip" id="lView">Góc nhìn 1</button><button class="chip" id="lFfa">Loạn đấu</button><button class="chip" id="lWave">Làn sóng</button><button class="chip" id="lQuest">Nhiệm vụ</button><button class="chip" id="lName">Tên</button><button class="chip" id="lStat">Chỉ số</button></div>
   <button id="near" class="big hide"></button>
 </div>
@@ -2574,7 +2574,7 @@ $('netBox').addEventListener('click',e=>{
     case 'gear': openPrep('net'); break;
     case 'leave': netLeave(); openOnline(); break;
     case 'swap': { const r=NET&&NET.M&&NET.M.ro.find(x=>x[0]===NET.me); if(r) NET.tm=1-r[2]; break; }
-    case 'share': { const u=location.href.split('#')[0]+'#phong-'+NET.code, t=`Vào bắn súng bọt ${gName(NET.M)} với mình nhé, số phòng ${NET.code}`;
+    case 'share': { const u=location.href.split('#')[0]+'#phong-'+NET.code, t=`Vào Chiến Trường Súng chơi ${gName(NET.M)} với mình nhé, số phòng ${NET.code}`;
       if(navigator.share && TOUCH){ navigator.share({title:document.title,text:t,url:u}).catch(()=>{}); break; }
       (navigator.clipboard?navigator.clipboard.writeText(t+' '+u):Promise.reject()).then(()=>{ b.textContent='Đã chép link'; },()=>{ b.textContent=u; }); break; }
   }
