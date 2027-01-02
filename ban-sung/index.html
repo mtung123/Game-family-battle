@@ -432,6 +432,13 @@ Object.assign(PRICE,{smoke:2000, knife:3000, potion:4000, sling:5000, hammer:600
 // súng mạnh gây ít sát thương hơn mỗi phát, bù lại nạp nhanh hơn một chút
 for(const [id,o] of Object.entries({rpg:{dmg:60,reload:1.5}, bazooka:{dmg:50,reload:1.2}, nade:{dmg:36,mag:6}, grenade:{dmg:45}, sniper:{dmg:52}, laser:{dmg:19,rate:4.2}, bow:{dmg:36}, deagle:{dmg:34}, revolver:{dmg:27},
   shotgun:{dmg:8}, pump:{dmg:9}, dbl:{dmg:8}, sling:{dmg:22}, hammer:{dmg:42}, axe:{dmg:36}})) Object.assign(W[id],o);
+// hai món thưởng trong phòng bí mật, không bán
+const SPECIAL=['void','dtech']; PRICE.void=0; PRICE.dtech=0; SLOTS[0].push('dtech'); SLOTS[2].push('void');
+W.dtech={name:'Desert Tech', desc:'Súng tỉa hạng nặng, bắn cực xa và rất đau', type:'hit', dmg:70, rate:0.8, mag:5, reload:2.4, spread:0.001, pellets:1, range:200, zoom:4, color:0xfde68a};
+W.void={name:'Kiếm Hư Không', desc:'Lưỡi kiếm tối như hố đen, chém nhanh và với xa', type:'melee', dmg:36, rate:2.1, range:3.1, color:0x7c3aed};
+SKILL.dtech={name:'Đạn Xuyên Tường', desc:'bắn một phát xuyên qua mọi bức tường và mọi đối thủ trên đường đạn'};
+SKILL.void={name:'Hố Đen', desc:'mở hố đen 3 giây, hút đối thủ ở gần lại và rút 120 máu'};
+W.sniper.desc='Bắn rất xa, trúng đầu thì đau gấp bội';
 W.minigun.name='Minigun'; Object.assign(W.minigun,{mag:180, rate:30, desc:'Quay nòng một chút rồi xả đạn siêu nhanh, băng 180 viên'});
 const soXu = n => String(n).replace(/\B(?=(\d{3})+$)/g,'.');
 const STARTER = ['rifle','pistol','sword','medkit'];
@@ -482,6 +489,8 @@ Object.assign(ICON,{
   deagle:`<rect x="5" y="12" width="31" height="9" rx="1" fill="#fcd34d" ${S}/><path d="M8 21h9l-2 13H6z" fill="#1d1a26" ${S}/><path d="M17 21q1 6 6 0" fill="none" stroke="#1d1a26" stroke-width="2.500"/><path d="M26 12v9" stroke="#1d1a26" stroke-width="2"/>`,
   revolver:`<rect x="18" y="12" width="19" height="5" fill="#cbd5e1" ${S}/><rect x="10" y="11" width="12" height="11" rx="3" fill="#94a3b8" ${S}/><path d="M12 15h8M12 18h8" stroke="#1d1a26" stroke-width="1.500"/><path d="M11 20l6 3-5 12-7-3z" fill="#a16207" ${S}/>`,
   eye:`<path d="M10 27L31 3l6 1 0 6L15 31z" fill="#6d28d9" ${S}/><path d="M6 25l10 9" stroke="#fbbf24" stroke-width="5" stroke-linecap="round"/><path d="M4 36l6-6" stroke="#1d1a26" stroke-width="5" stroke-linecap="round"/><circle cx="16" cy="25" r="3.2" fill="#fff" stroke="#1d1a26" stroke-width="1.2"/><circle cx="16" cy="25" r="1.6" fill="#dc2626"/><circle cx="21.5" cy="18.5" r="3.2" fill="#fff" stroke="#1d1a26" stroke-width="1.2"/><circle cx="21.5" cy="18.5" r="1.6" fill="#dc2626"/><circle cx="27" cy="12.5" r="3" fill="#fff" stroke="#1d1a26" stroke-width="1.2"/><circle cx="27" cy="12.5" r="1.5" fill="#dc2626"/><circle cx="32.5" cy="7.5" r="2.4" fill="#fff" stroke="#1d1a26" stroke-width="1.2"/><circle cx="32.5" cy="7.5" r="1.2" fill="#dc2626"/>`,
+  dtech:`<rect x="1" y="17.500" width="12" height="2.600" fill="#1d1a26"/><rect x="1" y="16.500" width="4" height="4.600" fill="#1d1a26"/><path d="M11 15h20l7 1v8h-9l-3-2H11z" fill="#c8a26a" ${S}/><path d="M13 18h8" stroke="#1d1a26" stroke-width="1.800" stroke-dasharray="1.800 1.400"/><path d="M12 8h5l3 1h11v4H20l-3 1h-5z" fill="#1d1a26"/><path d="M22 12v3M28 12v3" stroke="#1d1a26" stroke-width="2"/><path d="M21 22h4l1 8h-4z" fill="#a8834c" ${S}/><rect x="28" y="23" width="6" height="7" fill="#1d1a26"/><rect x="37" y="14" width="2.500" height="13" fill="#1d1a26"/>`,
+  void:`<path d="M10 27L32 3l5 0 0 5L15 31z" fill="#0b0618" stroke="#a855f7" stroke-width="2.500" stroke-linejoin="round"/><path d="M15 26L34 6" stroke="#e9d5ff" stroke-width="1.500"/><path d="M5 24q7 1 11 11" fill="none" stroke="#7c3aed" stroke-width="5" stroke-linecap="round"/><path d="M4 36l6-6" stroke="#1d1a26" stroke-width="5" stroke-linecap="round"/><circle cx="25" cy="15" r="4.500" fill="#000" stroke="#c084fc" stroke-width="2"/>`,
 });
 const icon = id => `<svg viewBox="0 0 40 40">${ICON[id]}</svg>`;
 const DIFF = [
@@ -526,6 +535,7 @@ function sfx(k,v=1){
     case 'rifle': tone(900,220,0.07,'square',0.05*v); noise(0.05,0.08*v,2500); break;
     case 'shotgun': noise(0.28,0.35*v,700); tone(300,90,0.2,'sine',0.15*v); break;
     case 'sniper': tone(1500,70,0.32,'sawtooth',0.09*v); noise(0.15,0.2*v,1500); break;
+    case 'dtech': noise(0.45,0.42*v,420); tone(190,45,0.4,'sawtooth',0.16*v); setTimeout(()=>noise(0.06,0.1*v,2600),420); break;
     case 'minigun': tone(700,300,0.04,'square',0.035*v); noise(0.03,0.06*v,3000); break;
     case 'bazooka': noise(0.35,0.3*v,400); tone(200,60,0.3,'sine',0.2*v); break;
     case 'bow': tone(500,1400,0.12,'triangle',0.12*v); break;
@@ -796,14 +806,14 @@ const MAPS = [
 ];
 let builtMap=-1;
 function disposeObj(o){ o.traverse(n=>{ if(n.geometry) n.geometry.dispose(); if(n.material && n.material!==edgeMat) (Array.isArray(n.material)?n.material:[n.material]).forEach(m=>m.dispose()); }); }
-function clearShots(){ jailClear(); projs.forEach(q=>{ scene.remove(q.m); q.m.geometry.dispose(); }); projs.length=0; smokes.forEach(s=>{ scene.remove(s.g); disposeObj(s.g); }); smokes.length=0; }
+function clearShots(){ jailClear(); holeClear(); projs.forEach(q=>{ scene.remove(q.m); q.m.geometry.dispose(); }); projs.length=0; smokes.forEach(s=>{ scene.remove(s.g); disposeObj(s.g); }); smokes.length=0; }
 function sign(text,w,h,bg,fg){
   const c=document.createElement('canvas'); c.width=512; c.height=Math.round(512*h/w); const g=c.getContext('2d');
   g.fillStyle=bg; g.fillRect(0,0,c.width,c.height); g.strokeStyle='#1d1a26'; g.lineWidth=12; g.strokeRect(0,0,c.width,c.height);
   g.fillStyle=fg; g.font='800 '+Math.round(c.height*0.55)+'px "Baloo 2", sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(text,c.width/2,c.height/2+4);
   const t=new THREE.CanvasTexture(c); return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}));
 }
-const LOBBY={shop:{x:0,z:-4.4,r:2.4}, inv:{x:-9,z:-4.4,r:2.2}, quest:{x:-5.3,z:-5.6,r:1.5}, wave:{x:5,z:-4.6,r:1.3}, door:{x:2,z:-14,r:1.7}, go:{x:9,z:-4.4,r:1.8}};
+const LOBBY={shop:{x:0,z:-4.4,r:2.4}, inv:{x:-9,z:-4.4,r:2.2}, quest:{x:-5.3,z:-5.6,r:1.5}, wave:{x:5,z:-4.6,r:1.3}, door:{x:2,z:-11.4,r:1.6}, pri0:{x:0.4,z:-14.4,r:1.35}, pri1:{x:3.6,z:-14.4,r:1.35}, go:{x:9,z:-4.4,r:1.8}};
 for(let n=1;n<=5;n++) LOBBY['m'+n]={x:-8+(n-1)*4, z:-0.8, r:1.2};
 // ================= sảnh chờ mùa Noel =================
 let xSnow=null, xBulbs=[], xHat=null;
@@ -850,7 +860,7 @@ function xmasHat(on){
 
 // ================= phòng bí mật sau cửa hàng =================
 // Bức tường bên phải người bán hàng chỉ là hình, đi xuyên qua được. Cửa trong phòng đang khoá.
-const SECRET={x0:1.5,x1:3.4}; let sDoor=null, sShake=0, sOrbs=[], sLeaf=[], sLock=null, sOpen=0;
+const SECRET={x0:-2.7,x1:6.3}; let sDoor=null, sShake=0, sOrbs=[], sLeaf=[], sLock=null, sOpen=0;
 // chìa khoá: tự tay hạ đủ 100 rô-bốt ở phần Tập với rô-bốt thì chìa hiện trong cửa hàng, giá 1 xu. Game cố ý không nhắc gì về cách lấy.
 const KEY_NEED=100; let keyN=0, keyHave=false, keyUsed=false; try{ const o=JSON.parse(localStorage.getItem('sanDauSungChiaKhoa')||'null'); if(o&&Number.isInteger(o.n)){ keyN=Math.min(KEY_NEED,Math.max(0,o.n)); keyHave=!!o.b&&keyN>=KEY_NEED; keyUsed=!!o.u&&keyHave; } }catch(_){}
 function keySave(){ try{ localStorage.setItem('sanDauSungChiaKhoa',JSON.stringify({n:keyN,b:keyHave,u:keyUsed})); }catch(_){} }
@@ -858,44 +868,59 @@ function keyKill(){ if(NET || WV || keyN>=KEY_NEED) return; keyN++; keySave(); i
 function keyPaint(){ const e=$('keyRow'); e.classList.toggle('hide',keyN<KEY_NEED||keyUsed); $('keyBuy').classList.toggle('hide',keyHave); $('keyTxt').textContent=keyHave?'Bạn đang giữ chiếc chìa khoá này.':bank.coins<1?'Giá 1 xu. Bạn chưa có xu nào.':'Giá 1 xu'; }
 function keyBuy(){ if(keyHave || keyN<KEY_NEED || bank.coins<1) return; bank.coins-=1; saveBank(); keyHave=true; keySave(); sfx('win'); paintMenu(); }
 function ghost(x,z,w,d,h){ const m=box(x,z,w,d,h,0,0,{edge:false}); m.visible=false; return m; }   // chặn đi, không vẽ
+let sGate=null, sPrize=[];
+function openGate(){ LOBBY.door.r=0; if(!sGate) return; const k=solidMeshes.indexOf(sGate); if(k>=0){ solidMeshes.splice(k,1); solids.splice(k,1); } mapGroup.remove(sGate); sGate=null; }
+// hai phần thưởng trên bệ
+const PRIZE=[['void',0.4,0xa855f7],['dtech',3.6,0xfbbf24]];
+function treasure(){
+  const f=new THREE.Mesh(new THREE.PlaneGeometry(6.2,2.7),new THREE.MeshBasicMaterial({color:0xe7b84a,map:TX.wood})); f.rotation.x=-Math.PI/2; deco(f,2,0.02,-14.35);
+  sPrize=PRIZE.map(([id,x,c])=>{ const z=-14.9; deco(new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.62,0.9,18),lam(0xfff3dc)),x,0.45,z); deco(new THREE.Mesh(new THREE.CylinderGeometry(0.56,0.56,0.08,18),new THREE.MeshBasicMaterial({color:c})),x,0.93,z);
+    const h=new THREE.Group(), m=makeModel(id), s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:c,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,opacity:0.7})); s.scale.setScalar(2.4); m.scale.setScalar(id==='void'?1.5:1.35); if(id==='void') m.position.y=-0.45; h.add(s,m); deco(h,x,1.75,z); deco(sign(W[id].name.toUpperCase(),1.9,0.38,'#1d1a26','#fde68a'),x,3,-15.55); return h; });
+}
+function prizeText(k){ const id=PRIZE[+k.slice(3)][0]; return owns(id)?(pref.load[SLOTS.findIndex(l=>l.includes(id))]===id?'Đang mang '+W[id].name:'Mang theo '+W[id].name):'Nhận miễn phí '+W[id].name; }
+function takePrize(k){ const id=PRIZE[+k.slice(3)][0], si=SLOTS.findIndex(l=>l.includes(id)), isNew=!owns(id); if(!keyUsed) return; if(isNew){ bank.owned.push(id); saveBank(); sfx('win'); } else sfx('pick'); pref.load[si]=id; infoId=id; savePref(); P.load=pref.load.slice(); resetKit(P); P.cur=si; viewId=''; setView(); paintMenu(); nearKey='?'; if(isNew) questToast(`Đã nhận ${W[id].name}! Chiêu: ${SKILL[id].name}`,4500); }
 function secretRoom(){
   const {x0,x1}=SECRET, DK=0x4c3f73, o={tex:TX.concrete,tile:2,edge:false};
-  ghost((-4+x0)/2,-7.7,x0+4,0.6,3.2); ghost((x1+4)/2,-7.7,4-x1,0.6,3.2);
+  // cả bức tường sau quầy đều đi xuyên được
   ghost((-13+x0)/2,-8.5,x0+13,1,10); ghost((x1+13)/2,-8.5,13-x1,1,10);
-  box(-3.3,-12,0.6,6.2,4.6,DK,0,o); box(7.3,-12,0.6,6.2,4.6,DK,0,o); box(2,-15.3,11.2,0.6,4.6,DK,0,o);
-  box(-0.95,-9.06,4.9,0.1,4.6,DK,0,{...o,solid:false}); box(5.3,-9.06,3.8,0.1,4.6,DK,0,{...o,solid:false}); box(2.45,-9.06,1.9,0.1,1.2,DK,3.4,{...o,solid:false});
+  box(-3.3,-12,0.6,6.2,4.6,DK,0,o); box(7.3,-12,0.6,6.2,4.6,DK,0,o); box(-1.55,-12.8,4.2,0.5,4.6,DK,0,o); box(5.35,-12.8,3.8,0.5,4.6,DK,0,o); box(2,-12.8,3,0.5,1,DK,3.6,o);
+  box(2,-15.8,11.2,0.3,4.6,0x6b4f1d,0,o); box(-1.3,-14.4,0.4,2.8,4.6,0x6b4f1d,0,o); box(5.3,-14.4,0.4,2.8,4.6,0x6b4f1d,0,o); sGate=null; if(!keyUsed) sGate=ghost(2,-12.8,2.9,0.5,3.6);
+  treasure();
+  box(2,-9.06,10,0.1,1.2,DK,3.4,{...o,solid:false});
   const top=box(2,-12,11.2,6.4,0.3,0x2e2450,4.6,{...o}); top.castShadow=true;
   const f=new THREE.Mesh(new THREE.PlaneGeometry(10.2,6.2),new THREE.MeshBasicMaterial({color:0x3b2f63,map:TX.concrete})); f.rotation.x=-Math.PI/2; deco(f,2,0.015,-12);
   // cánh cửa: khung vàng, hai cánh gỗ tím, dây xích và ổ khoá
   let g=new THREE.Group(); const all=g, b=(w,h,d,x,y,z,c,basic)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),basic?new THREE.MeshBasicMaterial({color:c}):mat(c)); m.position.set(x,y,z); g.add(m); return m; };
-  b(2.6,3.2,0.02,0,1.6,-0.1,0xfff3c4,true); { const q=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xfde68a,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false})); q.scale.set(4.5,5,1); q.position.set(0,1.7,0.1); q.visible=keyUsed; g.add(q); g.userData.glow=q; }
   sLeaf=[-1,1].map(s=>{ b(0.3,3.5,0.35,s*1.45,1.75,0,0xd4a017); g=new THREE.Group(); g.position.x=s*1.3; b(1.28,3.1,0.16,-s*0.64,1.6,0,0x5b2a86); for(const y of [0.85,2.3]) b(0.86,1.05,0.06,-s*0.64,y,0.1,0x7c3aed); b(0.1,0.34,0.1,-s*1.14,1.62,0.14,0xfacc15); const l=g; g=all; g.add(l); return l; });
   b(3.2,0.4,0.4,0,3.5,0,0xd4a017); b(0.5,0.5,0.1,0,3.5,0.22,0xa78bfa,true).rotation.z=Math.PI/4;
   g=sLock=new THREE.Group(); all.add(sLock); sLock.visible=!keyUsed; sOpen=keyUsed?1:0;
   for(const s of [-1,1]) for(let i=0;i<13;i++){ const t=new THREE.Mesh(new THREE.TorusGeometry(0.1,0.03,6,12),mat(0x94a3b8)); const k=i/12*2-1; t.position.set(k*1.35,1.65+k*s*1.05,0.24); t.rotation.set(i%2?1.2:0,0,Math.atan(s*0.78)); g.add(t); }
   b(0.56,0.5,0.2,0,1.55,0.34,0xfbbf24); const sh=new THREE.Mesh(new THREE.TorusGeometry(0.18,0.05,8,16,Math.PI),mat(0xcbd5e1)); sh.position.set(0,1.8,0.34); g.add(sh); const kh=new THREE.Mesh(new THREE.CircleGeometry(0.07,14),new THREE.MeshBasicMaterial({color:0x1d1a26})); kh.position.set(0,1.6,0.445); g.add(kh); b(0.05,0.15,0.01,0,1.5,0.445,0x1d1a26,true);
-  sDoor=all; deco(all,2,0,-14.85); { const t=sign('CẦN CHÌA KHOÁ',2.2,0.46,'#1d1a26','#fde68a'); t.position.set(0,4.1,-0.07); sLock.add(t); }
+  sDoor=all; deco(all,2,0,-12.5); LOBBY.door.r=keyUsed?0:1.6; { const t=sign('CẦN CHÌA KHOÁ',2.2,0.46,'#1d1a26','#fde68a'); t.position.set(0,4.1,-0.07); sLock.add(t); }
   // ngọn đèn tím lơ lửng
-  sOrbs=[[-2.2,-14.2],[6.2,-14.2],[-2.2,-10],[6.2,-10]].map(([x,z],i)=>{ const m=deco(new THREE.Mesh(new THREE.SphereGeometry(0.13,12,10),new THREE.MeshBasicMaterial({color:0xe9d5ff})),x,2.3,z); const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xa855f7,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false})); s.scale.setScalar(2.2); m.add(s); return m; });
+  sOrbs=[[-2.2,-12.1],[6.2,-12.1],[-2.2,-10],[6.2,-10]].map(([x,z],i)=>{ const m=deco(new THREE.Mesh(new THREE.SphereGeometry(0.13,12,10),new THREE.MeshBasicMaterial({color:0xe9d5ff})),x,2.3,z); const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xa855f7,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false})); s.scale.setScalar(2.2); m.add(s); return m; });
 }
+let sFake=[];
+// vào trong rồi thì nhìn xuyên tường ra sảnh được, camera phía sau không bị bức tường che
+function roomCam(c){ if(builtMap!==LOBBY_MAP || P.pos.z>-8) return; c.y=Math.min(c.y,3.2); c.x=Math.max(-2.7,Math.min(6.7,c.x)); }
 function secretTick(dt){
-  if(builtMap!==LOBBY_MAP || !sDoor) return; sOrbs.forEach((m,i)=>{ m.position.y=2.3+Math.sin(time*1.6+i*1.7)*0.16; });
+  if(builtMap!==LOBBY_MAP || !sDoor) return; const inside=P.pos.z<-7.1 && P.pos.x>SECRET.x0-0.3 && P.pos.x<SECRET.x1+0.3; sFake.forEach(m=>{ m.visible=!inside; }); sOrbs.forEach((m,i)=>{ m.position.y=2.3+Math.sin(time*1.6+i*1.7)*0.16; });
+  sPrize.forEach((h,i)=>{ h.rotation.y+=dt*0.9; h.position.y=1.75+Math.sin(time*1.8+i*2)*0.07; });
   if(keyUsed && sOpen<1) sOpen=Math.min(1,sOpen+dt*0.7); sLeaf.forEach((l,i)=>{ l.rotation.y=(i?1:-1)*1.75*sOpen*(2-sOpen); }); 
   if(sShake>0){ sShake-=dt; sDoor.position.x=2+Math.sin(sShake*60)*0.05*Math.max(0,sShake/0.4); }
 }
 function tryDoor(){
-  if(keyUsed){ questToast('Cửa đã mở. Bên trong còn đang chuẩn bị bất ngờ!'); return; }
-  if(keyHave){ keyUsed=true; keySave(); sLock.visible=false; sDoor.userData.glow.visible=true; sfx('win'); sfx('go'); questToast('Chìa khoá vừa khít! Cửa mở rồi!'); return; }
+  if(keyHave){ keyUsed=true; keySave(); sLock.visible=false; openGate(); sfx('win'); sfx('go'); questToast('Chìa khoá vừa khít! Cửa mở rồi!'); return; }
   sShake=0.4; sfx('block'); questToast('Cửa khoá rồi, cần có chìa khoá mới mở được'); }
 
 function buildLobby(){
   xmasLobby(); secretRoom();
   setFloor(0xffe8c2,TX.checker,2);
   const WL=0xfff3dc, o={tex:TX.grid,tile:2,edge:false};
-  box(0,-8.5,26,1,10,WL,0,{...o,solid:false}); box(0,8.5,26,1,10,WL,0,o); box(-12.5,0,1,18,10,WL,0,o); box(12.5,0,1,18,10,WL,0,o);
+  sFake=[box(0,-8.5,26,1,10,WL,0,{...o,solid:false})]; box(0,8.5,26,1,10,WL,0,o); box(-12.5,0,1,18,10,WL,0,o); box(12.5,0,1,18,10,WL,0,o);
   // shop counter with the robot behind it
   box(0,-5.6,7,1.2,1.1,0xfb5607); box(0,-5.6,7.4,1.5,0.15,0xffffff,1.1);
-  box(0,-7.7,8,0.6,3.2,0x8338ec,0,{solid:false});
+  sFake.push(box(0,-7.7,8,0.6,3.2,0x8338ec,0,{solid:false}));
   deco(sign('CỬA HÀNG',5,1.1,'#ff006e','#ffffff'),0,3.8,-6.1); for(const q of [-2.3,2.3]) box(q,-6.16,0.09,0.09,3.3,0xffffff,0,{solid:false,edge:false});
   ['rifle','shotgun','bazooka','sword','bow'].forEach((id,i)=>{ const m=makeModel(id); m.scale.setScalar(2.2); m.rotation.y=Math.PI/2; if(m.userData.melee) m.rotation.set(0,Math.PI/2,Math.PI/2); deco(m,-2.6+i*1.3,1.5,-5.6); });
   // inventory chest
@@ -943,6 +968,15 @@ function makeModel(id){
     case 'bow': { const arc=new THREE.Mesh(new THREE.TorusGeometry(0.32,0.022,6,16,Math.PI),mat(0xa16207)); arc.rotation.z=-Math.PI/2; arc.position.z=-0.15; g.add(arc); bx(g,0.01,0.64,0.01,0,0,-0.15,0x1d1a26); cyl(g,0.012,0.55,0,0,-0.2,0xffffff); sph(g,0.035,0,0,-0.48,0xa3e635); tip.position.set(0,0,-0.5); break; }
     case 'pistol': bx(g,0.1,0.12,0.34,0,0,0,0x4ade80); bx(g,0.08,0.18,0.08,0,-0.12,0.1,0x4ade80); sph(g,0.07,0,0.11,0,0xff006e); cyl(g,0.03,0.12,0,0.02,-0.22,0x1d1a26); tip.position.set(0,0.02,-0.3); break;
     case 'sling': { bx(g,0.05,0.2,0.05,0,-0.1,0,0xa16207); const a1=bx(g,0.04,0.2,0.04,-0.06,0.07,0,0xa16207); a1.rotation.z=0.5; const a2=bx(g,0.04,0.2,0.04,0.06,0.07,0,0xa16207); a2.rotation.z=-0.5; bx(g,0.2,0.02,0.02,0,0.15,0.02,0xff006e); sph(g,0.04,0,0.14,0.06,0xfb923c); tip.position.set(0,0.15,-0.1); break; }
+    case 'dtech': { const T=0xb9925a, T2=0xa07c48, K=0x1c1b20; bx(g,0.085,0.1,0.52,0,0.01,-0.02,T); bx(g,0.08,0.085,0.42,0,0.015,-0.42,T); for(let i=0;i<9;i++) for(const s of [-1,1]){ bx(g,0.006,0.026,0.024,s*0.041,0.038,-0.26-i*0.04,K); bx(g,0.006,0.016,0.024,s*0.041,-0.008,-0.26-i*0.04,K); }
+      bx(g,0.034,0.016,0.86,0,0.068,-0.18,T2); for(let i=0;i<16;i++) bx(g,0.036,0.01,0.018,0,0.08,0.2-i*0.052,K); bx(g,0.05,0.03,0.2,0,-0.04,-0.52,K);
+      cyl(g,0.021,0.42,0,0.015,-0.82,K); cyl(g,0.03,0.05,0,0.015,-0.96,K); cyl(g,0.032,0.13,0,0.015,-1.06,0x2a292f); for(const s of [-1,1]) for(let i=0;i<3;i++) bx(g,0.008,0.024,0.014,s*0.03,0.015,-1.02-i*0.038,0x6b6a73);
+      cyl(g,0.032,0.36,0,0.165,-0.06,K); cyl(g,0.05,0.16,0,0.165,-0.32,K,16); cyl(g,0.041,0.1,0,0.165,0.14,K,16); const gl=new THREE.Mesh(new THREE.CircleGeometry(0.042,16),new THREE.MeshBasicMaterial({color:0x60a5fa})); gl.position.set(0,0.165,-0.402); gl.rotation.y=Math.PI; g.add(gl); const g2=new THREE.Mesh(new THREE.CircleGeometry(0.033,16),new THREE.MeshBasicMaterial({color:0x1e3a5f})); g2.position.set(0,0.165,0.192); g.add(g2);
+      for(const z of [-0.14,0.02]) bx(g,0.05,0.08,0.035,0,0.11,z,K); const tu=cyl(g,0.026,0.06,0,0.215,-0.05,0x2a292f); tu.rotation.x=0;
+      { const m=bx(g,0.06,0.18,0.075,0,-0.12,0.05,T2); m.rotation.x=-0.25; } bx(g,0.02,0.012,0.1,0,-0.085,-0.03,T2); bx(g,0.065,0.17,0.13,0,-0.11,0.22,K); bx(g,0.09,0.075,0.2,0,0.055,0.26,K); bx(g,0.08,0.09,0.2,0,-0.01,0.33,T); bx(g,0.06,0.13,0.05,0,-0.1,0.39,T2); bx(g,0.07,0.24,0.035,0,-0.02,0.44,K); tip.position.set(0,0.015,-1.14); break; }
+    case 'void': { bx(g,0.075,0.82,0.024,0,0.5,0,0x07040f); for(const s of [-1,1]){ const e=bx(g,0.016,0.82,0.03,s*0.043,0.5,0,0xa855f7); e.material=new THREE.MeshBasicMaterial({color:0xb26bff}); } const pt=new THREE.Mesh(new THREE.ConeGeometry(0.075,0.2,4),new THREE.MeshBasicMaterial({color:0xb26bff})); pt.rotation.y=Math.PI/4; pt.scale.set(0.85,1,0.3); pt.position.y=1; g.add(pt);
+      for(let i=0;i<6;i++) for(const s of [-1,1]){ const q=sph(g,0.008+0.004*(i%3),(i%2?0.016:-0.014),0.2+i*0.12,s*0.014,0xffffff); q.material=new THREE.MeshBasicMaterial({color:0xe9d5ff}); }
+      for(const s of [-1,1]){ const m=bx(g,0.18,0.045,0.05,s*0.09,0.1,0,0x3b0764); m.rotation.z=s*0.5; } const o=sph(g,0.058,0,0.09,0,0x000000); o.material=new THREE.MeshBasicMaterial({color:0x000000}); const rg=new THREE.Mesh(new THREE.TorusGeometry(0.085,0.012,8,24),new THREE.MeshBasicMaterial({color:0xe9d5ff})); rg.position.y=0.09; rg.rotation.x=0.5; g.add(rg); bx(g,0.045,0.2,0.045,0,-0.06,0,0x1e1033); sph(g,0.035,0,-0.18,0,0x7c3aed); g.userData.melee=true; tip.position.set(0,0.95,0); break; }
     case 'eye': { bx(g,0.13,0.8,0.03,0,0.5,0,0x5b21b6); bx(g,0.02,0.8,0.035,0.065,0.5,0,0xc4b5fd); const pt=new THREE.Mesh(new THREE.ConeGeometry(0.092,0.18,4),mat(0x5b21b6)); pt.scale.z=0.24; pt.rotation.y=Math.PI/4; pt.scale.set(1,1,0.3); pt.position.y=0.98; g.add(pt);
       for(let i=0;i<6;i++) for(const s of [-1,1]){ const r=0.05-0.003*i, x=(i%2?0.018:-0.018), y=0.18+i*0.135; const a=sph(g,r,x,y,s*0.014,0xffffff); a.scale.z=0.55; const b=sph(g,r*0.55,x,y,s*(0.014+r*0.42),[0xdc2626,0xf59e0b,0x22d3ee][i%3]); b.scale.z=0.5; const c=sph(g,r*0.26,x,y,s*(0.014+r*0.66),0x0b0714); c.scale.z=0.4; }
       bx(g,0.3,0.05,0.08,0,0.07,0,0xfbbf24); const q=sph(g,0.045,0,0.07,0.04,0xffffff); q.scale.z=0.6; sph(g,0.022,0,0.07,0.062,0xdc2626); bx(g,0.05,0.18,0.05,0,-0.05,0,0x1d1a26); sph(g,0.04,0,-0.16,0,0xfbbf24); g.userData.melee=true; tip.position.set(0,0.95,0); break; }
@@ -1073,7 +1107,7 @@ function setupTeams(n){
   bots=[B];
   for(let i=1;i<n;i++) bots.push(makeBot(1));
   for(let i=1;i<n;i++) bots.push(makeBot(0));
-  bots.forEach(b=>{ b.load=SLOTS.map(l=>l[Math.floor(Math.random()*l.length)]); b.cur=0; b.gunId=''; b.maxHp=diff().hp||100; });
+  bots.forEach(b=>{ b.load=SLOTS.map(l=>{ l=l.filter(id=>!SPECIAL.includes(id)); return l[Math.floor(Math.random()*l.length)]; }); b.cur=0; b.gunId=''; b.maxHp=diff().hp||100; });
 }
 
 // ================= physics =================
@@ -1499,7 +1533,7 @@ function lobbyTick(dt){
   waitT=0;
   if(k===nearKey) return; nearKey=k;
   n.classList.toggle('hide',!k);
-  n.textContent = (k==='shop'?'Mở cửa hàng' : k==='inv'?'Mở kho đồ' : k==='quest'?'Xem nhiệm vụ' : k==='wave'?'Đánh làn sóng' : k==='door'?'Mở cửa' : k==='go'?`Tập với rô-bốt ${pref.n||1}v${pref.n||1}` : '') + (TOUCH||!k?'':' (Enter)');
+  n.textContent = (k==='shop'?'Mở cửa hàng' : k==='inv'?'Mở kho đồ' : k==='quest'?'Xem nhiệm vụ' : k==='wave'?'Đánh làn sóng' : k==='door'?'Mở cửa' : k.startsWith('pri')?prizeText(k) : k==='go'?`Tập với rô-bốt ${pref.n||1}v${pref.n||1}` : '') + (TOUCH||!k?'':' (Enter)');
 }
 function setScope(on){
   const w=P.load.length?curW(P):null;
@@ -1698,6 +1732,35 @@ function jailTick(dt){
   }
 }
 
+// ================= chiêu Hố Đen và Đạn Xuyên Tường =================
+const holes=[], HOLE_R=8.5, hV=new THREE.Vector3();
+function holeMesh(){
+  let h=holes.find(x=>x.t<=0); if(h) return h; const g=new THREE.Group(), add=(geo,o)=>{ const m=new THREE.Mesh(geo,new THREE.MeshBasicMaterial(Object.assign({fog:false},o))); g.add(m); return m; };
+  add(new THREE.SphereGeometry(0.62,24,16),{color:0x000000}); const r=[[0.95,0.09,0xf5d0fe],[1.25,0.06,0xa855f7],[1.6,0.035,0x6d28d9]].map(([a,b,c])=>{ const m=add(new THREE.TorusGeometry(a,b,8,48),{color:c,transparent:true,opacity:0.9}); m.rotation.x=1.25; return m; });
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x8b5cf6,blending:THREE.AdditiveBlending,transparent:true,depthWrite:false,fog:false})); s.scale.setScalar(5.5); g.add(s); g.visible=false; scene.add(g); h={g,r,t:0}; holes.push(h); return h;
+}
+function openHole(f,x,y,z){ const h=holeMesh(); Object.assign(h,{t:3,next:0.5,by:f,x,y,z}); h.g.position.set(x,y,z); h.g.visible=true; sfx('laserBig',f.isP?0.8:0.5); }
+function voidSkill(f){
+  let best=null, bd=13; for(const t of enemiesOf(f)){ const d=t.pos.distanceTo(f.pos); if(d<bd && !t.jail){ bd=d; best=t; } }
+  const x=best?best.pos.x:Math.max(-AW+1,Math.min(AW-1,f.pos.x+skFace.x*6)), z=best?best.pos.z:Math.max(-AD+1,Math.min(AD-1,f.pos.z+skFace.z*6)), y=(best?best.pos.y:f.pos.y)+1.3;
+  openHole(f,x,y,z); if(NET && f.isP) netEmit('v',r2(x),r2(y),r2(z),NET.M.rd,NET.k);
+}
+function holeClear(){ holes.forEach(h=>{ h.t=0; h.g.visible=false; }); }
+function holeTick(dt){
+  for(const h of holes){ if(h.t<=0) continue; h.t-=dt; if(h.t<=0){ h.g.visible=false; continue; }
+    const k=Math.min(1,(3-h.t)*5)*Math.min(1,h.t*4); h.g.scale.setScalar(Math.max(0.01,k)); h.r.forEach((m,i)=>{ m.rotation.z+=dt*(5-i); m.rotation.y=Math.sin(time*2+i)*0.25; });
+    for(let i=0;i<2;i++){ const a=Math.random()*6.28, r=2+Math.random()*3; puff(h.x+Math.cos(a)*r,h.y+rnd1()*2,h.z+Math.sin(a)*r,-Math.cos(a)*r*2.6,0,-Math.sin(a)*r*2.6,i?0xa855f7:0xe9d5ff,0.36,0.09,0.02); }
+    const hit=3-h.t>=h.next; if(hit) h.next+=0.5; if(state!=='fight' || !h.by) continue;
+    for(const t of enemiesOf(h.by)){ if(t.net || t.jail) continue; hV.set(h.x-t.pos.x,0,h.z-t.pos.z); const d=hV.length(); if(d>HOLE_R || Math.abs(t.pos.y+1-h.y)>4) continue;
+      if(!t.boss && d>0.8) t.vel.addScaledVector(hV.normalize(),dt*(t.isP?62:70));
+      if(hit){ jailHit=true; if(NET) NET.taking=true; try{ dealDamage(t,t.boss?100:20,false,h.by,null); } finally { jailHit=false; if(NET) NET.taking=false; } if(!h.by) break; } }
+  }
+}
+function pierceSkill(f,w){
+  skillAim(f); const from=skFrom.clone(), end=from.clone().addScaledVector(skDir,90), tip=from.clone().addScaledVector(skDir,1.2); beam(tip,end,0.2,0.5); glow(tip,w.color,1.1,0.12); sfx('laserBig',f.isP?1:0.6); if(NET && f.isP) netEmit('b',...[tip,end].flatMap(v=>[v.x,v.y,v.z]).map(r2));
+  for(const t of enemiesOf(f)){ const k=t.big||1; evP.copy(t.pos); evP.y+=k; if(segDist(from,end,evP)<0.9*k){ const got=dealDamage(t,80,false,f,f.pos); if(f.isP&&got>0) stats.hits++; } }
+}
+
 function swordHit(f){
   if(state!=='fight' || !f.alive) return;
   for(const t of enemiesOf(f)){ const d=Math.hypot(t.pos.x-f.pos.x,t.pos.z-f.pos.z); if(d<3.4 && Math.abs(t.pos.y-f.pos.y)<1.8){ skTmp.set(t.pos.x,t.pos.y+1.2,t.pos.z); burst(skTmp,W.sword.color,10); sfx('melee', f.isP?1:0.6); const got=dealDamage(t,38,false,f,f.pos); if(f.isP&&got>0) stats.hits++; break; } }
@@ -1719,6 +1782,8 @@ function useSkill(f){
     case 'grenade': spread3(f,w,id,4); break;
     case 'smoke': makeSmoke(f.pos); smokes[smokes.length-1].r=4.5; f.speedT=Math.max(f.speedT,3); break;
     case 'sword': if(isP){ dashDir.copy(skFace); P.dashT=0.25; } else f.vel.addScaledVector(skFace,16); f.swordT=0.26; break;
+    case 'void': voidSkill(f); f.swingT=0.25; break;
+    case 'dtech': s.ammo=w.mag; s.reloadT=0; pierceSkill(f,w); break;
     case 'eye': if(!jailCast(f)) return false; f.swingT=0.25; break;
     case 'hammer': areaHit(f,5,32,11,w.color); sfx('boom', isP?1:0.6); break;
     case 'axe': areaHit(f,3.6,36,5,w.color); sfx('melee', isP?1:0.6); f.swingT=0.25; break;
@@ -1728,7 +1793,7 @@ function useSkill(f){
     case 'potion': f.superT=5; break;
     default: gunSkill(f,id,w,s);
   }
-  f.skillCd[i] = id==='eye'?30:w.type==='melee'?9:SKILL_CD;
+  f.skillCd[i] = id==='eye'?30:id==='void'?14:w.type==='melee'?9:SKILL_CD;
   sfx('go', isP?1:0.4); if(isP) quest('skill'); if(NET && isP) netEmit('k',id);
   if(isP){ banner(`<small>Chiêu ${SKILL[id].name}!</small>`,0.9); if(w.type!=='melee' && w.type!=='heal') P.kick=1; }
   return true;
@@ -2002,7 +2067,7 @@ function paintMenu(){
   document.querySelectorAll('#diffs .chip').forEach(b=>b.setAttribute('aria-pressed', +b.dataset.d===pref.d));
   document.querySelectorAll('#modes .chip').forEach(b=>b.setAttribute('aria-pressed', +b.dataset.n===pref.n));
   document.querySelectorAll('#autos .chip').forEach(b=>b.setAttribute('aria-pressed', (b.dataset.a==='1')===pref.a));
-  document.querySelectorAll('#loadout .pick').forEach(b=>{ const o=owns(b.dataset.id); b.classList.toggle('lock',!o); b.querySelector('.price').classList.toggle('hide',o); });
+  document.querySelectorAll('#loadout .pick').forEach(b=>{ const o=owns(b.dataset.id); b.classList.toggle('lock',!o); b.classList.toggle('hide',!o&&SPECIAL.includes(b.dataset.id)); b.querySelector('.price').classList.toggle('hide',o); });
   $('coinN').textContent=$('coinL').textContent=soXu(bank.coins);
   const id=infoId||pref.load[0], w=W[id]; const bEl=document.createElement('b'); bEl.textContent=w.name+': ';
   const parts=[bEl, document.createTextNode(w.desc+'. Chiêu '+SKILL[id].name+': '+SKILL[id].desc+'.')];
@@ -2015,8 +2080,8 @@ function paintMenu(){
 $('maps').addEventListener('click',e=>{ const b=e.target.closest('.map'); if(!b) return; pref.m=+b.dataset.m; savePref(); paintMenu(); sfx('pick'); });
 $('loadout').addEventListener('click',e=>{ const b=e.target.closest('.pick'); if(!b) return; initAudio(); const si=+b.parentElement.dataset.s, id=b.dataset.id; infoId=id; if(owns(id)){ pref.load[si]=id; savePref(); } paintMenu(); sfx('pick'); });
 function paintInv(){
-  $('invSub').textContent=`Đang có ${soXu(bank.coins)} xu và ${bank.owned.length}/${Object.keys(PRICE).length} món. Chạm một món để mang vào trận.`;
-  $('invList').innerHTML=SLOTS.map((list,si)=>{ const mine=list.filter(owns); const rest=list.length-mine.length;
+  $('invSub').textContent=`Đang có ${soXu(bank.coins)} xu và ${bank.owned.length}/${Object.keys(PRICE).filter(id=>owns(id)||!SPECIAL.includes(id)).length} món. Chạm một món để mang vào trận.`;
+  $('invList').innerHTML=SLOTS.map((list,si)=>{ const mine=list.filter(owns); const rest=list.filter(id=>!owns(id)&&!SPECIAL.includes(id)).length;
     return `<div class="lbl">${SLOT_NAMES[si]}</div><div class="picks" data-s="${si}">${mine.map(id=>`<button class="pick" data-id="${id}" aria-pressed="${pref.load[si]===id}">${icon(id)}${W[id].name}</button>`).join('')}${rest?`<span class="empty-note">còn ${rest} món chưa mua</span>`:''}</div>`; }).join('');
 }
 $('invBtn').addEventListener('click',()=>{ initAudio(); paintInv(); $('invBox').classList.remove('hide'); sfx('pick'); });
@@ -2114,7 +2179,7 @@ $('lShop').addEventListener('click',openShop);
 $('lInv').addEventListener('click',()=>{ initAudio(); state='shop'; paintInv(); $('invBox').classList.remove('hide'); sfx('pick'); });
 $('lGo').addEventListener('click',()=>openPrep('bot'));
 $('shopClose').addEventListener('click',closeShop);
-$('near').addEventListener('click',()=>{ if(nearKey==='shop') openShop(); else if(nearKey==='inv') $('lInv').click(); else if(nearKey==='quest') openQuest(); else if(nearKey==='wave') openWave(); else if(nearKey==='door') tryDoor(); else if(nearKey==='go') openPrep('bot'); else if(nearKey[0]==='m') openOnline(+nearKey.slice(1)); });
+$('near').addEventListener('click',()=>{ if(nearKey==='shop') openShop(); else if(nearKey==='inv') $('lInv').click(); else if(nearKey==='quest') openQuest(); else if(nearKey==='wave') openWave(); else if(nearKey==='door') tryDoor(); else if(nearKey.startsWith('pri')) takePrize(nearKey); else if(nearKey==='go') openPrep('bot'); else if(nearKey[0]==='m') openOnline(+nearKey.slice(1)); });
 $('lNet').addEventListener('click',()=>{ initAudio(); openOnline(pref.n); });
 $('again').addEventListener('click',()=>{ initAudio(); if(NET) netAgain(); else if(WV) startWaves(waveCheck()<=WV.n?waveCheck():1); else startMatch(); });
 $('toMenu').addEventListener('click',toMenu);
@@ -2239,7 +2304,7 @@ function viewCam(dt){
   cWant.copy(cDir).multiplyScalar(back*3.1); cWant.y+=pref.v===2?0.35:0.1; cWant.x+=rx*side; cWant.z+=rz*side;
   const len=cWant.length(); cWant.normalize(); const free=Math.max(0.5,firstHit(cEye,cWant,len+0.3,solidMeshes)-0.3);
   camDist+=(Math.min(len,free)-camDist)*(free<camDist?1:Math.min(1,dt*6));
-  cam2.position.copy(cEye).addScaledVector(cWant,camDist); cam2.position.y=Math.max(0.25,cam2.position.y);
+  cam2.position.copy(cEye).addScaledVector(cWant,camDist); cam2.position.y=Math.max(0.25,cam2.position.y); roomCam(cam2.position);
   if(pref.v===2){ updateBotMatrices(); aimDist+=(Math.max(4,firstHit(camera.position,cDir,60,[...solidMeshes,...enemyParts(P)]))-aimDist)*Math.min(1,dt*12); cam2.lookAt(cAim.copy(camera.position).addScaledVector(cDir,aimDist)); }
   else cam2.lookAt(cEye);
   if(cam2.aspect!==camera.aspect||cam2.fov!==camera.fov){ cam2.aspect=camera.aspect; cam2.fov=camera.fov; cam2.updateProjectionMatrix(); }
@@ -2276,7 +2341,7 @@ function loop(t){
     if(WV) waveTick(dt); else roundT-=dt;
     if(roundT<=0 && !WV){ roundT=0; const hpf=k=>{ const a=allF().filter(x=>x.team===k); return a.reduce((t,x)=>t+x.hp,0)/a.reduce((t,x)=>t+x.maxHp,0); }; const pf=hpf(0), bf=hpf(1); if(Math.abs(pf-bf)<0.01) endRound('d','Hết giờ, hai bên bằng máu'); else endRound(pf>bf?'p':'b','Hết giờ, bên nhiều máu hơn thắng'); }
   } else { for(const b of bots){ b.vel.x*=0.8; b.vel.z*=0.8; physics(b,dt); } }
-  jailTick(dt); updateProjs(dt);
+  jailTick(dt); holeTick(dt); updateProjs(dt);
   if(state==='roundEnd' && !NET){ endT-=dt; if(endT<=0) afterRound(); }
   for(const b of bots){ b.model.position.copy(b.pos); b.model.rotation.y=b.yaw; animHuman(b,dt); b.model.visible=b.alive; b.shieldMesh.visible=b.alive&&b.shieldT>0;
     const g=b.gun; if(g){ if(g.userData.melee) g.rotation.x=0.9-Math.sin((b.swingT/0.25)*Math.PI)*1.2; if(g.userData.spinner) g.userData.spinner.rotation.z+=dt*b.spin*40; } }
@@ -2288,7 +2353,7 @@ function loop(t){
 // Người tạo phòng (chủ phòng) giữ tỉ số, đồng hồ và danh sách người chơi, rồi chuyển trạng thái của mọi máy cho nhau.
 // Mỗi máy tự chạy nhân vật của mình và tự trừ máu mình; máy bắn trúng chỉ báo "trúng ai, bao nhiêu".
 // Đường truyền nằm ở room.js. Gói có thể rơi, nên trạng thái luôn gửi trọn và sự kiện được gửi lặp kèm số thứ tự.
-const NV=4, WEB='https://mtung123.github.io/Game-family-battle/ban-sung/';
+const NV=5, WEB='https://mtung123.github.io/Game-family-battle/ban-sung/';
 const ONWEB=!!window.SanDauRoom && /(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname);
 const PREP_WAIT=window.SD_PREP||12000;   // đủ người thì còn chừng này để chọn đồ
 const DELAY_OFF=6000;              // im lặng quá lâu thì coi như đã ra khỏi hiệp
@@ -2389,7 +2454,7 @@ function packMe(){
   return [Date.now()-NET.t0,NET.M.rd,r2(P.pos.x),r2(P.pos.y),r2(P.pos.z),r2(P.yaw+Math.PI),r2(P.pitch),Math.ceil(P.hp),P.cur,fl,NET.M.k,...LOADX(P)];
 }
 function netEmit(kind,...a){ if(NET && NET.k) NET.ev.push([++NET.evN,kind,...a,Date.now()]); }   // phần tử cuối là giờ tạo, bỏ đi khi gửi
-const keep=(ev,now)=>ev.filter(e=>now-e[e.length-1]<(e[1]==='d'||e[1]==='x'||e[1]==='z'||e[1]==='j'?1500:450));
+const keep=(ev,now)=>ev.filter(e=>now-e[e.length-1]<(e[1]==='d'||e[1]==='x'||e[1]==='z'||e[1]==='j'||e[1]==='v'?1500:450));
 const wire=ev=>ev.map(e=>e.slice(0,-1));
 function netTick(){
   const now=Date.now(), dt=Math.min(2,(now-NET.last)/1000); NET.last=now; NET.tickN++;
@@ -2597,6 +2662,7 @@ function playEvent(f,kind,a){
     if(!fin(...a.slice(1))) return; const w=a[0]==='knife'?KNIFE_PROJ:a[7]===1?BIG_CLAY:a[7]===2?RPG_RAIN:W[a[0]]; if(!w||!(w.type==='proj'||w.type==='throw')) return;
     spawnProj(f,w,a[0],evV.set(a[1],a[2],a[3]),evD.set(a[4],a[5],a[6]).normalize(),num(a[8],0,8)); sfx(w.type==='throw'?'throw':a[0],distVol(f));
   } else if(kind==='b'){ if(fin(...a.slice(0,6))&&a.length===6){ beam(evV.set(a[0],a[1],a[2]),evD.set(a[3],a[4],a[5]),0.28,0.55); sfx('laserBig',distVol(f)); }
+  } else if(kind==='v'){ if(fin(a[0],a[1],a[2]) && a[3]===NET.M.rd && a[4]===NET.k && state==='fight') openHole(f,num(a[0],-AW,AW),num(a[1],0,40),num(a[2],-AD,AD));
   } else if(kind==='j'){                            // nhốt ai đó vào phòng
     if(!fin(a[1],a[2],a[3],a[4]) || a[3]!==NET.M.rd || a[4]!==NET.k || state!=='fight') return; const t=a[0]===NET.me?P:NET.pup[a[0]]; if(t && t.team!==f.team) jail(t,f,num(a[1],-AW,AW),num(a[2],-AD,AD));
   } else if(kind==='z'){ if(a[0]===NET.me && a[2]===NET.M.rd && a[3]===NET.k && state==='fight') P.slowT=Math.max(P.slowT,num(a[1],0,3));
