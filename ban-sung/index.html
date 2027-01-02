@@ -6,7 +6,7 @@
 <title>Sàn đấu súng bọt</title>
 <meta name="claude:search" content="Game bắn súng đồ chơi góc nhìn thứ nhất với sảnh chờ đi lại được, quầy cửa hàng mua vũ khí bằng xu kiếm được trong game và kho đồ. Đứng vào vòng tròn 1v1 đến 5v5 để đấu theo đội với rô-bốt, ai thắng 5 hiệp trước là thắng trận. Có 4 bản đồ khối vuông và 17 món vũ khí, mỗi món một chiêu riêng. Kiểu arena shooter, duel FPS hoạt hình chơi trên điện thoại hoặc máy tính.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Be+Vietnam+Pro:wght@500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{--ink:#1d1a26;--paper:#fffaf0;--orange:#fb5607;--pink:#ff006e;--sun:#ffbe0b;--teal:#06d6a0;--sky:#8ecae6}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
@@ -152,6 +152,42 @@ body.touch.play #bFireL{display:block}
 .teams ul{list-style:none;margin:0;padding:0;width:100%}.teams li{border-radius:8px;padding:0 6px;margin:2px 0;line-height:1.35;background:#eee;color:#5b5666;overflow-wrap:anywhere}.teams li.in{background:var(--teal);color:var(--ink);font-weight:800}.teams li i{font-weight:500;font-size:13px}
 .nhead{display:flex;justify-content:space-around;gap:10px;font-weight:700}.nhead b{display:block;font-size:28px;line-height:1.05}.nhead .code{letter-spacing:.12em;color:var(--orange);text-shadow:2px 2px 0 var(--ink)}
 .netmsg{font-weight:800;margin:3px 0}.nlbl{font-weight:700}
+/* ===== Hệ chữ: chữ đậm màu mực trên nền giấy, không viền, không bóng =====
+   Be Vietnam Pro cho mọi chữ cần đọc, Baloo 2 chỉ cho tên màn và số lớn. */
+:root{--read:"Be Vietnam Pro",system-ui,sans-serif;--show:"Baloo 2",system-ui,sans-serif;--pink:#ff5c98;--orange:#ff8a3d}
+body{font-family:var(--read);line-height:1.35}
+h1,.over h2,#netPanel h2{font-family:var(--show);color:var(--ink);text-shadow:none}
+#go,.big,#lGo,#bFire,#bFireL,#bSkill{color:var(--ink)!important}
+#btns button,#bFireL{font-family:var(--read);font-weight:700;letter-spacing:-.01em}
+#netPanel input{font-family:var(--read)}
+.nhead .code{color:var(--ink);text-shadow:none;font-family:var(--show)}
+.sub,#info,.how,.empty-note,.teams li{color:var(--ink)}
+.how{font-size:15px;line-height:1.5;white-space:pre-line}
+.pick small{font-size:13px}
+/* nhãn nổi trên khung hình 3D */
+.hp .n,#ammo,#skillKey,#banner,.num,#stickHint span{background:var(--paper);color:var(--ink);text-shadow:none;border:2px solid var(--ink);border-radius:10px}
+.hp .n{display:flex;gap:5px;width:fit-content;max-width:100%;padding:0 7px;font-size:14px;font-weight:700;line-height:1.35;margin-bottom:2px}
+#bhp .n{margin-left:auto}
+#meName,#foeName{overflow:hidden;text-overflow:ellipsis}#phpN,#bhpN{flex:none}
+#score b,#ammo span,#banner{font-family:var(--show)}
+#ammo{padding:3px 9px;font-size:20px;text-align:center;line-height:1.05}
+#ammo small{font:600 13px/1.25 var(--read)}
+#skillKey{padding:1px 10px;font-size:14px;font-weight:600}
+.num{padding:0 7px;font-size:18px;line-height:1.3}.num.h{background:var(--sun);color:var(--ink);font-size:22px}
+/* thông báo: nằm giữa bảng tỉ số và tâm ngắm, không lấn sang nút bấm hai bên */
+#banner{left:50%;right:auto;transform:translateX(-50%);top:calc(max(8px,env(safe-area-inset-top)) + 58px);width:max-content;max-width:max(190px,min(440px,calc(100vw - 400px - 2*env(safe-area-inset-right))));padding:3px 14px;border-width:3px;border-radius:14px;font-size:clamp(24px,7.5vh,38px);line-height:1.05}
+#banner:empty{display:none}
+#banner small{color:var(--ink);text-shadow:none;font:600 14px/1.35 var(--read);margin:1px 0 2px;text-wrap:balance}
+#stickHint{border-color:var(--ink);opacity:.8;text-shadow:none;font-size:13px;font-weight:700}
+#stickHint span{padding:2px 7px}
+body.moved #stickHint{display:none!important}
+.ltitle{color:var(--ink);text-shadow:none;background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:0 12px;font-size:18px}
+@media(max-width:960px){.ltitle{display:none}}
+.lbar{flex-wrap:nowrap;max-width:calc(100vw - 20px)}.lbar .chip{white-space:nowrap;padding-inline:clamp(9px,1.6vw,16px);font-size:15px}.lbar .coins{white-space:nowrap}
+#score{padding-bottom:3px}
+#stickHint{width:92px;height:92px}
+@media(max-width:640px){#banner .kit{display:none}#slots{gap:3px}body.touch #slots button{width:44px;height:44px}}
+#dir i{top:max(-130px,-25vh)}
 </style>
 </head>
 <body>
@@ -175,7 +211,9 @@ body.touch.play #bFireL{display:block}
         <div class="row" id="autos"><button class="chip" data-a="1">Bật</button><button class="chip" data-a="0">Tắt</button></div></div>
       <button id="go">Tập với rô-bốt</button>
     </div>
-    <p class="how" id="howTxt">Điện thoại: ngón trái kéo để chạy, ngón phải kéo để nhìn, đưa tâm ngắm vào rô-bốt là súng tự bắn, hoặc giữ nút Bắn. Bấm Lướt để vọt nhanh, bấm Chiêu để dùng chiêu riêng của từng món. Chạm 4 ô ở dưới để đổi vũ khí.</p>
+    <p class="how" id="howTxt">Điện thoại: ngón trái kéo để chạy, ngón phải kéo để nhìn, đưa tâm ngắm vào rô-bốt là súng tự bắn, hoặc giữ nút Bắn.
+Bấm Lướt để vọt nhanh, bấm Chiêu để dùng chiêu riêng của từng món.
+Chạm 4 ô ở dưới để đổi vũ khí.</p>
   </div>
 </div>
 
@@ -203,12 +241,12 @@ body.touch.play #bFireL{display:block}
 <div id="lobbyUI" class="hide">
   <div class="lbar"><div class="coins"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="#ffbe0b" stroke="#1d1a26" stroke-width="2"/><path d="M10 5v10M7 8h5a2 2 0 010 4H8" fill="none" stroke="#1d1a26" stroke-width="1.6"/></svg><b id="coinL">0</b> xu</div>
     <button class="chip" id="lShop">Cửa hàng</button><button class="chip" id="lInv">Kho đồ</button><button class="chip" id="lNet">Chơi online</button><button class="chip" id="lGo">Tập với rô-bốt</button></div>
-  <div class="ltitle">Sảnh chờ · Sàn đấu súng bọt</div>
+  <div class="ltitle">Sàn đấu súng bọt</div>
   <button id="near" class="big hide"></button>
 </div>
 <div id="pad"></div>
 <div id="stick"><div id="knob"></div></div>
-<div id="stickHint">Kéo để chạy</div>
+<div id="stickHint"><span>Kéo để chạy</span></div>
 <button id="bFireL">Bắn</button>
 <div id="btns">
   <button id="bScope">Ngắm</button>
@@ -878,7 +916,7 @@ function startMatch(){
   viewId='';
   startRound();
 }
-const botKitText = () => mode===1 ? 'Rô-bốt mang '+B.load.map(id=>W[id].name).join(', ') : `Chế độ ${mode}v${mode}: Đô và ${mode-1} bạn rô-bốt xanh đấu ${mode} rô-bốt cam`;
+const botKitText = () => mode===1 ? 'Rô-bốt có: '+B.load.map(id=>W[id].name).join(', ') : `Chế độ ${mode}v${mode}: Đô và ${mode-1} bạn rô-bốt xanh đấu ${mode} rô-bốt cam`;
 function startRound(){ spawn(); state='countdown'; cdT=3; roundT=90; lastBeep=4; banner(`Hiệp ${round}<small>${botKitText()}</small>`,3); }
 let matchCoins=0;
 function earn(n){ bank.coins+=n; matchCoins+=n; saveBank(); }
@@ -1301,7 +1339,7 @@ $('info').addEventListener('click',e=>{ const b=e.target.closest('#buy'); if(!b)
 $('modes').addEventListener('click',e=>{ const b=e.target.closest('.chip'); if(!b) return; pref.n=+b.dataset.n; savePref(); paintMenu(); sfx('pick'); });
 $('autos').addEventListener('click',e=>{ const b=e.target.closest('.chip'); if(!b) return; pref.a=b.dataset.a==='1'; savePref(); paintMenu(); sfx('pick'); });
 $('diffs').addEventListener('click',e=>{ const b=e.target.closest('.chip'); if(!b) return; pref.d=+b.dataset.d; savePref(); paintMenu(); sfx('pick'); });
-if(!TOUCH) $('howTxt').textContent='Bấm vào màn hình để khoá chuột. W A S D để chạy, chuột để ngắm, bấm chuột để bắn hoặc dùng đồ, chuột phải để ngắm xa, phím 1 2 3 4 hoặc lăn chuột để đổi đồ, Space để nhảy, Shift để lướt, F để dùng chiêu, R để nạp đạn, Esc để tạm dừng.';
+if(!TOUCH) $('howTxt').textContent='Bấm vào màn hình để khoá chuột.\nW A S D để chạy, chuột để ngắm, bấm chuột để bắn hoặc dùng đồ, chuột phải để ngắm xa, phím 1 2 3 4 hoặc lăn chuột để đổi đồ, Space để nhảy, Shift để lướt, F để dùng chiêu, R để nạp đạn, Esc để tạm dừng.';
 
 function slotCount(i){ const w=W[P.load[i]], s=P.st[i]; if(!s) return '';
   if(w.type==='hit'||w.type==='proj') return s.reloadT>0?'…':String(s.ammo);
@@ -1330,7 +1368,7 @@ function look(dx,dy,s){ const w=P.load.length?curW(P):null; const k=s*(scoped&&w
 const pad=$('pad');
 pad.addEventListener('pointerdown',e=>{
   e.preventDefault(); initAudio();
-  if(e.clientX<innerWidth*0.45 && stick.id===null){ stick.id=e.pointerId; stick.ox=e.clientX; stick.oy=e.clientY; stick.x=stick.y=0; const s=$('stick'); s.style.display='block'; s.style.left=e.clientX+'px'; s.style.top=e.clientY+'px'; $('knob').style.transform=''; }
+  if(e.clientX<innerWidth*0.45 && stick.id===null){ document.body.classList.add('moved'); stick.id=e.pointerId; stick.ox=e.clientX; stick.oy=e.clientY; stick.x=stick.y=0; const s=$('stick'); s.style.display='block'; s.style.left=e.clientX+'px'; s.style.top=e.clientY+'px'; $('knob').style.transform=''; }
   else if(lookId===null){ lookId=e.pointerId; lookX=e.clientX; lookY=e.clientY; }
   try{ pad.setPointerCapture(e.pointerId); }catch(_){}
 });
@@ -1479,7 +1517,7 @@ function updateHUD(){
   if(k===hudCache) return; hudCache=k;
   $('phpN').textContent=Math.ceil(P.hp); $('phpF').style.width=(P.hp/P.maxHp*100)+'%'; $('phpF').style.background=P.hp<50?'#ff006e':'';
   $('bhpN').textContent = mode===1 ? Math.ceil(eh) : `Còn ${ea}/${mode}`; $('bhpF').style.width=(eh/em*100)+'%';
-  $('phpN').textContent = mode===1 ? Math.ceil(P.hp) : `${Math.ceil(P.hp)} · đội còn ${aa}/${mode}`;
+  $('phpN').textContent = mode===1 ? Math.ceil(P.hp) : `${Math.ceil(P.hp)} · còn ${aa}/${mode}`;
   $('sP').textContent=sP; $('sB').textContent=sB; $('rInfo').textContent=`Hiệp ${round} · ${Math.max(0,Math.ceil(roundT))}`;
   let n='';
   if(w.type==='hit'||w.type==='proj') n = s.reloadT>0?'…':`${s.ammo}/${w.mag}`;
@@ -1504,7 +1542,7 @@ function loop(t){
   }
   if(state==='countdown'){
     cdT-=dt; const n=Math.ceil(cdT);
-    if(n<lastBeep && n>0){ lastBeep=n; sfx('beep'); banner(NET?`${n}<small>Hiệp ${round} · ${esc(vsText(NET.M))}</small>`:`${n}<small>Hiệp ${round} · Rô-bốt mang ${botKitText()}</small>`,1.1); }
+    if(n<lastBeep && n>0){ lastBeep=n; sfx('beep'); banner(NET?`${n}<small>Hiệp ${round} · ${esc(vsText(NET.M))}</small>`:`${n}<small>Hiệp ${round}<span class=kit> · ${botKitText()}</span></small>`,1.1); }
     if(cdT<=0 && !NET){ state='fight'; sfx('go'); banner('Bắn!',0.7); }
   }
   updatePlayer(dt,(state==='fight'||state==='roundEnd') && P.alive);
@@ -1729,14 +1767,14 @@ function netApply(M){
   const key=M.rd+M.ph; if(NET.spawned!==M.k+'.'+M.rd){ NET.spawned=M.k+'.'+M.rd; netSpawn(M); }
   sP=M.sc[NET.team]; sB=M.sc[1-NET.team]; round=M.rd;
   if(key!==NET.key){ NET.key=key;
-    if(M.ph==='cd'){ state='countdown'; cdT=M.tl; roundT=90; lastBeep=4; banner(`Hiệp ${M.rd}<small>${M.n}v${M.n}: ${esc(vsText(M))}</small>`,3); }
+    if(M.ph==='cd'){ state='countdown'; cdT=M.tl; roundT=90; lastBeep=4; banner(`Hiệp ${M.rd}<small>${esc(vsText(M))}</small>`,3); }
     else if(M.ph==='fight'){ state='fight'; roundT=M.tl; sfx('go'); banner('Bắn!',0.7); }
     else netRoundEnd(M);
   }
   if(M.ph==='fight' && Math.abs(roundT-M.tl)>0.6) roundT=M.tl;
   for(const r of M.ro){ const f=NET.pup[r[0]]; if(f) f.on=!!r[3]; }
 }
-const vsText=M=>[0,1].map(t=>M.ro.filter(r=>r[2]===(t?1-NET.team:NET.team)).map(r=>r[1]).join(', ')).join(' gặp ');
+const vsText=M=>M.n>1?`${M.n}v${M.n}`:[0,1].map(t=>M.ro.filter(r=>r[2]===(t?1-NET.team:NET.team)).map(r=>r[1]).join(', ')).join(' gặp ');
 function netStart(M,team){
   NET.team=team; netHide(); buildMap(M.map); mode=M.n; P.load=pref.load.slice();
   setupTeams(1); bots=[]; NET.pup={}; B.model.visible=false; NET.ev=[]; NET.dq={}; matchCoins=0; Object.assign(stats,{acts:0,hits:0,head:0,dmg:0});
@@ -1745,11 +1783,12 @@ function netStart(M,team){
     f.tag=nameTag(r[1],r[2]===team); f.model.add(f.tag); bots.push(f); NET.pup[r[0]]=f; }
   ['menu','endBox','invBox','pauseBox','lobbyUI'].forEach(i=>$(i).classList.add('hide')); $('hud').classList.remove('hide');
   document.body.classList.add('play'); document.body.classList.remove('lobby');
-  $('meName').textContent=myName; const foes=M.ro.filter(r=>r[2]!==team); $('foeName').textContent=M.n===1?foes[0][1]:'Đội kia'; NET.box=false; hudCache='';
+  $('meName').textContent=M.n>1?'Bạn':myName; const foes=M.ro.filter(r=>r[2]!==team); $('foeName').textContent=M.n===1?foes[0][1]:'Đội kia'; NET.box=false; hudCache='';
 }
 function nameTag(text,friend){
   const c=document.createElement('canvas'); c.width=256; c.height=64; const g=c.getContext('2d');
-  g.font='800 34px "Baloo 2", sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.lineWidth=8; g.lineJoin='round'; g.strokeStyle='#1d1a26'; g.strokeText(text,128,34,244); g.fillStyle=friend?'#7df9ff':'#ffbe0b'; g.fillText(text,128,34,244);
+  g.font='700 32px "Be Vietnam Pro", sans-serif'; g.textAlign='center'; g.textBaseline='middle';
+  const w=Math.min(244,g.measureText(text).width+30), x=128-w/2; g.fillStyle='#fffaf0'; g.fillRect(x,8,w,48); g.lineWidth=6; g.strokeStyle=friend?'#0891b2':'#e0452b'; g.strokeRect(x,8,w,48); g.fillStyle='#1d1a26'; g.fillText(text,128,34,w-16);
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false})); s.scale.set(1.8,0.45,1); s.position.y=2.4; return s;
 }
 function netSpawn(M){
