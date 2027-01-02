@@ -18,6 +18,9 @@ function laXau(cum) { // cum: mảng các chữ liền nhau, đã viết thườ
   const doi = s => /[a-zà-ỹđ]/i.test(s) ? [...s].map(c => SO_CHU[c] || c).join('') : s, sach = s => doi(s).replace(/[^\p{L}\p{N}]/gu, '');
   return xet(s => s) || xet(sach) || xet(s => gon(sach(s))) || xet(s => gon(sach(s)).replace(/z$/, '')) || xet(s => gon(sach(s)).replace(/j/g, 'i').replace(/k$/, 'c'));
 }
+// dò nhanh trước khi so kỹ, để tin toàn chữ rời cũng không tốn máy
+const tron = s => gon(boDau([...s].map(c => SO_CHU[c] || c).join('')).replace(/[^\p{L}\p{N}]/gu, '').replace(/j/g, 'i').replace(/k/g, 'c')).replace(/z$/, '');
+const DAU_CUM = new Set([...CO_DAU, ...KHONG_DAU].filter(c => c.includes(' ')).map(c => tron(c.split(' ')[0]))), LIEN = new Set([...CO_DAU, ...KHONG_DAU].filter(c => !c.includes(' ')).map(tron));
 const saoXau = s => { if (!/[\p{L}][*#_]+[\p{L}]/u.test(s)) return false; const c = [...s.replace(/[*#_]+/g, '*')]; return MAU.some(m => { const k = [...boDau(m)]; return k.length === c.length && k.every((x, i) => c[i] === '*' || boDau(c[i]) === x); }); };
 
 const CHU_SO = { không: 0, khong: 0, một: 1, mot: 1, mốt: 1, hai: 2, ba: 3, bốn: 4, bon: 4, tư: 4, năm: 5, nam: 5, lăm: 5, sáu: 6, sau: 6, bảy: 7, bẩy: 7, bay: 7, tám: 8, tam: 8, chín: 9, chin: 9 };
@@ -43,10 +46,11 @@ export function loc(chu, truoc = []) {
   // từ xấu: cụm tới 4 chữ, và chữ bị tách rời từng ký tự (đ ị t, v.c.l)
   for (let a = 0; a < T.length; a++) {
     if (saoXau(T[a].w)) che.push([T[a].a, T[a].b]);
-    for (let n = 1; n <= 4 && a + n <= T.length; n++) if (laXau(T.slice(a, a + n).map(t => t.w))) che.push([T[a].a, T[a + n - 1].b]);
+    const nhieu = DAU_CUM.has(tron(T[a].w)) ? 4 : 1; for (let n = 1; n <= nhieu && a + n <= T.length; n++) if (laXau(T.slice(a, a + n).map(t => t.w))) che.push([T[a].a, T[a + n - 1].b]);
     if ([...T[a].w].length === 1 && (!a || [...T[a - 1].w].length > 1 || T[a].a - T[a - 1].b > 3)) {
       let e = a; while (e + 1 < T.length && [...T[e + 1].w].length === 1 && T[e + 1].a - T[e].b <= 3) e++;
-      for (let x = a; x < e; x++) for (let y = Math.min(e, x + 7); y > x; y--) if (laXau([T.slice(x, y + 1).map(t => t.w).join('')])) { che.push([T[x].a, T[y].b]); break; }
+      const C = T.slice(a, e + 1).map(t => t.w), R = C.map(c => boDau(SO_CHU[c] || c).replace('j', 'i').replace('k', 'c'));
+      for (let x = a; x < e; x++) for (let y = Math.min(e, x + 7); y > x; y--) if (LIEN.has(gon(R.slice(x - a, y - a + 1).join('')).replace(/z$/, '')) && laXau([T.slice(x, y + 1).map(t => t.w).join('')])) { che.push([T[x].a, T[y].b]); break; }
     }
   }
   if (!che.length) return { chu: s, che: 0 };
