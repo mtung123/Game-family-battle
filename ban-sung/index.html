@@ -379,7 +379,12 @@ Object.assign(SKILL,{
   deagle:{name:'Phát Đạn Vàng', desc:'đầy đạn, phát tiếp theo mạnh gấp đôi'},
   revolver:{name:'Sáu Phát Liên Hoàn', desc:'đầy đạn rồi bắn nhanh gấp 3'},
 });
-Object.assign(PRICE,{revolver:200, pump:200, uzi:250, dbl:250, deagle:300, ak:350, flame:400, nade:450, m60:450, ice:450, laser:500, rpg:600});
+// giá "cắt cổ": thắng một trận 5-0 được 225 xu; đắt nhất là minigun
+Object.assign(PRICE,{smoke:2000, knife:3000, potion:4000, sling:5000, hammer:6000, grenade:8000, axe:9000, shield:10000,
+  revolver:12000, shotgun:12000, bow:15000, pump:18000, uzi:20000, dbl:22000, deagle:25000, sniper:30000, ak:35000, flame:40000,
+  nade:45000, ice:50000, m60:60000, bazooka:65000, laser:75000, rpg:90000, minigun:100000});
+W.minigun.name='Minigun';
+const soXu = n => String(n).replace(/\B(?=(\d{3})+$)/g,'.');
 const STARTER = ['rifle','pistol','sword','medkit'];
 const PAY = {roundWin:25, roundLose:5, matchWin:100, matchLose:20};
 const bank = {coins:0, owned:STARTER.slice()};
@@ -1060,7 +1065,7 @@ function afterRound(){
     $('endT').textContent = sP>sB ? (mode===1?'Đô thắng trận!':'Đội Đô thắng trận!') : (mode===1?'Rô-bốt thắng trận':'Đội cam thắng trận');
     const bonus = sP>sB?PAY.matchWin:PAY.matchLose; earn(bonus);
     $('endS').textContent = `Tỉ số ${sP} : ${sB} · ${mode}v${mode} · ${MAPS[pref.m].name}`;
-    $('endC').textContent = `Trận này được ${matchCoins} xu, đang có ${bank.coins} xu`;
+    $('endC').textContent = `Trận này được ${matchCoins} xu, đang có ${soXu(bank.coins)} xu`;
     $('stAcc').textContent = (stats.acts? Math.min(100,Math.round(stats.hits/stats.acts*100)):0)+'%';
     $('stHead').textContent = stats.head; $('stDmg').textContent = Math.round(stats.dmg);
     $('endBox').classList.remove('hide'); $('hud').classList.add('hide');
@@ -1493,7 +1498,7 @@ function mapThumb(i){
   return `<svg viewBox="0 0 120 64">${T[i]}</svg>`;
 }
 $('maps').innerHTML = MAPS.slice(0,4).map((m,i)=>`<button class="map" data-m="${i}">${mapThumb(i)}<b>${m.name}</b></button>`).join('');
-$('loadout').innerHTML = SLOTS.map((list,si)=>`<div class="lbl">${SLOT_NAMES[si]}</div><div class="picks" data-s="${si}">${list.map(id=>`<button class="pick" data-id="${id}">${icon(id)}${W[id].name}<small class="price">${PRICE[id]} xu</small></button>`).join('')}</div>`).join('');
+$('loadout').innerHTML = SLOTS.map((list,si)=>`<div class="lbl">${SLOT_NAMES[si]}</div><div class="picks" data-s="${si}">${list.map(id=>`<button class="pick" data-id="${id}">${icon(id)}${W[id].name}<small class="price">${soXu(PRICE[id])} xu</small></button>`).join('')}</div>`).join('');
 let infoId='';
 function paintMenu(){
   document.querySelectorAll('.map').forEach(b=>b.setAttribute('aria-pressed', +b.dataset.m===pref.m));
@@ -1502,19 +1507,19 @@ function paintMenu(){
   document.querySelectorAll('#modes .chip').forEach(b=>b.setAttribute('aria-pressed', +b.dataset.n===pref.n));
   document.querySelectorAll('#autos .chip').forEach(b=>b.setAttribute('aria-pressed', (b.dataset.a==='1')===pref.a));
   document.querySelectorAll('#loadout .pick').forEach(b=>{ const o=owns(b.dataset.id); b.classList.toggle('lock',!o); b.querySelector('.price').classList.toggle('hide',o); });
-  $('coinN').textContent=bank.coins; $('coinL').textContent=bank.coins;
+  $('coinN').textContent=$('coinL').textContent=soXu(bank.coins);
   const id=infoId||pref.load[0], w=W[id]; const bEl=document.createElement('b'); bEl.textContent=w.name+': ';
   const parts=[bEl, document.createTextNode(w.desc+'. Chiêu '+SKILL[id].name+': '+SKILL[id].desc+'.')];
   if(!owns(id)){
-    if(bank.coins>=PRICE[id]){ const btn=document.createElement('button'); btn.id='buy'; btn.dataset.id=id; btn.textContent=`Mua ${PRICE[id]} xu`; parts.push(btn); }
-    else parts.push(document.createTextNode(` · Giá ${PRICE[id]} xu, cần thêm ${PRICE[id]-bank.coins} xu nữa.`));
+    if(bank.coins>=PRICE[id]){ const btn=document.createElement('button'); btn.id='buy'; btn.dataset.id=id; btn.textContent=`Mua ${soXu(PRICE[id])} xu`; parts.push(btn); }
+    else parts.push(document.createTextNode(` · Giá ${soXu(PRICE[id])} xu, cần thêm ${soXu(PRICE[id]-bank.coins)} xu nữa.`));
   }
   $('info').replaceChildren(...parts);
 }
 $('maps').addEventListener('click',e=>{ const b=e.target.closest('.map'); if(!b) return; pref.m=+b.dataset.m; savePref(); paintMenu(); sfx('pick'); });
 $('loadout').addEventListener('click',e=>{ const b=e.target.closest('.pick'); if(!b) return; initAudio(); const si=+b.parentElement.dataset.s, id=b.dataset.id; infoId=id; if(owns(id)){ pref.load[si]=id; savePref(); } paintMenu(); sfx('pick'); });
 function paintInv(){
-  $('invSub').textContent=`Đang có ${bank.coins} xu và ${bank.owned.length}/${Object.keys(PRICE).length} món. Chạm một món để mang vào trận.`;
+  $('invSub').textContent=`Đang có ${soXu(bank.coins)} xu và ${bank.owned.length}/${Object.keys(PRICE).length} món. Chạm một món để mang vào trận.`;
   $('invList').innerHTML=SLOTS.map((list,si)=>{ const mine=list.filter(owns); const rest=list.length-mine.length;
     return `<div class="lbl">${SLOT_NAMES[si]}</div><div class="picks" data-s="${si}">${mine.map(id=>`<button class="pick" data-id="${id}" aria-pressed="${pref.load[si]===id}">${icon(id)}${W[id].name}</button>`).join('')}${rest?`<span class="empty-note">còn ${rest} món chưa mua</span>`:''}</div>`; }).join('');
 }
