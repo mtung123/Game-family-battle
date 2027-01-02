@@ -9,7 +9,7 @@ export function monTheoTen(cau) { const m = /^(?:harry ơi[, ]*)?(?:thêm|đặt
 let dang = 'minh', cuaTo = null;
 export async function moKhoDo(o, A) {
   const nut = (k, t) => `<button data-kho="${k}" aria-pressed="${k === dang}">${t}</button>`, khung = h => { o.innerHTML = `<div class="kd">${nut('minh', 'Của mình')}${nut('to', 'Kho của tổ')}<button data-nhan>Nhập mã</button></div>${h}`; };
-  const the = L => { const anh = dang === 'to' ? L.map(m => /^data:image\/(webp|png|jpeg);base64,[\w+/=]+$/.test(m.bia) ? m.bia : '') : veAnh(L, A); return `<div class="luoi">${L.map((m, i) => `<div class="monghep"><button data-i="${i}"><img alt="" src="${anh[i]}">${A.esc(m.ten)}${dang === 'to' && m.tac ? `<small>${A.esc(m.tac)} làm</small>` : ''}</button><button data-them="${i}" aria-label="Thêm lựa chọn cho ${A.esc(m.ten)}">⋯</button></div>`).join('')}</div>`; };
+  const the = L => { const anh = dang === 'to' ? L.map(m => /^data:image\/(webp|png|jpeg);base64,[\w+/=]+$/.test(m.bia) ? m.bia : '') : veAnh(L, A); return `<div class="luoi">${L.map((m, i) => `<div class="monghep"><button data-i="${i}"><img alt="" src="${anh[i]}">${A.esc(m.ten)}${dang === 'to' && m.tac ? `<small>${A.esc(m.tac)} ${!m.tang ? 'làm' : m.cua ? 'đã tặng đi' : 'tặng bạn'}</small>` : ''}</button><button data-them="${i}" aria-label="Thêm lựa chọn cho ${A.esc(m.ten)}">⋯</button></div>`).join('')}</div>`; };
   let L = [];
   o.onclick = e => { const d = e.target.closest('button')?.dataset; if (!d || !A.con()) return; if (d.kho) { dang = d.kho; cuaTo = null; moKhoDo(o, A); } else if ('nhan' in d) nhapMon(A); else if (d.i) dang === 'to' ? layVe(L[d.i], A, 1) : A.them(L[d.i]); else if (d.them) chiTiet(L[d.them], A); };
   if (dang === 'minh') { L = G.tatCa(); return khung(L.length ? the(L) : '<p>Chưa có món nào. Chạm vào một món trên map, bấm Ghép với món khác, chọn thêm vài món nữa rồi Lưu thành món.</p>'); }
@@ -28,15 +28,19 @@ async function layVe(x, A, dat) { try { const m = await G.layTo(x.id); if (dat) 
 const thuNho = u => new Promise(ok => { const i = new Image(); i.onerror = () => ok(''); i.onload = () => { const C = document.createElement('canvas'); C.width = C.height = 120; const g = C.getContext('2d'); g.fillStyle = '#e9f3ea'; g.fillRect(0, 0, 120, 120); g.drawImage(i, 0, 0, 120, 120); const v = C.toDataURL('image/webp', .6); ok(v.length < 9000 ? v : C.toDataURL('image/jpeg', .4)); }; i.src = u; });
 function chiTiet(m, A) {
   const minh = dang === 'minh', [anh] = minh ? veAnh([m], A) : [A.esc(m.bia || '')];
-  A.mo(`<h2>${A.esc(m.ten)}</h2><p style="text-align:center"><img alt="" src="${anh}" width="120" height="120"></p>${m.tac ? `<p class="mo">${A.esc(m.tac)} làm${m.do ? `, ${m.do.length} phần` : ''}</p>` : ''}<button class="chinh" data-v="dat">Đặt vào map</button>${minh ? '<button class="phu" data-v="to">Đưa vào kho của tổ</button><button class="phu" data-v="gui">Gửi riêng cho bạn</button><button class="phu" data-v="ten">Đổi tên</button><button class="phu" data-v="xoa">Xoá</button>' : `<button class="phu" data-v="lay">Lấy về đồ của mình</button>${m.cua ? '<button class="phu" data-v="bo">Bỏ khỏi kho của tổ</button>' : ''}`}<button class="phu" data-dong>Đóng</button>`);
+  A.mo(`<h2>${A.esc(m.ten)}</h2><p style="text-align:center"><img alt="" src="${anh}" width="120" height="120"></p>${m.tac ? `<p class="mo">${A.esc(m.tac)} làm${m.do ? `, ${m.do.length} phần` : ''}</p>` : ''}<button class="chinh" data-v="dat">Đặt vào map</button>${minh ? '<button class="phu" data-v="to">Đưa vào kho của tổ</button><button class="phu" data-v="tang">Tặng bạn trong tổ</button><button class="phu" data-v="gui">Gửi bằng link hoặc mã</button><button class="phu" data-v="ten">Đổi tên</button><button class="phu" data-v="xoa">Xoá</button>' : `<button class="phu" data-v="lay">Lấy về đồ của mình</button>${m.cua || m.tang ? `<button class="phu" data-v="bo">${m.tang && !m.cua ? 'Cất quà đi' : 'Bỏ khỏi kho của tổ'}</button>` : ''}`}<button class="phu" data-dong>Đóng</button>`);
   let chac = 0; A.$('bang').firstElementChild.onclick = async e => {
     const t = e.target.closest('[data-v]'), v = t?.dataset.v; if (!v) return;
     if (v === 'dat') { A.dong(); minh ? A.them(m) : layVe(m, A, 1); } else if (v === 'lay') { A.dong(); layVe(m, A); }
     else if (v === 'xoa') { if (!chac) { chac = 1; t.textContent = 'Xoá thật?'; return; } G.bo(m.id); A.dong(); A.veThe(); }
     else if (v === 'ten') { A.mo(`<h2>Đổi tên</h2><input id="oTen" maxlength="24" autocomplete="off" aria-label="Tên món" value="${A.esc(m.ten)}"><button class="chinh" id="oLuu">Lưu</button><button class="phu" data-dong>Thôi</button>`); A.$('oLuu').onclick = () => { const ten = A.$('oTen').value.trim(); if (ten) G.cat({ ...m, ten }); A.dong(); A.veThe(); }; }
-    else if (v === 'gui') guiMon(m, A);
-    else { t.disabled = true; try { if (v === 'to') { await G.duaTo(m, await thuNho(anh)); A.bao('Cả tổ dùng được món này rồi!'); } else { await G.boTo(m.id); A.bao('Đã bỏ khỏi kho của tổ.'); } cuaTo = null; A.dong(); A.veThe(); } catch (x) { t.disabled = false; A.bao(x.message); } }
+    else if (v === 'gui') guiMon(m, A); else if (v === 'tang') tangMon(m, A, anh);
+    else { t.disabled = true; try { if (v === 'to') { await G.duaTo(m, await thuNho(anh)); A.bao('Cả tổ dùng được món này rồi!'); } else { await G.boTo(m.id); A.bao(m.tang && !m.cua ? 'Đã cất quà đi.' : 'Đã bỏ khỏi kho của tổ.'); } cuaTo = null; A.dong(); A.veThe(); } catch (x) { t.disabled = false; A.bao(x.message); } }
   };
+}
+function tangMon(m, A, anh) {
+  A.mo(`<h2>Tặng ${A.esc(m.ten)}</h2><label for="oBan">Biệt danh của bạn trong tổ</label><input id="oBan" maxlength="14" autocomplete="off"><p>Bạn ấy thấy quà trong Kho của tổ. Món của mình vẫn còn nguyên.</p><button class="chinh" id="oTang">Tặng</button><button class="phu" data-dong>Thôi</button>`); A.$('oBan').focus();
+  A.$('oTang').onclick = async () => { const cho = A.$('oBan').value.trim(), n = A.$('oTang'); if (!cho) return A.bao('Ghi biệt danh của bạn nhé.'); n.disabled = true; try { await G.tangBan(m, await thuNho(anh), cho); cuaTo = null; A.dong(); A.bao(`Đã tặng ${m.ten} cho ${cho}!`); } catch (x) { n.disabled = false; A.bao(x.message); } };
 }
 async function guiMon(m, A) {
   const ma = await G.maMon(m), link = location.origin + location.pathname + '#mon-' + ma;

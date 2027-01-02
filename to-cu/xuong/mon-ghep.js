@@ -57,12 +57,13 @@ export async function docMa(v) { // nhận cả mã lẫn link; mã hỏng thì 
   const [ten, tac, L] = JSON.parse(t), m = sachMonGhep({ id: rid(), ten, tac, do: (Array.isArray(L) ? L : []).map(([d, x, y, z, k]) => ({ t: 1, r: 0, ...k, d, x, y, z })) }); if (!m) throw new Error('mã'); return m;
 }
 // ---- kho của tổ: kho chung trên máy chủ, qua MC.kho(viec, b) ở js/may-chu.js. Chỉ người đăng nhập, ở trong tổ và được anh quản lý cho vào mới dùng được ----
-const CHU = { 'chua-dang-nhap': 'Bạn cần đăng nhập tài khoản ở sảnh để dùng kho của tổ.', 'chua-co-to': 'Bạn chưa vào tổ nào. Về sảnh để tạo hoặc vào tổ nhé.', 'khong-co': 'Kho của tổ sắp mở. Giờ bạn gửi link món này cho bạn của mình nhé.', mang: 'Mạng chập chờn, bạn thử lại nhé.', day: 'Kho của tổ đầy rồi. Bỏ bớt món cũ của bạn nhé.', cho: 'Tài khoản của bạn đang chờ được duyệt vào tổ.' };
+const CHU = { 'chua-dang-nhap': 'Bạn cần đăng nhập tài khoản ở sảnh để dùng kho của tổ.', 'chua-co-to': 'Bạn chưa vào tổ nào. Về sảnh để tạo hoặc vào tổ nhé.', 'khong-co': 'Kho của tổ sắp mở. Giờ bạn gửi link món này cho bạn của mình nhé.', cho: 'Tài khoản của bạn đang chờ được duyệt vào tổ.' };
 async function goi(viec, b = {}) {
   const h = HS.toi(); if (!h || !MC.trangThai(h.id)) throw new Error(CHU['chua-dang-nhap']); if (!h.to) throw new Error(CHU['chua-co-to']); if (!MC.kho) throw new Error(CHU['khong-co']);
-  let r; try { r = await MC.kho(viec, { loai: 'do', ...b }); } catch (e) { throw new Error(CHU[e.message] || MC.chuLoi(e)); } if (r?.quyen && r.quyen !== 'duoc') throw new Error(CHU.cho); return r;
+  let r; try { r = await MC.kho(viec, { loai: 'do', ...b }); } catch (e) { throw new Error(MC.chuLoi(e)); } if (r?.quyen && r.quyen !== 'duoc') throw new Error(CHU.cho); return r;
 }
 export const xemTo = async () => (await goi('ds')).ds || [];
 export async function layTo(id) { const m = sachMonGhep((await goi('lay', { id })).d); if (!m) throw new Error('Món này bị hỏng, chưa lấy được.'); return { ...m, id: rid() }; }
 export const duaTo = (m, bia) => goi('dua', { goc: m.id, ten: m.ten, bia, d: m });
+export const tangBan = (m, bia, cho) => goi('dua', { goc: m.id, ten: m.ten, bia, d: m, cho }); // quà gửi riêng cho một bạn trong tổ
 export const boTo = id => goi('bo', { id });

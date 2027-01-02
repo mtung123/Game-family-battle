@@ -57,5 +57,5 @@ export function noiChuyen(T, m, H) { // đang đứng cạnh m
   if (m.xongViec) return; const n = m.o.n || 0, co = T.xu - (T.xuDung || 0); if (n && co < n) { if (!m.daNoi) { m.daNoi = 1; T.su.push({ loai: 'noi', m }); } return; }
   m.xongViec = 1; if (n) { T.xuDung = (T.xuDung || 0) + n; T.su.push({ loai: 'viec', m }); } else T.su.push({ loai: 'noi', m }); H.phat(T, m, 'mo');
 }
-export const cauNoi = (T, m) => { const n = m.o.n || 0, co = Math.max(0, T.xu - (T.xuDung || 0)); return !n ? m.o.c : m.xongViec ? 'Cảm ơn bạn nhiều nhé!' : `${m.o.c} Mang cho mình ${n} đồng xu, bạn có ${Math.min(co, n)} rồi.`; };
+export const cauNoi = (T, m) => { const n = m.o.n || 0, co = Math.max(0, T.xu - (T.xuDung || 0)); return !n ? m.o.noi : m.xongViec ? 'Cảm ơn bạn nhiều nhé!' : `${m.o.noi} Mang cho mình ${n} đồng xu, bạn có ${Math.min(co, n)} rồi.`; };
 export const tenNut = T => T.tay ? T.tay.d === 'denpin' && T.tay.bat ? 'Tắt đèn' : T.tay.g.tay : '';

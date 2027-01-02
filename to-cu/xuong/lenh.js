@@ -17,7 +17,7 @@ export function lamViec(b, L) {
     else if (v.viec === 'nhe') nhe = v.bat ? 1 : 0;
     else if (v.viec === 'ten' && v.ten) ten = String(v.ten).slice(0, 40);
     else if (v.viec === 'xoa' && ds[v.so]) bo.add(v.so);
-    else if (v.viec === 'sua' && ds[v.so]) { const o = { ...ds[v.so] }; for (const k of ['x', 'y', 'z', 't', 'r', 'm', 's', 'q', 'v', 'k', 'g', 'n', 'c']) if (v[k] !== undefined && v[k] !== null) o[k] = v[k]; const m = sachMon(o, b.kieu); if (m) ds[v.so] = m; }
+    else if (v.viec === 'sua' && ds[v.so]) { const o = { ...ds[v.so] }; for (const k of ['x', 'y', 'z', 't', 'r', 'm', 's', 'q', 'v', 'k', 'g', 'n', 'noi']) if (v[k] !== undefined && v[k] !== null) o[k] = v[k]; const m = sachMon(o, b.kieu); if (m) ds[v.so] = m; }
     else if (v.viec === 'them') them.push(v);
     // kiểu choi: luat đổi một nút chỉnh, nen thay cả map bằng nền vừa dựng (the.js)
     else if (b.kieu === 'choi' && v.viec === 'luat') tham = sachTham(b.the, { ...tham, [v.ma]: /^\d+$/.test(v.gt) ? +v.gt : v.gt });
