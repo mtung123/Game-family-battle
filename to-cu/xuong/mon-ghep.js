@@ -2,6 +2,7 @@
 //   { id, ten, tac: biệt danh người làm, do: [món, toạ độ tính từ tâm đáy] }
 // Đặt vào map thì bung ra thành các món thường mang chung số nhóm g, nên trò chơi không cần biết gì về món ghép, và sửa bản của mình không đụng tới món gốc.
 import * as HS from '../js/ho-so.js';
+import * as MC from '../js/may-chu.js';
 import { DO, dung, sachMonChoi, sachMonGhep, MON_GHEP } from './mon.js';
 import { sachMon } from './do.js';
 
@@ -55,15 +56,13 @@ export async function docMa(v) { // nhận cả mã lẫn link; mã hỏng thì 
   let t = '', n = 0; const giai = new TextDecoder(), r = D.readable.getReader(); for (;;) { const { done, value } = await r.read(); if (done) break; if ((n += value.length) > 60000) { r.cancel(); throw new Error('mã'); } t += giai.decode(value, { stream: true }); }
   const [ten, tac, L] = JSON.parse(t), m = sachMonGhep({ id: rid(), ten, tac, do: (Array.isArray(L) ? L : []).map(([d, x, y, z, k]) => ({ t: 1, r: 0, ...k, d, x, y, z })) }); if (!m) throw new Error('mã'); return m;
 }
-// ---- kho của tổ, trên máy chủ (may-chu/src/kho-do.js). Chỉ người đăng nhập và đang ở trong tổ mới thấy ----
-const MAY = window.TOCU_MAYCHU ?? 'https://to-cu.to-cu.workers.dev';
-const CHU = { 'chua-dang-nhap': 'Bạn cần đăng nhập tài khoản ở sảnh để dùng kho của tổ.', 'chua-co-to': 'Bạn chưa vào tổ nào. Về sảnh, bấm Tổ để tạo hoặc vào tổ nhé.', day: 'Kho của tổ đầy rồi. Bỏ bớt món cũ của bạn nhé.', 'nhieu-qua': 'Hôm nay bạn đưa nhiều món rồi, mai đưa tiếp nhé.', 'khong-co': 'Kho của tổ sắp mở. Giờ bạn gửi mã hoặc link cho bạn nhé.' };
-async function goi(o) {
-  let t = ''; try { t = JSON.parse(localStorage.getItem('tocu-mc') || 'null')?.[HS.toi()?.id]?.the || ''; } catch { /* bỏ qua */ } if (!t) throw new Error(CHU['chua-dang-nhap']); let r, j;
-  try { r = await fetch(MAY + '/kho-do', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t }, body: JSON.stringify(o), signal: AbortSignal.timeout?.(15000) }); j = await r.json(); } catch { throw new Error('Mạng chập chờn, bạn thử lại nhé.'); }
-  if (!r.ok) throw new Error(CHU[j.loi] || 'Chưa làm được, bạn thử lại sau nhé.'); return j;
+// ---- kho của tổ: kho chung trên máy chủ, qua MC.kho(viec, b) ở js/may-chu.js. Chỉ người đăng nhập, ở trong tổ và được anh quản lý cho vào mới dùng được ----
+const CHU = { 'chua-dang-nhap': 'Bạn cần đăng nhập tài khoản ở sảnh để dùng kho của tổ.', 'chua-co-to': 'Bạn chưa vào tổ nào. Về sảnh để tạo hoặc vào tổ nhé.', 'khong-co': 'Kho của tổ sắp mở. Giờ bạn gửi link món này cho bạn của mình nhé.', mang: 'Mạng chập chờn, bạn thử lại nhé.', day: 'Kho của tổ đầy rồi. Bỏ bớt món cũ của bạn nhé.', cho: 'Tài khoản của bạn đang chờ được duyệt vào tổ.' };
+async function goi(viec, b = {}) {
+  const h = HS.toi(); if (!h || !MC.trangThai(h.id)) throw new Error(CHU['chua-dang-nhap']); if (!h.to) throw new Error(CHU['chua-co-to']); if (!MC.kho) throw new Error(CHU['khong-co']);
+  let r; try { r = await MC.kho(viec, { loai: 'do', ...b }); } catch (e) { throw new Error(CHU[e.message] || MC.chuLoi(e)); } if (r?.quyen && r.quyen !== 'duoc') throw new Error(CHU.cho); return r;
 }
-// [{ ...món, cua: 1 nếu do mình đưa lên }]
-export const xemTo = async () => (await goi({ viec: 'xem' })).mon.flatMap(x => { const m = sachMonGhep(x); return m ? [{ ...m, cua: x.cua ? 1 : 0 }] : []; });
-export const duaTo = m => goi({ viec: 'dua', mon: m });
-export const boTo = id => goi({ viec: 'bo', id });
+export const xemTo = async () => (await goi('ds')).ds || [];
+export async function layTo(id) { const m = sachMonGhep((await goi('lay', { id })).d); if (!m) throw new Error('Món này bị hỏng, chưa lấy được.'); return { ...m, id: rid() }; }
+export const duaTo = (m, bia) => goi('dua', { goc: m.id, ten: m.ten, bia, d: m });
+export const boTo = id => goi('bo', { id });
