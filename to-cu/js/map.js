@@ -17,7 +17,7 @@ export function kiemMap(d) {
     nen: { troi: mau(d.nen?.troi, '#8fd3f4'), chan: mau(d.nen?.chan, '#dff3ee'), dat: mau(d.nen?.dat, '#7cc26b'), rong: so(d.nen?.rong, 10, GIOI_HAN.xa, 30) },
     khoi: d.khoi.slice(0, GIOI_HAN.khoi).filter(k => k && HINH.includes(k.h)).map(k => ({ h: k.h, p: toado(k.p), s: [0, 1, 2].map(i => so(k.s?.[i], .05, GIOI_HAN.to, 1)), m: mau(k.m, '#cccccc'), x: so(k.x, -360, 360, 0), ...(k.xuyen ? { xuyen: 1 } : {}), ...(k.sang ? { sang: 1 } : {}) })),
     diem: (Array.isArray(d.diem) ? d.diem : []).slice(0, GIOI_HAN.diem).filter(q => q && typeof q === 'object').map(q => ({ loai: chu(q.loai, 20), p: toado(q.p), x: so(q.x, -360, 360, 0), ...(q.tro ? { tro: chu(q.tro, 40) } : {}), ...(q.m ? { m: mau(q.m, '#ffffff') } : {}) })),
-    luat: d.luat && typeof d.luat === 'object' && JSON.stringify(d.luat).length < 20000 ? JSON.parse(JSON.stringify(d.luat)) : {} };
+    luat: d.luat && typeof d.luat === 'object' && JSON.stringify(d.luat).length < 40000 ? JSON.parse(JSON.stringify(d.luat)) : {} };
 }
 
 // hộp vát cạnh một nấc: rẻ như hộp thường mà bắt sáng ở mép
