@@ -500,7 +500,7 @@ function jumpPad(x,z){ const base=new THREE.Mesh(new THREE.CylinderGeometry(1.1,
 
 const MAPS = [
  {name:'Phòng Trắng', sky:0x6fa8ff, fog:0xa9c8ff, show:0, build(){
-    setFloor(0xf3f3fa,TX.grid,2); walls(0xeaeaf4,10,TX.grid,2); spawnPads();
+    setFloor(0xf3f3fa,TX.grid,2); walls(0xeaeaf4,18,TX.grid,2); spawnPads();
     clouds(14,-10,-3,44); clouds(8,20,30,70);
     const WH=0xf6f6fb, LV=0xe2e0f4, o={tex:TX.grid,tile:2};
     box(0,-2.4,3,1.2,2.2,WH,0,o); box(0,2.4,3,1.2,2.2,WH,0,o); box(0,0,3,6,1,LV,2.2,o);
@@ -519,7 +519,7 @@ const MAPS = [
     }
  }},
  {name:'Bến Cảng', sky:0x9ad6ff, fog:0xc4e5ff, show:0, build(){
-    setFloor(0xc9cdd6,TX.concrete,4); walls(0xa3acbd,8,TX.concrete,3); spawnPads();
+    setFloor(0xc9cdd6,TX.concrete,4); walls(0xa3acbd,16,TX.concrete,3); spawnPads();
     const water=new THREE.Mesh(new THREE.PlaneGeometry(400,400),lam(0x2f8fd8)); water.rotation.x=-Math.PI/2; deco(water,0,-0.6,0);
     for(const s of [-1,1]){
       box(-10,s*21.5,18,6,6,0xf1f5f9,0,{solid:false,tex:TX.ribs,tile:2});
@@ -547,8 +547,8 @@ const MAPS = [
     }
  }},
  {name:'Đồi Cỏ', sky:0x8fd8ff, fog:0xbfe9ff, show:0, build(){
-    setFloor(0x5fcf7a,TX.grass,2); walls(0xfff0d2,7,TX.grid,2); spawnPads();
-    for(let x=-AW;x<=AW;x+=2){ box(x,-AD-0.5,1,1,0.6,0xfff0d2,7,{solid:false}); box(x,AD+0.5,1,1,0.6,0xfff0d2,7,{solid:false}); }
+    setFloor(0x5fcf7a,TX.grass,2); walls(0xfff0d2,15,TX.grid,2); spawnPads();
+    for(let x=-AW;x<=AW;x+=2){ box(x,-AD-0.5,1,1,0.6,0xfff0d2,15,{solid:false}); box(x,AD+0.5,1,1,0.6,0xfff0d2,15,{solid:false}); }
     for(let i=0;i<10;i++){ const a=i/10*Math.PI*2; const m=new THREE.Mesh(new THREE.BoxGeometry(14,6+Math.random()*10,14),lam(i%2?0x4ade80:0x22c55e)); deco(m,Math.cos(a)*48,2,Math.sin(a)*38); }
     clouds(8,18,26,60);
     const YEL=0xffd23f, ORA=0xf79d2a, CR=0xfff3dc, LAV=0xc4b5fd, LAV2=0xa78bfa;
@@ -569,7 +569,7 @@ const MAPS = [
     }
  }},
  {name:'Sân Kẹo', sky:0x8ecae6, fog:0xb5dcef, show:2.2, build(){
-    setFloor(0xb5e48c,TX.checker,4); walls(0xffd6a5,8,null,2); spawnPads();
+    setFloor(0xb5e48c,TX.checker,4); walls(0xffd6a5,16,null,2); spawnPads();
     clouds(8,22,30,60);
     box(0,0,6,6,1.2,0x8338ec); box(-4,0,2,3,0.6,0xffbe0b); box(4,0,2,3,0.6,0xffbe0b); box(0,-4,3,2,0.6,0xffbe0b); box(0,4,3,2,0.6,0xffbe0b); box(0,0,1.6,1.6,1,0xfb5607,1.2);
     const C1=0xfb5607,C2=0x219ebc,C3=0x06d6a0,C4=0xff006e,C5=0xffbe0b;
@@ -595,7 +595,7 @@ for(let n=1;n<=5;n++) LOBBY['m'+n]={x:-8+(n-1)*4, z:-0.8, r:1.2};
 function buildLobby(){
   setFloor(0xffe8c2,TX.checker,2);
   const WL=0xfff3dc, o={tex:TX.grid,tile:2,edge:false};
-  box(0,-8.5,26,1,6,WL,0,o); box(0,8.5,26,1,6,WL,0,o); box(-12.5,0,1,18,6,WL,0,o); box(12.5,0,1,18,6,WL,0,o);
+  box(0,-8.5,26,1,10,WL,0,o); box(0,8.5,26,1,10,WL,0,o); box(-12.5,0,1,18,10,WL,0,o); box(12.5,0,1,18,10,WL,0,o);
   // shop counter with the robot behind it
   box(0,-5.6,7,1.2,1.1,0xfb5607); box(0,-5.6,7.4,1.5,0.15,0xffffff,1.1);
   box(0,-7.7,8,0.6,3.2,0x8338ec);
@@ -676,8 +676,53 @@ function setView(){
   view.userData.base=view.position.clone(); view.userData.baseRot=view.rotation.clone();
   camera.add(view);
 }
+// ================= hình người =================
+// Nhân vật kiểu khối, mặt quay về +z. Vùng trúng đạn (body, base, head) giữ nguyên cỡ cũ nhưng tàng hình, nên độ khó không đổi.
+const SKINS=[0xffd7b0,0xf2bd8c,0xd99a66,0x9c6440], HAIRS=[0x2b1d14,0x5a3518,0x1d1a26,0xc98a2b], PANTS=[0x2f3e5c,0x3f3a4a,0x4b5d3a,0x5c4630];
+let humanN=0;
+function humanBody(g,f,team,shirt,seed){
+  const n=seed===undefined?humanN++:seed, skin=SKINS[n%4], hair=HAIRS[(n*3+1)%4], pant=PANTS[(n>>1)%4], dark=0x1d1a26;
+  const part=(p,w,h,d,x,y,z,c)=>{ const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),c.isMaterial?c:mat(c)); m.position.set(x,y,z); p.add(m); return m; };
+  const joint=(p,x,y,z)=>{ const j=new THREE.Group(); j.position.set(x,y,z); p.add(j); return j; };
+  const up=joint(g,0,0,0); f.up=up;
+  part(up,0.54,0.56,0.3,0,1.04,0,shirt); part(up,0.55,0.08,0.31,0,0.77,0,dark);
+  part(up,0.2,0.2,0.02,0,1.1,0.16,team?0xffbe0b:0xffffff); part(up,0.34,0.34,0.1,0,1.06,-0.19,team?0x8a2f0a:0x0b6477);
+  part(up,0.16,0.08,0.16,0,1.35,0,skin);
+  const head=joint(up,0,1.38,0); f.hd=head;
+  part(head,0.4,0.4,0.38,0,0.2,0,skin);
+  for(const s of [-1,1]){ part(head,0.07,0.1,0.02,s*0.095,0.22,0.195,0xffffff); part(head,0.045,0.07,0.02,s*0.09,0.215,0.203,dark); part(head,0.1,0.025,0.02,s*0.095,0.3,0.197,hair); part(head,0.05,0.1,0.1,s*0.215,0.2,0,skin); }
+  part(head,0.14,0.03,0.02,0,0.09,0.195,0xb4483c);
+  part(head,0.44,0.13,0.42,0,0.41,-0.01,hair); part(head,0.44,0.26,0.1,0,0.27,-0.18,hair);
+  if(n%3===0) part(head,0.44,0.07,0.16,0,0.38,0.2,hair);
+  else if(n%3===1){ part(head,0.46,0.07,0.44,0,0.37,0,team?0xff006e:0xffbe0b); part(head,0.36,0.03,0.18,0,0.35,0.29,team?0xff006e:0xffbe0b); }
+  else { part(head,0.12,0.3,0.1,-0.2,0.2,-0.2,hair); part(head,0.12,0.3,0.1,0.2,0.2,-0.2,hair); }
+  f.arm=[-1,1].map(s=>{ const a=joint(up,s*0.35,1.26,0); part(a,0.17,0.3,0.19,0,-0.12,0,shirt); const e=joint(a,0,-0.27,0); part(e,0.13,0.24,0.14,0,-0.1,0,skin); part(e,0.15,0.11,0.16,0,-0.25,0,dark); a.userData.e=e; return a; });
+  f.leg=[-1,1].map(s=>{ const l=joint(g,s*0.14,0.76,0); part(l,0.2,0.4,0.22,0,-0.19,0,pant); const k=joint(l,0,-0.38,0); part(k,0.17,0.3,0.19,0,-0.14,0,pant); part(k,0.2,0.12,0.31,0,-0.32,0.05,team?0xfff4e0:0xffffff); l.userData.k=k; return l; });
+  f.ph=0; f.go=0; f.air=0;
+}
+// gọi mỗi khung hình: tốc độ lấy từ quãng đường vừa đi, nên người chơi ở máy khác cũng chạy đúng nhịp
+function animHuman(f,dt){
+  if(!f.leg || dt<=0) return;
+  const p=f.model.position, l=f.lp||(f.lp=p.clone()), dx=p.x-l.x, dz=p.z-l.z, dy=p.y-l.y; l.copy(p);
+  let v=Math.hypot(dx,dz)/dt; if(v>25) v=0;
+  const back=dx*Math.sin(f.model.rotation.y)+dz*Math.cos(f.model.rotation.y)<-0.3*Math.hypot(dx,dz)?-1:1;
+  const e=Math.min(1,dt*10); f.go+=(Math.min(1,v/5)-f.go)*e; f.air+=((Math.abs(dy)/dt>1.2?1:0)-f.air)*e; f.ph+=dt*Math.min(v,9)*2.1*back;
+  const run=f.go*(1-f.air), sw=Math.sin(f.ph)*0.85*run;
+  f.leg.forEach((g,i)=>{ const s=i?-1:1; g.rotation.x=sw*s-0.55*f.air*(i?0.4:1); g.userData.k.rotation.x=Math.max(0,Math.cos(f.ph)*s)*1.0*run+0.8*f.air; });
+  f.up.position.y=Math.abs(Math.sin(f.ph))*0.05*run; f.up.rotation.x=0.1*run*back;
+  const [R1,L1]=f.arm, melee=f.gun&&f.gun.userData.melee, tilt=-Math.max(-0.7,Math.min(0.7,f.pitch||0));
+  if(f.hd) f.hd.rotation.x=tilt*0.6;
+  if(melee){ const k=Math.sin(Math.max(0,Math.min(1,f.swingT/0.25))*Math.PI); R1.rotation.set(-0.75-k*0.9,0,0); R1.userData.e.rotation.x=-0.55+k*0.4; L1.rotation.set(sw*0.9-0.1,0,0.08); L1.userData.e.rotation.x=-0.5*f.go-0.1; }
+  else { R1.rotation.set(-0.85,0,0.1); R1.userData.e.rotation.x=-0.65; L1.rotation.set(-1.15,0,-0.55); L1.userData.e.rotation.x=-0.45; }
+}
+// luôn có súng trên người: đang cầm món khác thì súng chính đeo sau lưng
+function backGun(f){
+  const id=f.cur===0?'':f.load[0]; if(f.backId===id) return; f.backId=id;
+  if(f.back){ f.up.remove(f.back); disposeObj(f.back); f.back=null; }
+  if(!id) return; const m=f.back=makeModel(id); m.scale.setScalar(1.15); m.position.set(0,1.08,-0.34); m.rotation.set(0.9,Math.PI/2,0); f.up.add(m);
+}
 // robots: team 1 = orange opponents, team 0 = teal teammates of Đô
-function makeBot(team){
+function makeBot(team,seed){
   const f=fighter(); f.team=team;
   Object.assign(f,{seeT:0, strafe:1, strafeT:0, detour:new THREE.Vector3(), detourT:0, lastSeen:new THREE.Vector3(), flash:0, jumpT:0, thinkT:0, throwT:3, target:null, see:false, dist:30, gun:null, gunId:''});
   const bm=new THREE.MeshLambertMaterial({color:team?0xff7b00:0x22b8cf, emissive:0x000000});
@@ -686,11 +731,8 @@ function makeBot(team){
   const base=new THREE.Mesh(new THREE.SphereGeometry(0.38,14,10),bm); base.position.y=0.3; base.scale.y=0.7; g.add(base);
   const head=new THREE.Mesh(new THREE.SphereGeometry(0.31,16,12),bm); head.position.y=1.5; g.add(head);
   body.userData={part:'body',f}; base.userData={part:'body',f}; head.userData={part:'head',f};
-  const visor=new THREE.Mesh(new THREE.BoxGeometry(0.44,0.16,0.12),mat(0x1d1a26)); visor.position.set(0,1.53,0.25); g.add(visor);
-  for(const s of [-1,1]){ const e=new THREE.Mesh(new THREE.SphereGeometry(0.045,8,6),new THREE.MeshBasicMaterial({color:0x7df9ff})); e.position.set(s*0.1,1.54,0.32); g.add(e); }
-  const ant=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.25,6),mat(0x1d1a26)); ant.position.y=1.9; g.add(ant);
-  const ball=new THREE.Mesh(new THREE.SphereGeometry(0.07,8,6),mat(team?0xff006e:0xffbe0b)); ball.position.y=2.05; g.add(ball);
-  const belt=new THREE.Mesh(new THREE.CylinderGeometry(0.43,0.43,0.1,16),mat(team?0xffbe0b:0xffffff)); belt.position.y=0.85; g.add(belt);
+  body.visible=base.visible=head.visible=false;
+  humanBody(g,f,team,bm,seed);
   const sh=new THREE.Mesh(new THREE.BoxGeometry(1.1,1.5,0.08),new THREE.MeshLambertMaterial({color:0x38bdf8,transparent:true,opacity:0.55})); sh.position.set(0,0.95,0.6); sh.visible=false; g.add(sh);
   f.model=g; f.mat=bm; f.parts=[body,base,head]; f.shieldMesh=sh;
   scene.add(g); return f;
@@ -699,9 +741,9 @@ function setBotGun(b){
   const id=b.load[b.cur]||'rifle'; if(id===b.gunId && b.gun) return;
   if(b.gun){ b.model.remove(b.gun); disposeObj(b.gun); }
   b.gun=makeModel(id); b.gunId=id; b.gun.scale.setScalar(1.3);
-  if(b.gun.userData.melee){ b.gun.position.set(0.45,0.95,0.3); b.gun.rotation.set(0.9,0,0); }
-  else { b.gun.position.set(0.42,1.05,0.35); b.gun.rotation.set(0,Math.PI,0); }
-  b.model.add(b.gun);
+  if(b.gun.userData.melee){ b.gun.position.set(-0.35,1.0,0.42); b.gun.rotation.set(0.9,0,0); }
+  else { b.gun.position.set(-0.3,1.06,0.46); b.gun.rotation.set(0,Math.PI,0); }
+  b.model.add(b.gun); backGun(b);
 }
 const B=makeBot(1);            // the first opponent, also the shopkeeper in the lobby
 let bots=[B], mode=1;          // all robots of the current match; players per team
@@ -1537,7 +1579,7 @@ function loop(t){
   if(state==='paused'){ renderer.render(scene,camera); return; }
   if(state==='lobby'||state==='shop'){
     if(state==='lobby'){ updatePlayer(dt,true); lobbyTick(dt); }
-    B.model.visible=true; B.model.position.set(0,0,-7.0); B.model.rotation.y=Math.sin(time*1.5)*0.4; B.shieldMesh.visible=false;
+    B.model.visible=true; B.model.position.set(0,0.65,-7.0); B.model.rotation.y=Math.sin(time*1.5)*0.4; animHuman(B,dt); B.shieldMesh.visible=false;
     updateFx(dt); renderer.render(scene,camera); return;
   }
   if(state==='countdown'){
@@ -1554,7 +1596,7 @@ function loop(t){
   } else { for(const b of bots){ b.vel.x*=0.8; b.vel.z*=0.8; physics(b,dt); } }
   updateProjs(dt);
   if(state==='roundEnd' && !NET){ endT-=dt; if(endT<=0) afterRound(); }
-  for(const b of bots){ b.model.position.copy(b.pos); b.model.rotation.y=b.yaw; b.model.visible=b.alive; b.shieldMesh.visible=b.alive&&b.shieldT>0;
+  for(const b of bots){ b.model.position.copy(b.pos); b.model.rotation.y=b.yaw; animHuman(b,dt); b.model.visible=b.alive; b.shieldMesh.visible=b.alive&&b.shieldT>0;
     const g=b.gun; if(g){ if(g.userData.melee) g.rotation.x=0.9-Math.sin((b.swingT/0.25)*Math.PI)*1.2; if(g.userData.spinner) g.userData.spinner.rotation.z+=dt*b.spin*40; } }
   updateFx(dt); if(state!=='over') updateHUD();
   renderer.render(scene,camera);
@@ -1779,7 +1821,7 @@ function netStart(M,team){
   NET.team=team; netHide(); buildMap(M.map); mode=M.n; P.load=pref.load.slice();
   setupTeams(1); bots=[]; NET.pup={}; B.model.visible=false; NET.ev=[]; NET.dq={}; matchCoins=0; Object.assign(stats,{acts:0,hits:0,head:0,dmg:0});
   for(const r of M.ro){ if(r[0]===NET.me) continue;
-    const f=makeBot(r[2]===team?0:1); Object.assign(f,{net:true,id:r[0],name:r[1],maxHp:P.maxHp,hp:P.maxHp,load:STARTER.slice(),buf:[],off:null,gap:60,on:true,reload:false}); resetKit(f);
+    const f=makeBot(r[2]===team?0:1,M.ro.indexOf(r)); Object.assign(f,{net:true,id:r[0],name:r[1],maxHp:P.maxHp,hp:P.maxHp,load:STARTER.slice(),buf:[],off:null,gap:60,on:true,reload:false}); resetKit(f);
     f.tag=nameTag(r[1],r[2]===team); f.model.add(f.tag); bots.push(f); NET.pup[r[0]]=f; }
   ['menu','endBox','invBox','pauseBox','lobbyUI'].forEach(i=>$(i).classList.add('hide')); $('hud').classList.remove('hide');
   document.body.classList.add('play'); document.body.classList.remove('lobby');
