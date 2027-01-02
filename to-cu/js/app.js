@@ -8,6 +8,7 @@ import * as S from './sanh.js';
 import { kiemMap } from './map.js';
 import * as NT from './nhan.js';
 import * as GT from './game-to.js';
+import * as TT from './tien-trinh.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const { ta, nhom } = N, tam = $('tam'), than = $('than');
@@ -42,7 +43,7 @@ const bam = (q, f) => than.querySelectorAll(q).forEach(b => { b.onclick = () => 
 function veDau() { const h = HS.toi(); if (!h) return; $('tTen').textContent = h.ten; $('tXu').textContent = h.xu.toLocaleString('vi'); const on = nhom.tram > 0, n = nhom.ban.size + 1; $('den').className = on ? 'on' : ''; $('tMang').textContent = !nhom.ma ? 'Chưa vào tổ' : on ? n + ' người trong tổ' : CUNG_NHA ? 'Đang nối' : 'Bản xem thử'; const p = ta.r ? 0 : N.phongMo().length; $('soPhong').hidden = !p; $('soPhong').textContent = p; }
 function vaoCho() {
   const h = HS.toi(); ta.k = h.ten; ta.a = h.nv; S.bien1.ten = h.ten; S.datToi(h.nv); const ma = loi?.to || h.to; if (loi) { HS.sua(x => { x.to = loi.to; }); phongCho = loi.phong; loi = null; }
-  veDau(); den('nha'); if (ma) noiTo(ma);
+  veDau(); den('nha'); if (ma) noiTo(ma); TT.vao(h.id);
 }
 function noiTo(ma) { HS.sua(h => { h.to = ma; }); N.vao(ma).then(() => { if (phongCho) { N.vaoPhong(phongCho); phongCho = ''; moBang('phong'); } }).catch(() => bao('Chưa nối được. Bạn thử mở lại trang nhé.')); veDau(); }
 
@@ -75,13 +76,26 @@ BANG.tk = { ten: 'Tài khoản', cao: 1, ve() {
   than.innerHTML = !t ? `<p>Đặt mật khẩu để chơi tiếp trên máy khác với đủ nhân vật, đồ và xu.</p><label for="oTen">Biệt danh</label><input id="oTen" maxlength="14" autocomplete="off" value="${esc(h.ten)}">${o('oMk', 'Mật khẩu')}<button class="chinh rong" id="oLuu">Lưu lên mạng</button>`
     : t === 'het' ? `<p><b>${esc(h.ten)}</b> cần đăng nhập lại. Xu và đồ trên máy này vẫn còn.</p>${o('oMk', 'Mật khẩu', 'password')}<button class="chinh rong" id="oLai2">Đăng nhập lại</button>`
     : `<p><b>${esc(h.ten)}</b> ${t === 'on' ? 'đã lưu trên mạng. Ở máy khác, bấm Đã có tài khoản rồi nhập biệt danh và mật khẩu.' : 'chưa gửi được lên mạng. Có mạng lại là tự gửi.'}</p>${o('oMk', 'Mật khẩu mới')}<button class="rong" id="oDoiMk">Đổi mật khẩu</button><button class="rong" id="oThoat">Đăng xuất khỏi máy này</button>`;
+  than.insertAdjacentHTML('beforeend', '<button class="rong" id="oTt">Tiến trình trong các game</button>'); $('oTt').onclick = () => moBang('ttcu');
   const bat = (i, f) => { if ($(i)) $(i).onclick = e => cho(e.target, f); }, mk = () => $('oMk').value;
-  bat('oLuu', async () => { const ten = HS.tenSach($('oTen').value), x = { ...h, ten }; await MC.taoTk(x, mk()); HS.sua(y => { y.ten = ten; }); ta.k = S.bien1.ten = ten; N.phat(); veDau(); this.ve(); bao('Đã lưu. Nhớ giữ mật khẩu nhé.'); });
+  bat('oLuu', async () => { const ten = HS.tenSach($('oTen').value), x = { ...h, ten }; await MC.taoTk(x, mk()); HS.sua(y => { y.ten = ten; }); TT.dongBo(h.id); ta.k = S.bien1.ten = ten; N.phat(); veDau(); this.ve(); bao('Đã lưu. Nhớ giữ mật khẩu nhé.'); });
   bat('oLai2', async () => { await MC.vaoTk(h.ten, mk()); this.ve(); bao('Đã đăng nhập lại.'); });
   bat('oDoiMk', async () => { await MC.doiMk(h.id, mk()); this.ve(); bao('Đã đổi mật khẩu. Máy khác cần đăng nhập lại.'); });
-  bat('oThoat', async () => { await MC.raTk(h.id); N.ra(); moBang(HS.danhSach().length ? 'ai' : 'tao'); });
+  bat('oThoat', async () => { await TT.truocKhiRa(h.id); if (!await TT.donNguoi(h.id)) throw new Error('dang-choi'); try { await MC.raTk(h.id); } catch (e) { TT.vao(h.id); throw e; } N.ra(); moBang(HS.danhSach().length ? 'ai' : 'tao'); });
 } };
 MC.noi.doi = id => { const h = HS.toi(); if (!h || h.id !== id) return; if (mo !== 'tu') { ta.a = h.nv; S.datToi(h.nv); N.phat(); } veDau(); if (!$('nha').hidden) veNha(); if (mo === 'tk' && !$('oMk').value) BANG.tk.ve(); };
+// ---- tiến trình trong các game ----
+const luc = t => t ? 'Lưu lúc ' + new Date(t).toLocaleString('vi', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'numeric' }) : '';
+BANG.tt = { ten: 'Chơi tiếp bản nào?', ve(hoi, xong) {
+  than.innerHTML = `<p><b>${esc(TRO[hoi.tro].ten)}</b> có ${hoi.cach.length} bản khác nhau. Chọn bản muốn chơi tiếp. Bản còn lại vẫn được cất trong Tài khoản.</p><div class="kieu">${hoi.cach.map(c => `<button data-k="${c.k}" style="--c:#0f4c3a">${c.ten}<small>${esc([c.tom, luc(c.luc)].filter(Boolean).join('. '))}</small></button>`).join('')}</div>`;
+  bam('[data-k]', (d, b) => cho(b, async () => { await TT.chon(hoi, d.k); xong(); }));
+} };
+BANG.ttcu = { ten: 'Tiến trình trong các game', cao: 1, async ve() {
+  than.innerHTML = '<p>Đang xem…</p>'; const id = HS.toi().id; let r; try { r = await TT.banCu(id); } catch (e) { if (mo === 'ttcu') than.innerHTML = `<p>${MC.chuLoi(e)}</p>`; return; } if (mo !== 'ttcu') return;
+  than.innerHTML = `<p>${MC.dangNhap(id) ? 'Đang đi theo tài khoản của bạn, máy nào đăng nhập cũng chơi tiếp được.' : 'Đang lưu trên máy này. Đặt mật khẩu trong Tài khoản để chơi tiếp ở máy khác.'}</p><div class="ban">${r.nay.map(x => `<div><span>${esc(TRO[x.tro].ten)} <em>${x.moi ? 'Chưa chơi' : esc(x.tom)}</em></span></div>`).join('')}</div>
+  ${r.cu.length ? `<h3>Bản cũ đã cất</h3><p class="mo">Lấy bản cũ thì bản đang chơi được cất lại.</p><div class="ban">${r.cu.map(x => `<div><span>${esc(TRO[x.tro]?.ten || x.tro)} <em>${esc(x.tom)}. ${luc(x.luc) || 'Có trên máy này từ trước'}</em></span><button data-k="${x.k}">Lấy lại</button></div>`).join('')}</div>` : ''}<button class="rong" id="oLai">Quay lại Tài khoản</button>`;
+  $('oLai').onclick = () => moBang('tk'); bam('[data-k]', (d, b) => { if (!b.dataset.chac) { b.dataset.chac = 1; b.textContent = 'Lấy thật?'; return; } cho(b, async () => { await TT.layCu(id, d.k); bao('Đã lấy lại bản cũ.'); this.ve(); }); });
+} };
 // ---- tổ ----
 BANG.to = { ten: 'Tổ của mình', cao: 1, doi() { this.ve(); }, ve() {
   const h = HS.toi(), giu = $('oTo')?.value || '', ma = nhom.ma;
@@ -154,10 +168,15 @@ BANG.noi = { ten: 'Nói nhanh', ve() { const L = [...N.CAU, ...N.CHI.map(c => c[
 const nhanTo = NT.dung({ $, esc, than, BANG, bao, moBang, dangMo: k => mo === k, vaoPhong: r => { N.vaoPhong(r); moBang('phong'); }, khiDem: (tin, viec) => { const n = tin + viec; $('soTin').hidden = !n; $('soTin').textContent = n > 99 ? '99+' : n; } });
 // ---- vào trò ----
 let dang = null;
-function choiTro(id, map, { phong = '', chu = 0, hash = '', xuong = 0, ten = '' } = {}) {
+let lanMo = 0; // mỗi lần bấm vào trò một số, bấm về giữa chừng thì lần đó bỏ
+async function choiTro(id, map, { phong = '', chu = 0, hash = '', xuong = 0, ten = '' } = {}) {
   const t = TRO[id], u = diaChi(t); if (!u) { moBang('choi', id); return; } const url = (xuong ? XUONG : u) + (phong ? t.moi(phong) : hash);
   if (!CUNG_NHA) { moBang('ngoai', t, url); return; }
-  thoat(); dong(); const h = HS.toi(); t.chuanBi(map, h.ten); const f = document.createElement('iframe'); f.allow = 'autoplay; fullscreen; gamepad; clipboard-write; screen-wake-lock'; f.allowFullscreen = true; f.title = ten || t.ten; f.src = url; $('cho').replaceChildren(f); $('khung').hidden = false; $('kTen').textContent = ten || t.ten; $('kTin').textContent = chu ? t.online + ' Cả phòng sẽ tự vào theo.' : ''; f.onload = () => { try { f.contentWindow.focus(); } catch { /* trang khác nhà */ } };
+  thoat(); dong(); const h = HS.toi(), lan = ++lanMo; $('cho').innerHTML = '<p class="doi">Đang mở…</p>'; $('khung').hidden = false; $('kTen').textContent = ten || t.ten; $('kTin').textContent = ''; $('kXu').textContent = '+0'; let hoi = null;
+  // bày đúng tiến trình của người này ra trước khi trò đọc
+  try { hoi = await TT.san(h.id, xuong ? '' : id); } catch (e) { if (lan === lanMo) { thoat(); bao(MC.chuLoi(e)); } return; }
+  if (lan !== lanMo || HS.toi()?.id !== h.id) { if (!dang) TT.tha(); return; } if (hoi) { thoat(); moBang('tt', hoi, () => choiTro(id, map, { phong, chu, hash, xuong, ten })); return; }
+  t.chuanBi(map, h.ten); const f = document.createElement('iframe'); f.allow = 'autoplay; fullscreen; gamepad; clipboard-write; screen-wake-lock'; f.allowFullscreen = true; f.title = ten || t.ten; f.src = url; $('cho').replaceChildren(f); $('khung').hidden = false; $('kTen').textContent = ten || t.ten; $('kTin').textContent = chu ? t.online + ' Cả phòng sẽ tự vào theo.' : ''; f.onload = () => { try { f.contentWindow.focus(); } catch { /* trang khác nhà */ } };
   if (!xuong && !hash) HS.vuaChoi(id); dang = { id, t, f, chu, xuong, ho: h.id, xu: 0, dem: (xuong ? ['danh-nhau', 'ban-sung', 'choi', 'tiem'] : [id]).map(k => ({ id: k, t: TRO[k], le: 0, truoc: TRO[k].xu() })) }; $('kXu').textContent = '+0'; hien();
 }
 function demXu() { // xu = phần tăng thêm của các con số trong bản lưu của trò
@@ -167,7 +186,7 @@ function demXu() { // xu = phần tăng thêm của các con số trong bản l�
 function doPhong() { // chủ phòng vừa tạo phòng trong trò: đọc số phòng trên màn hình để bạn vào theo
   if (!dang?.chu || !ta.h) return; let c = ''; try { c = [...dang.f.contentDocument.querySelectorAll('.code')].map(e => e.textContent.trim()).find(s => /^\d{4,5}$/.test(s)) || ''; } catch { return; } if (c && c !== ta.h.c) { N.suaPhong({ c }); $('kTin').textContent = `Phòng ${c} đã báo cho cả nhóm.`; }
 }
-function thoat() { if (!dang) return; demXu(); const x = dang.xu; dang = null; $('cho').replaceChildren(); $('khung').hidden = true; if (ta.h?.go) N.suaPhong({ c: '', go: 0 }); hien(); veDau(); MC.dongBo(HS.toi()?.id); if (x) bao(`Vừa kiếm được ${x} xu.`); gan(S.sanh.gan); }
+function thoat() { lanMo++; if (!dang) { if (!$('khung').hidden) { $('cho').replaceChildren(); $('khung').hidden = true; hien(); } return; } demXu(); const x = dang.xu; dang = null; $('cho').replaceChildren(); $('khung').hidden = true; if (ta.h?.go) N.suaPhong({ c: '', go: 0 }); hien(); veDau(); MC.dongBo(HS.toi()?.id); TT.tha(); TT.dongBo(HS.toi()?.id); if (x) bao(`Vừa kiếm được ${x} xu.`); gan(S.sanh.gan); }
 $('bVe').onclick = thoat; setInterval(() => { demXu(); doPhong(); }, 1000);
 BANG.ngoai = { ten: 'Mở trò', ve(t, url) { than.innerHTML = `<p>${esc(t.ten)} mở ở trang riêng. Ở bản xem thử này xu chưa chảy về Tổ Cú.</p><p><a class="lk" href="${esc(url)}" target="_blank" rel="noopener">Mở ${esc(t.ten)}</a></p>`; } };
 // khách đi theo chủ phòng: có số phòng trong trò là vào thẳng
@@ -220,7 +239,7 @@ addEventListener('storage', e => { if (e.key === 'tocu1') { veDau(); if (!$('nha
 
 try {
   sanhGoc = kiemMap(await (await fetch('map/sanh.json')).json()); S.datMap(sanhGoc); S.chay(); $('tai').hidden = true;
-  MC.chay(); if (HS.toi()) { vaoCho(); MC.dongBo(HS.toi().id); } else moBang(HS.danhSach().length ? 'ai' : 'tao');
+  TT.chay(); MC.chay(); if (HS.toi()) { vaoCho(); MC.dongBo(HS.toi().id); } else moBang(HS.danhSach().length ? 'ai' : 'tao');
   if (!HS.luuDuoc) bao('Trình duyệt này không cho lưu, nên đóng trang là mất xu và đồ.');
 } catch (e) { console.error(e); $('tai').hidden = false; $('tai').textContent = 'Máy này chưa mở được hình 3D. Bạn thử cập nhật trình duyệt nhé.'; }
 window.tocu = { S, N, HS }; // để kiểm tra

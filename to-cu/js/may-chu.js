@@ -12,7 +12,7 @@ export const noi = { doi: () => {}, loi: '' };
 export const trangThai = id => { const m = doc()[id]; return !m ? '' : m.het ? 'het' : noi.loi ? 'mang' : 'on'; };
 
 const CHU = { 'trung-ten': 'Biệt danh này có người dùng rồi. Bạn chọn tên khác nhé.', sai: 'Biệt danh hoặc mật khẩu chưa đúng.', 'thu-nhieu': 'Thử sai nhiều lần quá. Đợi 15 phút rồi thử lại nhé.', 'nhieu-qua': 'Hôm nay tạo nhiều tài khoản quá rồi. Mai thử lại nhé.', 'qua-to': 'Kho map đầy quá nên chưa lưu được. Bạn xoá bớt map nhé.', ten: 'Biệt danh cần ít nhất 2 chữ.', 'mk-ngan': 'Mật khẩu cần ít nhất 6 ký tự.', mang: 'Chưa nối được mạng. Bạn thử lại nhé.' };
-Object.assign(CHU, { 'cham-thoi': 'Nhắn nhanh quá. Nghỉ một chút rồi nhắn tiếp nhé.', 'khong-chan': 'Không chặn được người lớn quản lý Tổ Cú.', 'khong-quyen': 'Chỉ người quản lý Tổ Cú xem được phần này.', cho: 'Phần này dùng được sau khi bạn được cho vào nhắn tin trong tổ. Bấm Nhắn tin để xin vào nhé.', 'kho-day': 'Bạn đưa lên nhiều quá rồi. Gỡ bớt một món nhé.', 'khong-thay-ban': 'Chưa thấy bạn này trong tổ.', 'khong-co': 'Món này không còn nữa.', 'chua-dang-nhap': 'Bạn cần đăng nhập lại trong Tài khoản.' });
+Object.assign(CHU, { 'cham-thoi': 'Nhắn nhanh quá. Nghỉ một chút rồi nhắn tiếp nhé.', 'khong-chan': 'Không chặn được người lớn quản lý Tổ Cú.', 'khong-quyen': 'Chỉ người quản lý Tổ Cú xem được phần này.', cho: 'Phần này dùng được sau khi bạn được cho vào nhắn tin trong tổ. Bấm Nhắn tin để xin vào nhé.', 'kho-day': 'Bạn đưa lên nhiều quá rồi. Gỡ bớt một món nhé.', 'khong-thay-ban': 'Chưa thấy bạn này trong tổ.', 'khong-co': 'Món này không còn nữa.', 'dang-choi': 'Máy này đang mở một game ở thẻ khác. Đóng thẻ đó rồi thử lại nhé.', 'vua-doi': 'Máy khác vừa lưu thêm. Bạn mở lại game nhé.', 'hai-ban': 'Có game đang có hai bản khác nhau. Mở game đó chọn một bản rồi hãy đăng xuất nhé.', 'chua-dang-nhap': 'Bạn cần đăng nhập lại trong Tài khoản.' });
 export const chuLoi = e => CHU[e?.message] || 'Chưa làm được. Bạn thử lại sau nhé.';
 async function goi(m, d, b, the) {
   let r, j; const body = b && JSON.stringify(b);
@@ -21,6 +21,8 @@ async function goi(m, d, b, the) {
 }
 export const nhanTin = (viec, b) => goi('POST', '/nhan/' + viec, b, doc()[HS.toi()?.id]?.the); // js/nhan.js dùng
 export const kho = (viec, b) => goi('POST', '/kho/' + viec, { ma: HS.toi()?.to, ...b }, doc()[HS.toi()?.id]?.the); // kho của tổ: loai 'game' (js/game-to.js) hoặc 'do' (Xưởng)
+export const dangNhap = id => { const m = CO && doc()[id]; return !!m && !m.het; };
+export const tienTrinh = (id, viec, b) => goi('POST', '/tt/' + viec, b, doc()[id]?.the); // js/tien-trinh.js dùng
 // mật khẩu không rời khỏi máy: chỉ gửi bản băm, máy chủ băm thêm lần nữa
 async function bam(ten, mk) {
   mk = mk.normalize('NFC'); if (mk.length < 6) throw new Error('mk-ngan'); const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode(mk), 'PBKDF2', false, ['deriveBits']);

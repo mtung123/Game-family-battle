@@ -69,3 +69,4 @@ a.lk{display:block;text-align:center;background:var(--vang);color:#3b2500;font-w
 
 /* game của tổ */
 .tim{display:inline-flex;align-items:center;gap:5px}.tim svg{width:18px;height:18px;fill:#e63956;flex:none}button.tim{justify-content:center}button.tim[aria-pressed=true] svg{fill:#ff8fa3}.tao svg{fill:#3b2500}
+#cho .doi{color:#fff;text-align:center;margin:auto;font-weight:700}
