@@ -3,7 +3,7 @@
 // Chiều cao như ải 1: tính từ GY lên. Đỉnh núi có trùm cao 520.
 (()=>{
 const X=window.ADV?.X;if(!X)return;
-const{ss,hz,bit,tip,say1,hero,hurtHero,sweep,setView,view,bub,fence,spr,man,HAT,babe,owl,love,fireworks,petals,hut1,set0,BABY,FILM,ITEM,H,LANG,WPN,wk,stand,clap,ask,point,hug,yay,landAt,floorUnder,heroMul,drawDa,drawBird,advFighter,ruong}=X,{KIEN,THUAN,TINH}=window.ADV.lib;
+const{ss,hz,bit,tip,say1,hero,hurtHero,sweep,setView,view,bub,fence,spr,man,HAT,babe,owl,love,fireworks,petals,hut1,set0,BABY,FILM,ITEM,H,LANG,WPN,wk,stand,clap,ask,point,hug,yay,landAt,floorUnder,heroMul,drawDa,drawBird,advFighter,ruong,deep,heroZ,projZ,offZ,inZ,rowOff,rowD,clz,go1,rndZ,layers,groundZ,fenceZ,QB,BK,sauTip}=X,{KIEN,THUAN,TINH}=window.ADV.lib;
 let A=null;
 Object.assign(SFX,{qua(t){for(let i=0;i<2;i++){tone(520,t+i*.2,.15,'sawtooth',.11,300);noise(t+i*.2,.1,.12,1500)}},dai(t){tone(1500,t,.7,'sawtooth',.12,700);tone(2100,t+.05,.6,'square',.05,950);noise(t,.4,.16,2600)},ut(t){tone(240,t,.12,'sawtooth',.14,170);tone(200,t+.14,.14,'sawtooth',.14,120)},
  gio(t){noise(t,.5,.34,700)},lan(t){tone(90,t,.5,'triangle',.22,60);noise(t,.5,.2,260)},ngua(t){tone(700,t,.5,'sawtooth',.1,420);tone(900,t+.1,.4,'triangle',.08,520)},day(t){noise(t,.16,.22,2400);tone(500,t,.14,'sine',.1,900)},me(t){tone(880,t,.16,'triangle',.14,1180);tone(1100,t+.2,.3,'triangle',.14,760)},ga(t){[700,930,880,620].forEach((f,i)=>tone(f,t+i*.16,i===2?.34:.15,'sawtooth',.09,f*.94))},clac(t){for(let i=0;i<2;i++){tone(300,t+i*.12,.05,'square',.1,180)}}});
@@ -39,9 +39,10 @@ const LV2={n:'Ải 2: Đại bàng quắp bé Quyết',len:13000,deadT:'Ôi, c�
  chest:[[5150,150],[10475,410],[3340,218]],
  gate:[{a:1230,b:1690,n:3,w:[['qua',3]]},{a:1900,b:2470,n:1,w:[['lon',1],['qua',2]]},{a:3560,b:4200,n:2,w:[['lon',2],['qua',3]]},{a:8250,b:8880,n:3,w:[['qua',3],['lon',1]]}],
  foe:[['soc',715,190],['soc',2105,196],['lon',2760,0,2590,2940],['soc',3160,120],['qua',4300,210],['qua',5130,300],['soc',5150,150],['qua',6300,200],['lon',6720,60,6520,6880],['qua',7150,330],['lon',7300,120,6930,7480],['qua',8040,390],['lon',9400,60,9060,9760],['qua',9300,280],['qda',10030,570],['qda',10500,600],['qda',10900,790]],
+ nar:[[4550,5700],[9744,9830],[10644,10760]],
  cp:[250,4420,11380],zone:['Khu 1: Băng qua rừng','Khu 2: Vượt suối, leo núi','Khu 3: Hang Đại Bàng'],arena:[11760,12800],horse:6170,ride:[5720,9690],
  btn(){if(NET?.adv)return['w','Gọi cả nhà','<b>Gọi</b>'];return['w','Đổi người: '+CREW[1-A.who].n,'<svg viewBox="0 0 32 32"><path d="M5 13h17l-5-6 4-3 9 11H5z"/><path d="M27 19H10l5 6-4 3L2 17h25z"/></svg><b>'+CREW[1-A.who].n+'</b>']},
- more(){return A.wp.length>1?[['e','Đổi chiêu, đang dùng '+WPN[A.wpn].n.toLowerCase(),'<b>Đổi chiêu</b>']]:[]}};
+ more(){return[...QB(),...A.wp.length>1?[['e','Đổi chiêu, đang dùng '+WPN[A.wpn].n.toLowerCase(),'<b>Đổi chiêu</b>']]:[]]}};
 window.ADV.LVS[2]=LV2;LV2.ghost=b=>!['ket','quat'].includes(b.st)&&!(b.st==='rot'&&b.y<=TOP+4);
 
 // ---------- Chiêu ----------
@@ -53,7 +54,7 @@ WPN.push({n:'Ném đá 3 viên',dmg:5,mt:14,cd:30,v:15,r:14,i:WPN[0].i,fn(f){for
 const live=e=>!['di','nem'].includes(e.st)&&!e.gone;
 // nhắm địch gần nhất phía trước, kể cả đang bay
 function aim(f,r=480){const b=A.boss,L=A.foes.filter(live).map(e=>({e,x:e.x,y:e.y+e.box[1]*.5}));if(b&&bHit(b))L.push({b,x:b.x,y:b.y+b.box[1]*.5});
- return L.filter(q=>(q.x-f.x)*f.face>20&&Math.abs(q.x-f.x)<r&&Math.abs(q.y-tot(f)-90)<360).sort((a,b)=>Math.abs(a.x-f.x)-Math.abs(b.x-f.x))[0]}
+ return L.filter(q=>(q.x-f.x)*f.face>20&&Math.abs(q.x-f.x)<r&&Math.abs(q.y-tot(f)-90)<360).sort((a,b)=>rowD({x:a.x,z:(a.e||a.b).z},f)-rowD({x:b.x,z:(b.e||b.b).z},f))[0]}
 function throwA(f,w,i){const x=f.x+f.face*(34-i*16),y=GY-tot(f)-(118-i*6)*f.c.h,G1=.26,L=aim(f);let vy=-2.6-i*1.1;if(L){const T=Math.max(2,Math.abs(L.x-x)/w.v);vy=Math.max(-13,Math.min(11,(GY-L.y-y)/T-G1*T/2))-(i?.5*i:0)}
  G.proj.push({k:'da',x,y,vx:f.face*(w.v-i*.9),vy,g:G1,rot:0,spin:.3*f.face,r:w.r,life:80,dmg:w.dmg*(f.ww||1)});if(!i)sfx('swing')}
 function ropeThrow(f){const L=aim(f,400),x=L?L.x:f.x+f.face*330,y=L?L.y:tot(f)+80;A.rope={x,y,t:0,ok:!!L,e:L?.e,b:L?.b};sfx('day');if(!L)return;
@@ -64,14 +65,14 @@ const coop=()=>!!NET?.adv,guest=()=>coop()&&NET.role==='g',host=()=>!coop()||NET
 function dressUp(f,w){const c=CREW[w];f.c={...c};f.nm=c.n;f.jv=c.jv;f.gm=f.gd=f.gs=f.ww=1;f.rg=0;f.up=P.up;window.HT?.wear(f,w);f.pose=f.pose||POSE.idle}
 function wpnOf(){A.wpn=A.wp[A.ws%A.wp.length]==='day'?W0+2:A.who===1?W0+1:W0}
 LV2.start=(z,keep)=>{const o=keep?window.ADV.A:null,L=LV2,f=advFighter(),me=coop()?NET.me:0;
- A={L,n:2,z,t:0,wt:0,phase:'play',pt:0,foes:[],shot:[],bits:[],lock:null,boss:null,talk:null,cam:0,tip:'',tipT:0,seen:o?o.seen:{},lost:o?o.lost:0,down:o?o.down:0,time:o?o.time:0,xu:o?o.xu:0,fields:[],num:0,
+ A={zm:deep()?1:0,L,n:2,z,t:0,wt:0,phase:'play',pt:0,foes:[],shot:[],bits:[],lock:null,boss:null,talk:null,cam:0,tip:'',tipT:0,seen:o?o.seen:{},lost:o?o.lost:0,down:o?o.down:0,time:o?o.time:0,xu:o?o.xu:0,fields:[],num:0,
   food:L.food.map(([k,x,b])=>({k,x,b})),chest:o?o.chest:L.chest.map(([x,b])=>({x,b,o:0})),clue:o?o.clue:CLUE.map(([k,x,b,s])=>({k,x,b,s,got:0})),
-  gs:L.gate.map(q=>q.b<L.cp[z]?2:0),who:coop()?me:o?o.who:0,ws:o?o.ws:0,wp:window.HT?.moves()||['da'],tr:[],id:1,mv:[],pup:[],horse:window.HT?.has('ngua')?1:0};
+  gs:L.gate.map(q=>q.b<L.cp[z]?2:0),who:coop()?NET.w?.[me]??me:o?o.who:0,ws:o?o.ws:0,wp:window.HT?.moves()||['da'],tr:[],id:1,mv:[],pup:[],horse:window.HT?.has('ngua')?1:0};
  X.setA(A);
  const d={i:0,c:{h:1,id:'x'},side:1,x:1e4,y:0,b:0,hp:100,st:'idle',in:newIn(),face:-1,inv:0,mt:0,nm:'',dead:0};
  G={adv:A,f:[f,d],stage:0,D:DIFF[1],round:1,proj:[],pop:[],dust:[],shake:0,stop:0,slow:0,phase:'fight',pt:0,time:3600,cam:null};
- dressUp(f,A.who);f.x=L.cp[z]-(coop()?me*46:0);f.b=landAt(f.x);f.safe=f.x;f.mt=50;f.gh=100;A.cam=f.x+120;
- if(!coop()){const w=1-A.who,q=advFighter();dressUp(q,w);A.mate={f:q,hp:100,mt:40};q.x=f.x-70;q.b=f.b}
+ f.zm=A.zm;f.slot0=me;f.z=A.zm&&coop()?[-8,-44,26,-26][me]:0;dressUp(f,A.who);f.x=L.cp[z]-(coop()?me*46:0);f.b=landAt(f.x);f.safe=f.x;f.mt=50;f.gh=100;A.cam=f.x+120;
+ if(!coop()){const w=1-A.who,q=advFighter();dressUp(q,w);A.mate={f:q,hp:100,mt:40};q.z=A.zm?26:0;q.x=f.x-70;q.b=f.b}
  wpnOf();A.food=A.food.filter(q=>q.x>f.x-100);
  if(host())for(const[k,x,y,a,b]of L.foe)if(x>L.cp[z]+60)A.foes.push(mk(k,x,y,a?[a,b]:[x-420,x+420]));
  A.boss={x:12330,y:TOP+250,vx:0,vy:0,hp:BHP(),max:BHP(),gh:BHP(),st:'dau',t:0,face:-1,flash:0,n:0,fly:0,box:[110,150],roar:0};
@@ -90,7 +91,7 @@ LV2.out=f=>{if(coop()){if(!f.dn2){f.dn2=1;A.down++;A.rev=0;tip('Hết máu rồi
 
 // ---------- Đánh trúng ----------
 const KH={qua:8,qda:9,soc:7,lon:24},BX={qua:[28,38],qda:[30,40],soc:[30,52],lon:[50,64]};
-const mk=(k,x,y,r)=>({id:A.id++,k,x,y,r,x0:x,y0:y,vx:0,vy:0,hp:KH[k],t:Math.random()*60|0,st:k==='lon'?'canh':k==='soc'?'ngoi':'bay',face:-1,cd:50+Math.random()*70|0,flash:0,walk:0,box:BX[k],fix:k==='soc'});
+const mk=(k,x,y,r)=>({id:A.id++,k,x,y,r,x0:x,y0:y,vx:0,vy:0,hp:KH[k],t:Math.random()*60|0,st:k==='lon'?'canh':k==='soc'?'ngoi':'bay',face:-1,cd:50+Math.random()*70|0,flash:0,walk:0,box:BX[k],fix:k==='soc',z:k==='soc'?0:rndZ(A.id,x)});
 LV2.hurtFoe=(e,n,dir,big)=>dmgFoe(e,n,dir,big);LV2.hurtBoss=(n,dir,x,y)=>dmgBoss(n,dir,x,y);
 function dmgFoe(e,n,dir,big,o){if(!live(e))return 0;e.flash=6;G.stop=big?5:3;puff(e.x,GY-e.y-e.box[1]*.6,big?8:4,'star');sfx(big?'big':'hit');if(guest()){HT.ev(['f',e.id,n,dir,big?1:0,o?.rope||0]);return 1}
  e.hp-=n;if(e.hp<=0){e.st='di';e.t=0;e.vx=dir*7;e.vy=7;e.face=dir;if(e.k!=='lon'&&e.k!=='soc')for(let i=0;i<5;i++)bit(e.x,e.y+16,'long');sfx(e.k==='lon'?'ut':e.k==='soc'?'squeak':'qua')}
@@ -106,10 +107,19 @@ function dmgBoss(n,dir,x,y,rope){const b=A.boss;if(!b||!bHit(b))return 0;const b
 function hit1(h,n,dir,kd,hi){if(h===G.f[0])return f0hit(n,dir,kd,hi);if(h.hp<=0||h.iv>0)return 0;h.iv=34;HT.ev(['u',h.slot,n,dir,kd||0,hi||0]);return 1}
 const f0hit=(n,dir,kd,hi)=>G.f[0].cap||G.f[0].inv>0?0:hurtHero(n*(G.f[0].horse?.8:1)*(ADV.A&&ADV.A.boss&&ADV.A.boss.st!=='dau'?window.BD||1.9:1),dir,kd,hi);
 const all=()=>[G.f[0],...A.pup.filter(p=>p.on)],alive=()=>all().filter(h=>h.hp>0);
-const near=(x)=>{let m=null,d=1e9;for(const h of alive()){const q=Math.abs(h.x-x);if(q<d){d=q;m=h}}return m||G.f[0]};
-const inBox=(h,x,w,y0,y1)=>Math.abs(h.x-x)<w&&tot(h)<y1&&tot(h)+150*h.c.h>y0;
+const near=(x)=>{let m=null,d=1e9;for(const h of alive()){const q=Math.abs(h.x-x)+(A.zm&&A.ez!=null?Math.abs((h.z||0)-A.ez)*1.5:0);if(q<d){d=q;m=h}}return m||G.f[0]};
+const inBox=(h,x,w,y0,y1)=>!rowOff(h)&&Math.abs(h.x-x)<w&&tot(h)<y1&&tot(h)+150*h.c.h>y0;
 
 // ---------- Địch ----------
+// bước theo hàng người gần nhất; đã lấy đà thì giữ nguyên hàng, nên bước sang bên là né được
+function foeZ(e){if(!A.zm)return foe(e);return inZ(e.z,e.k==='lon'?40:34,()=>{const z=e.z||0,t=near(e.x),T=t.z||0,n=A.shot.length,ad=Math.abs(t.x-e.x),r=foe(e);let v=0;
+ if(e.st==='troi')v=4;else if(e.k==='qua')v=e.st==='bay'?ad<460?1.5:0:e.st==='ngam'&&e.t<24?3.4:0;else if(e.k==='qda')v=e.st==='bay'?.8:0;else if(e.k==='lon')v=(e.st==='canh'||e.st==='gu'&&e.t<27)&&ad<460?1.9:0;
+ if(v)e.z=go1(z,T,v);if(e.k!=='soc'||e.st==='troi')e.z=clz(e.z,e.x);else if(e.st!=='dau')e.z=go1(e.z,0,4);
+ for(const s of A.shot.slice(n)){s.z=e.z;if(s.k==='hat'){s.tz=T;s.vz=Math.max(.6,Math.abs(T-e.z)/32)}}return r})}
+function bossZ(b){if(!A.zm)return boss(b);b.z||=0;inZ(b.z,b.st==='bo'?56:44,()=>{const n=A.shot.length,t=near(b.x),T=t.z||0,s=b.st;boss(b);
+ if(s==='ngam'){if(b.t<(b.hp<b.max*.5?24:36))b.z=go1(b.z,T,3)}else if(s==='cap'){if(b.t<38)b.z=go1(b.z,T,2.4)}else if(s==='bay'||s==='len')b.z=go1(b.z,T,.9);else if(s==='quat'&&b.t<40||['day','thua','lay','bay2','goi','long'].includes(s))b.z=go1(b.z,0,1.6);
+ b.z=clz(b.z,b.x);for(const q of A.shot.slice(n))if(q.k==='lan'){q.z=clz(T,q.x);A.shot.push({...q,x:q.x-b.face*40,z:q.z>-8?q.z-62:q.z+62})}else{q.z=clz(hz(q.x,b.n)*92-54,q.x);A.shot.push({...q,x:q.x+66,z:clz(-16-q.z,q.x)})}})}
+const shotZ=s=>{if(!A.zm)return shot(s);if(s.tz!=null)s.z=go1(s.z,s.tz,s.vz);return inZ(s.z,s.k==='lan'?40:34,()=>shot(s))};
 function foe(e){e.t++;if(e.flash>0)e.flash--;if(e.cd>0)e.cd--;const f=near(e.x),dx=f.x-e.x,ad=Math.abs(dx),Y=tot(f),[a,b]=e.r,ok=A.phase==='play'&&f.hp>0,q=e.k[0]==='q',g=q?0:Math.max(0,floorUnder(e.x,e.y+6));
  const touch=(n,kd,hi)=>{let r=0;if(ok)for(const h of alive())if(inBox(h,e.x,e.box[0]+16,e.y,e.y+e.box[1]))r=hit1(h,n,Math.sign(h.x-e.x)||1,kd,hi)||r;return r};
  if(e.st==='di'){e.x+=e.vx;e.y+=e.vy;e.vy-=q?-.25:.5;if(!q&&e.y<g){e.y=g;e.vy=3.6}return e.t<80}
@@ -137,7 +147,7 @@ function shot(s){s.t++;if(s.k==='lan'){s.vy-=.7;s.x+=s.vx;s.y+=s.vy;s.r2=(s.r2||
  const g=landAt(s.x);if(s.y<g+4&&g>0&&s.y>g-70){if(s.k==='da'){puff(s.x,GY-g-6,5,'#cfc6d8');sfx('lan')}return false}return s.t<240&&s.y>-60}
 const rockBreak=s=>{puff(s.x,GY-s.y,9,'#b9a99a');sfx('big')};
 // đá lăn trên đường đèo: báo trước rồi mới lăn
-function roller(f){const a=near(A.camX||f.x);const on=alive().some(h=>h.x>6560&&h.x<9500)&&!A.lock;if(!on){A.rk=90;return}if(--A.rk>0){if(A.rk===40)A.warn=A.t+40;return}A.rk=170+hz(A.t)*90|0;const x=Math.min(9760,Math.max(...alive().filter(h=>h.x<9600).map(h=>h.x))+640);A.shot.push({k:'lan',x,y:landAt(x)+190,vx:-5.2,vy:0,r:30,dmg:9,t:0});sfx('lan');if(!A.seen.lan){A.seen.lan=1;tip('Đá lăn xuống kìa! Bấm Nhảy để tránh, hoặc vuốt xuống để đỡ.')}}
+function roller(f){const a=near(A.camX||f.x);const on=alive().some(h=>h.x>6560&&h.x<9500)&&!A.lock;if(!on){A.rk=90;return}if(--A.rk>0){if(A.rk===40)A.warn=A.t+40;return}A.rk=170+hz(A.t)*90|0;const x=Math.min(9760,Math.max(...alive().filter(h=>h.x<9600).map(h=>h.x))+640);A.shot.push({k:'lan',x,y:landAt(x)+190,vx:-5.2,vy:0,r:30,dmg:9,t:0,z:a.z||0});sfx('lan');if(!A.seen.lan){A.seen.lan=1;tip(A.zm?'Đá lăn xuống kìa! Bước sang bên hoặc nhảy để tránh.':'Đá lăn xuống kìa! Bấm Nhảy để tránh, hoặc vuốt xuống để đỡ.')}}
 // cá chép nhảy lên khỏi suối
 const CA=[[4960,0],[5260,70],[5480,130],[4760,190]];
 function fish(f){for(const[x,o]of CA){const t=(A.wt+o)%230,u=(t-60)/56;if(u<0||u>1)continue;const y=-40+Math.sin(u*3.14)*190;if(t===60&&Math.abs(f.x-x)<500)sfx('splash');const h=G.f[0];if(h.hp>0&&A.phase==='play'&&inBox(h,x,34,y-18,y+18))f0hit(6,Math.sign(h.x-x)||1,0,0)}}
@@ -152,7 +162,7 @@ function boss(b){b.t++;if(b.flash>0)b.flash--;b.gh=b.gh>b.hp?Math.max(b.hp,b.gh-
  case'goi':if(b.t===12){sfx('dai');say1('GRÉÉÉ!');if(!calm)G.shake=12;for(const s of[-1,1])A.foes.push(Object.assign(mk('qua',cl(f.x+s*330),F+300,[a+20,z-20]),{wv:1,cd:50}))}if(b.t>50)to('bay');break;
  // bổ nhào: bóng đen dưới đất là chỗ nó sắp lao xuống
  case'ngam':face();b.y=lerp(b.y,F+300,.1);if(b.t<(mad?26:38))b.tx=cl(f.x);if(b.t===4)sfx('dai');if(!A.seen.bo2){A.seen.bo2=1;tip('Nó sắp bổ nhào! Chạy khỏi bóng đen, hoặc vuốt lên để che đầu.')}if(b.t>(mad?36:52)){to('bo');b.sx=b.x;b.sy=b.y}break;
- case'bo':{const u=Math.min(1,b.t/15);b.x=lerp(b.sx,b.tx,u);b.y=lerp(b.sy,F,u*u);b.face=Math.sign(b.tx-b.sx)||b.face;if(b.t>=15){sfx('big');if(!calm)G.shake=12;puff(b.x,GY-F-6,12,'#e9d3a8');for(const h of alive())if(Math.abs(h.x-b.x)<96&&tot(h)<F+90)hit1(h,16,Math.sign(h.x-b.x)||1,1,1);if(mad&&!b.dbl){b.dbl=1;to('len2')}else{b.tk=0;to('ket')}}break}
+ case'bo':{const u=Math.min(1,b.t/15);b.x=lerp(b.sx,b.tx,u);b.y=lerp(b.sy,F,u*u);b.face=Math.sign(b.tx-b.sx)||b.face;if(b.t>=15){sfx('big');if(!calm)G.shake=12;puff(b.x,GY-F-6,12,'#e9d3a8');for(const h of alive())if(!rowOff(h)&&Math.abs(h.x-b.x)<96&&tot(h)<F+90)hit1(h,16,Math.sign(h.x-b.x)||1,1,1);if(mad&&!b.dbl){b.dbl=1;to('len2')}else{b.tk=0;to('ket')}}break}
  case'len2':b.y=lerp(b.y,F+290,.16);if(b.t>20){to('ngam');b.t=mad?10:0}break;
  case'ket':if(b.t>(mad?84:110))to('len');break; // mỏ cắm xuống đất, đánh thoải mái
  // quạt cánh: xuống một đầu sân, gió đẩy lùi và đá lăn tới
@@ -160,7 +170,7 @@ function boss(b){b.t++;if(b.flash>0)b.flash--;b.gh=b.gh>b.hp?Math.max(b.hp,b.gh-
  // mưa lông: rơi từ trên cao, che đầu hoặc đứng vào khe
  case'long':{b.y=lerp(b.y,F+270,.08);b.x=lerp(b.x,(a+z)/2,.05);b.face=Math.sign(dx)||1;if(b.t===24){sfx('dai');if(!A.seen.mua){A.seen.mua=1;tip('Mưa lông! Vuốt lên để che đầu.')}}if(b.t>=40&&b.t<(mad?130:100)&&b.t%30===10){const o=hz(b.t+b.n)*120;for(let x=a+40+o;x<z-20;x+=132)A.shot.push({k:'long',x,y:F+430+hz(x)*40,vx:0,vy:-5.4,g:.06,r:14,hi:1,dmg:6,t:0});sfx('gio')}if(b.t>(mad?165:140))to('bay');break}
  // quắp người: lướt ngang sát đất
- case'cap':{if(b.t===1){b.d=f.x>(a+z)/2?1:-1;b.sx=b.d>0?a+70:z-70;sfx('dai');if(!A.seen.cap){A.seen.cap=1;tip('Nó sắp lướt qua quắp người! Nhảy lên cao để tránh.')}}if(b.t<44){b.x=lerp(b.x,b.sx,.11);b.y=lerp(b.y,F+96,.11);b.face=b.d}else if(!b.got){b.x+=b.d*10.5;b.y=lerp(b.y,F+52,.2);for(const h of alive())if(!b.got&&inBox(h,b.x+b.d*20,62,b.y-26,b.y+64)&&A.phase==='play'){const me=h===G.f[0];if(me&&(h.inv>0||h.cap))continue;b.got=me?-1:h.slot;b.t=100;if(me)grabMe();else HT.ev(['c',h.slot])}if(b.d>0?b.x>z-60:b.x<a+60)to('len')}
+ case'cap':{if(b.t===1){b.d=f.x>(a+z)/2?1:-1;b.sx=b.d>0?a+70:z-70;sfx('dai');if(!A.seen.cap){A.seen.cap=1;tip('Nó sắp lướt qua quắp người! Nhảy lên cao để tránh.')}}if(b.t<44){b.x=lerp(b.x,b.sx,.11);b.y=lerp(b.y,F+96,.11);b.face=b.d}else if(!b.got){b.x+=b.d*10.5;b.y=lerp(b.y,F+52,.2);for(const h of alive())if(!b.got&&inBox(h,b.x+b.d*20,62,b.y-26,b.y+64)&&A.phase==='play'){const me=h===G.f[0];if(me&&(h.inv>0||h.buy||h.cap))continue;b.got=me?-1:h.slot;b.t=100;if(me)grabMe();else HT.ev(['c',h.slot])}if(b.d>0?b.x>z-60:b.x<a+60)to('len')}
   else{b.y=lerp(b.y,F+250,.06);b.x=cl(b.x+b.d*1.5);if(b.x>=z-111||b.x<=a+111)b.d*=-1;b.face=b.d;if(b.t>190){b.got=0;to('len')}}if(b.st!=='cap')b.got=0;break}
  case'rot':b.vy-=.7;b.y+=b.vy;if(b.y<=F){if(b.y<F&&!b.land){b.land=1;sfx('big');if(!calm)G.shake=9;puff(b.x,GY-F-4,10,'#e9d3a8')}b.y=F;b.vy=0}if(b.t>(mad?110:135)){b.land=0;to('len')}break;
  case'thua':b.y=Math.max(F,b.y-7);if(b.t===60)talk('thua');break;
@@ -170,7 +180,7 @@ function boss(b){b.t++;if(b.flash>0)b.flash--;b.gh=b.gh>b.hp?Math.max(b.hp,b.gh-
  if(!['dau','day','thua','lay','bay2','het'].includes(b.st)&&alive().some(h=>h.hp<38)&&A.t>(A.qT||0)){A.qT=A.t+760;A.food.push({k:'trai',x:12330+(hz(A.t)-.5)*260,b:F,fl:260});A.say2={t:0,s:hz(A.t,2)>.5?'Mẹ ăn đi!':'Bố ơi cố lên!'};sfx('me')}}
 const wind=d=>{const f=G.f[0];if(f.y<=0&&f.b>TOP)return;if(f.st!=='block')f.x-=-d*1.7};
 function grabMe(){const f=G.f[0];f.cap=1;f.capT=0;f.capN=0;f.in.p=f.in.k=0;set(f,'hurt');f.stun=200;f.horse=0;sfx('hit');tip('Bị quắp rồi! Bấm Đấm thật nhanh để thoát!')}
-function held(f){const b=A.boss,n=f.in;f.capT++;f.t++;if(f.flash>0)f.flash--;if(n.p>7||n.k>7){n.p=n.k=0;f.capN++;sfx('hit');if(b)b.flash=3}for(const k of['u','p','k','s','g','w','v'])if(n[k]>0)n[k]--;
+function held(f){const b=A.boss,n=f.in;if(A.zm)f.z=go1(f.z||0,b.z||0,4);f.capT++;f.t++;if(f.flash>0)f.flash--;if(n.p>7||n.k>7){n.p=n.k=0;f.capN++;sfx('hit');if(b)b.flash=3}for(const k of['u','p','k','s','g','w','v'])if(n[k]>0)n[k]--;
  f.x=b.x+b.face*6;const Y=Math.max(TOP,b.y-150*f.c.h);f.b=TOP;f.y=Math.max(.1,Y-TOP);f.vx=f.vy=0;const free=f.capN>=6;if(free||f.capT>92||!['cap','thua','rot'].includes(b.st)){f.cap=0;set(f,'idle');f.inv=free?50:0;if(free){dmgBoss(10,b.face,b.x,b.y+40);pop('Thoát rồi!',f.x,GY-Y-200,'#9dff8a')}else{hurtHero(12*(window.BD||1.9),b.face,1,0);f.inv=60}}}
 
 // ---------- Hội thoại: mỗi câu [ai nói, lời] ; d đại bàng, k Kiên, t Thuần, q bé Quyết ----------
@@ -182,7 +192,7 @@ function talk(k){A.phase='talk';A.talk={k,i:0,t:0,l:TALK[k]}}
 
 // ---------- Ngựa ----------
 function horse(f){const L=LV2;if(f.horse){if(f.x>L.ride[1]||f.x<L.ride[0]||f.hp<=0){f.horse=0;A.hx=Math.max(L.ride[0]+30,Math.min(L.ride[1]-30,f.x));if(f.x>L.ride[1])tip('Vách đá dựng đứng, ngựa không leo được. Xuống đi bộ thôi!')}
-   else{if(f.y<=0&&Math.abs(f.vx)>2&&A.t%14===0)sfx('clac');if(Math.abs(f.vx)>5)for(const e of A.foes)if(live(e)&&!(e.rm>A.t)&&Math.abs(e.x-f.x-f.face*50)<50&&e.y<tot(f)+110&&e.y+e.box[1]>tot(f)){e.rm=A.t+40;dmgFoe(e,10,f.face,1)}}return}
+   else{if(f.y<=0&&Math.abs(f.vx)>2&&A.t%14===0)sfx('clac');if(Math.abs(f.vx)>5)for(const e of A.foes)if(live(e)&&!(e.rm>A.t)&&!(A.zm&&Math.abs((e.z||0)-(f.z||0))>44)&&Math.abs(e.x-f.x-f.face*50)<50&&e.y<tot(f)+110&&e.y+e.box[1]>tot(f)){e.rm=A.t+40;dmgFoe(e,10,f.face,1)}}return}
   if(A.horse&&f.hp>0&&f.y<=0&&f.x>L.ride[0]+20&&f.x<L.ride[1]-20&&Math.abs(f.x-(A.hx??L.horse))<44&&f.st==='idle'&&!(A.hT>A.t)){f.horse=1;sfx('ngua');A.hx=null;if(!A.seen.ngua){A.seen.ngua=1;tip('Lên ngựa! Ngựa chạy nhanh, húc văng thú dữ và không bị ngã.')}}
   if(!A.horse&&!A.ask&&f.x>L.horse-70&&f.x<L.horse+140&&f.y<=0&&A.phase==='play'){A.ask=1;f.in=newIn();f.vx=0;window.HT?.sellHorse(()=>{A.horse=1;A.hx=null})}}
 
@@ -190,20 +200,24 @@ function horse(f){const L=LV2;if(f.horse){if(f.x>L.ride[1]||f.x<L.ride[0]||f.hp<
 // Đi thì bước đúng vào vết chân người đi trước nên không bao giờ kẹt. Có địch ở gần thì tự lao vào đánh, sức yếu: chừng một phần năm người chơi.
 function aimMate(q,f){const Y=q.yy??0,b=A.boss;let m=null,d=1e9;for(const e of A.foes)if(live(e)&&Math.abs(e.x-f.x)<330){const gr=e.k[0]!=='q'&&Math.abs(e.y-Y)<46,w=Math.abs(e.x-q.x)+(gr?0:160);if(w<d&&(gr?w<300:Math.abs(e.x-q.x)<330&&Math.abs(e.y-Y)<340)){d=w;m={e,gr,x:e.x,y:e.y+e.box[1]*.5,w:e.box[0]}}}
  if(!m&&b&&bHit(b)&&b.y<=TOP+30&&['ket','rot'].includes(b.st)&&Math.abs(Y-TOP)<30)m={b,gr:1,x:b.x,y:b.y+70,w:b.box[0]*.72};return m}
+// đứng lệch hàng với mình cho khỏi che nhau, tới lúc đánh thì bước vào hàng của địch
+function mateZ(m,f,on){if(!A.zm)return;const q=m.f,T=on&&m.tz!=null?m.tz:f.z+(f.z>-8?-34:34);q.z=clz(go1(q.z||0,T,2.4),q.x)}
+const rowNo=(a,b,w=34)=>A.zm&&Math.abs((a.z||0)-(b.z||0))>w;
 function weak(t,n,dir){const s=G.stop,k=G.shake;if(t.b)dmgBoss(n,dir,t.x,t.y);else dmgFoe(t.e,n,dir);G.stop=s;G.shake=k}
 function mateFight(m,f){const q=m.f,Y=q.yy??0;if(m.cd>0)m.cd--;if(m.hp<=0||A.phase!=='play'||f.horse||f.leo)return 0;
  if(q.st==='hurt'){const x=q.x-q.face*3;if(q.t<8&&X.okAt(x,Y))q.x=x;if(q.t>20)set(q,'idle');return 1}
- for(const e of A.foes)if(live(e)&&e.k[0]!=='q'&&e.st!=='troi'&&Math.abs(e.y-Y)<60&&Math.abs(e.x-q.x)<e.box[0]*.72+18){const k=Math.sign(q.x-e.x)||1,x=q.x+k*6;if(X.okAt(x,Y))q.x=x;if(e.st==='lao'){q.face=-k;set(q,'hurt');m.hp=Math.max(5,m.hp-3);sfx('hit');return 1}}
- if(q.st==='atk'){const M=MV[q.mv],t=aimMate(q,f);if(q.t===M.s+2&&t&&t.gr&&Math.abs(t.x-q.x)<t.w+78)weak(t,q.mv[0]==='k'?3:2.2,q.face);if(q.t>M.s+M.a+M.r)set(q,'idle');return 1}
- if(q.st==='nemda'){if(q.t===9){const x=q.x+q.face*34,y=GY-Y-118*q.c.h,t=aimMate(q,f);let vy=-2.6;if(t){const T=Math.max(2,Math.abs(t.x-x)/12);vy=Math.max(-12,Math.min(9,(GY-t.y-y)/T-.13*T))}G.proj.push({k:'da',x,y,vx:q.face*12,vy,g:.26,rot:0,spin:.3*q.face,r:11,life:60,dmg:2.2,yeu:1})}if(q.t>20)set(q,'idle');return 1}
+ for(const e of A.foes)if(live(e)&&e.k[0]!=='q'&&e.st!=='troi'&&Math.abs(e.y-Y)<60&&!rowNo(e,q,28)&&Math.abs(e.x-q.x)<e.box[0]*.72+18){const k=Math.sign(q.x-e.x)||1,x=q.x+k*6;if(X.okAt(x,Y))q.x=x;if(e.st==='lao'){q.face=-k;set(q,'hurt');m.hp=Math.max(5,m.hp-3);sfx('hit');return 1}}
+ if(A.zm){const t=aimMate(q,f);m.tz=t?(t.b||t.e).z||0:null}const same=()=>m.tz==null||!rowNo(q,{z:m.tz},40);
+ if(q.st==='atk'){const M=MV[q.mv],t=aimMate(q,f);if(q.t===M.s+2&&t&&t.gr&&same()&&Math.abs(t.x-q.x)<t.w+78)weak(t,q.mv[0]==='k'?3:2.2,q.face);if(q.t>M.s+M.a+M.r)set(q,'idle');return 1}
+ if(q.st==='nemda'){if(q.t===9){const x=q.x+q.face*34,y=GY-Y-118*q.c.h,t=aimMate(q,f);let vy=-2.6;if(t){const T=Math.max(2,Math.abs(t.x-x)/12);vy=Math.max(-12,Math.min(9,(GY-t.y-y)/T-.13*T))}G.proj.push({k:'da',x,y,vx:q.face*12,vy,g:.26,rot:0,spin:.3*q.face,r:11,life:60,dmg:2.2,yeu:1,...(A.zm?{z:q.z||0,tz:m.tz??q.z??0}:0)})}if(q.t>20)set(q,'idle');return 1}
  if(Math.abs(q.x-f.x)>400||Math.abs(Y-tot(f))>140||Math.abs(floorUnder(q.x,Y+4)-Y)>6||landAt(q.x)<-50&&!LV2.deck.some(d=>d[2]===Y&&q.x>d[0]&&q.x<d[1]))return 0;
  const t=aimMate(q,f);if(!t)return 0;const d=t.x-q.x,s=Math.sign(d)||1,R=t.w+50;q.face=s;
  const gp=q.x-f.x;if(Math.abs(gp)<46&&Math.abs(Y-tot(f))<60){const x=q.x+(Math.sign(gp)||-f.face)*4;if(X.okAt(x,Y)){q.x=x;q.yy=Math.max(0,floorUnder(x,Y+4))}}
  if(!t.gr){if(!(m.cd>0)){m.cd=130+hz(A.t)*60|0;set(q,'nemda');return 1}return Math.abs(d)<260?1:0}
  const go=Math.abs(d)>R+14?s*3.6:Math.abs(d)<R-10?-s*2.4:0,x=q.x+go,stop=go&&(Math.abs(x-f.x)<44&&Math.abs(x-f.x)<Math.abs(q.x-f.x)||!X.okAt(x,Y)||A.lock&&(x<A.lock[0]+30||x>A.lock[1]-30));if(go&&!stop){q.x=x;q.yy=Math.max(0,floorUnder(x,Y+4))}
- if(Math.abs(d)<R+20&&!(m.cd>0)){m.cd=52+hz(A.t,2)*34|0;set(q,'atk',['p1','k1','p2'][m.n=((m.n||0)+1)%3]);sfx('swing')}return 1}
+ if(Math.abs(d)<R+20&&same()&&!(m.cd>0)){m.cd=52+hz(A.t,2)*34|0;set(q,'atk',['p1','k1','p2'][m.n=((m.n||0)+1)%3]);sfx('swing')}return 1}
 function follow(f){const m=A.mate;if(!m)return;const q=m.f,T=A.tr,l=T.at(-1),Y=tot(f),mv=!l||Math.hypot(l[0]-f.x,l[1]-Y)>3;if(mv)T.push([f.x,Y]);q.face0=q.x;q.tx??=q.x;let s=null;
- if(mateFight(m,f)){q.tx=q.x;q.ox=0}else{if(q.st!=='idle')set(q,'idle');
+ YR=A.zm?q.z||0:0;const fg=mateFight(m,f);YR=0;mateZ(m,f,fg);if(fg){q.tx=q.x;q.ox=0}else{if(q.st!=='idle')set(q,'idle');
  if(mv||T.length>24){while(T.length>20)if((s=T.shift())&&T.length>20&&T.length<60)break}else if(T.length>1){const fl=floorUnder(q.tx,q.yy??0);if(fl<-50||(q.yy??0)>fl+4&&T.length>6&&landAt(q.tx)<-50||vineAt(q.tx,q.yy??0))s=T.shift()}
  const far=s&&Math.abs(s[0]-q.tx)>18&&X.okAt(q.tx+Math.sign(s[0]-q.tx)*7,q.yy??0)&&Math.abs(s[1]-(q.yy??0))<60;if(far){T.unshift(s);q.tx+=Math.sign(s[0]-q.tx)*7;q.yy=Math.max(0,floorUnder(q.tx,(q.yy??0)+4))}
  else if(s){q.tx=s[0];q.yy=s[1]}else{const fl=floorUnder(q.tx,(q.yy??0)+2);if(fl>-50&&q.yy>fl)q.yy=Math.max(fl,q.yy-8)}
@@ -223,15 +237,15 @@ LV2.tick=()=>{A=window.ADV.A;const f=G.f[0],gs=guest();A.t++;if(A.tipT>0&&--A.ti
  // khúc gỗ trôi: chở người đứng trên nó
  A.mv=LV2.log.map(([c,am,w,h,sp],i)=>{const x=c+Math.sin(A.wt*sp+i*2)*am,x0=c+Math.sin((A.wt-1)*sp+i*2)*am;if(f.y<=0&&f.b===h&&f.x>x0-w/2-8&&f.x<x0+w/2+8)f.x+=x-x0;return[x-w/2,x+w/2,h]});
  const v=f.hp>0&&!f.horse&&vineAt(f.x,tot(f));f.leo=!!v&&f.y>0;if(v&&f.y>0){f.coy=8;if(f.vy<-2.2)f.vy=-2.2;if(!A.seen.leo||A.tip===''&&A.t%420===0){A.seen.leo=1;tip('Dây leo! Bấm Nhảy liên tục để trèo lên.')}}
- if(f.cap)held(f);else hero(f);if(f.hp>0&&f.rg)f.mt=Math.min(100,f.mt+f.rg);horse(f);if(A.mate)follow(f);if(f.hp>0)f.dn2=0;
+ if(f.cap)held(f);else heroZ(f);if(f.hp>0&&f.rg)f.mt=Math.min(100,f.mt+f.rg);horse(f);if(A.mate)follow(f);if(f.hp>0)f.dn2=0;
  if(coop()&&f.dn2)revive(f);
- for(const p of G.proj){p.life--;p.vx+=p.ax||0;p.x+=p.vx;p.y+=p.vy;p.vy+=p.g||0;p.rot+=p.spin||0;p.seen??=new Set();const y=GY-p.y;
+ for(const p of G.proj){projZ(p,f);p.life--;p.vx+=p.ax||0;p.x+=p.vx;p.y+=p.vy;p.vy+=p.g||0;p.rot+=p.spin||0;p.seen??=new Set();const y=GY-p.y;
   if(p.k==='non'){if(p.ax*p.vx>0&&!p.bk){p.bk=1;p.seen=new Set()}if(p.bk)p.y=lerp(p.y,GY-tot(f)-100,.12);if(p.bk&&Math.abs(p.x-f.x)<34){p.life=0;continue}sweep(f,p.x-30,p.x+30,y-34,y+30,p.dmg*heroMul(f),p.dmg>12,p.seen,Math.sign(p.vx))}
   else if(sweep(f,p.x-p.r,p.x+p.r,y-p.r-10,y+p.r+10,p.dmg*(p.yeu?1:heroMul(f)),0,p.seen,Math.sign(p.vx)))p.life=0;else if(y<landAt(p.x)+6&&landAt(p.x)>0){p.life=0;puff(p.x,p.y,3,'#fff')}
-  for(const s of A.shot)if(!s.boss&&s.k!=='long'&&p.life>0&&Math.hypot(s.x-p.x,s.y-y)<s.r+p.r){s.t=999;s.y=-999;puff(p.x,p.y,5,'star');if(gs)HT.ev(['s',s.id])}}
- G.proj=G.proj.filter(p=>p.life>0);if(A.rope&&++A.rope.t>26)A.rope=null;
+  for(const s of A.shot)if(!s.boss&&s.k!=='long'&&p.life>0&&!rowNo(s,p,50)&&Math.hypot(s.x-p.x,s.y-y)<s.r+p.r){s.t=999;s.y=-999;puff(p.x,p.y,5,'star');if(gs)HT.ev(['s',s.id])}}
+ offZ();G.proj=G.proj.filter(p=>p.life>0);if(A.rope&&++A.rope.t>26)A.rope=null;
  // đòn tay chân cũng đánh vỡ được hạt dẻ, đá
- if(!gs){A.foes=A.foes.filter(foe);if(A.boss&&(A.phase!=='talk'||A.boss.st==='day'))boss(A.boss);for(const s of A.shot)s.id??=A.id++;A.shot=A.shot.filter(shot);if(A.phase==='play')roller(f)}else HT.guestWorld?.(A);if(A.phase==='play')X.shove(f,!gs);
+ if(!gs){A.foes=A.foes.filter(foeZ);if(A.boss&&(A.phase!=='talk'||A.boss.st==='day'))bossZ(A.boss);for(const s of A.shot)s.id??=A.id++;A.shot=A.shot.filter(shotZ);if(A.phase==='play')roller(f)}else HT.guestWorld?.(A);if(A.phase==='play'){A.hz=A.zm?f.z:0;X.shove(f,!gs);A.hz=0;if(A.zm)f.z=clz(f.z,f.x)}
  fish(f);for(const h of A.pup)if(h.iv>0)h.iv--;
  if(gs&&A.boss.st==='quat'&&A.boss.t>40&&f.hp>0&&!f.cap)wind(A.boss.face);
  for(const q of A.bits){q.a++;q.x+=q.vx;q.y+=q.vy;q.vy-=q.k==='long'?.14:.34;q.vx*=.97;if(q.k==='long')q.vy=Math.max(q.vy,-1.4)}A.bits=A.bits.filter(q=>q.a<(q.k==='long'?90:54));
@@ -248,6 +262,7 @@ function revive(f){const n=A.pup.some(h=>h.on&&h.hp>0&&Math.abs(h.x-f.x)<80&&Mat
 function wave(i){const q=LV2.gate[i],c=(q.a+q.b)/2;let j=0;for(const[k,n]of q.w)for(let m=0;m<n;m++,j++){const s=j%2?1:-1,a=q.a-180,b=q.b+180;A.foes.push(Object.assign(k==='lon'?mk('lon',s>0?q.b+120:q.a-120,landAt(c),[Math.max(a,q.a-130),q.b+130]):mk(k,c+s*(520+j*60),landAt(c)+260+j*30,[a+20,b-20]),{wv:1,st:k==='lon'?'gu':'bay',t:-j*24,cd:40+j*40}))}}
 function events(f,gs){const L=LV2,S=A.seen;
  if(!S.di&&A.t===50)tip(coop()?'Cả nhà cùng đi! Ai gục thì đứng cạnh một lúc là đỡ dậy được.':'Nút '+CREW[1-A.who].n+' ở góc phải: bấm để đổi qua lại giữa Kiên và Thuần.',6500);
+ sauTip(f);
  if(f.x>440&&!S.soc){S.soc=1;tip('Sóc ném hạt dẻ từ trên cây! Vuốt lên để che đầu.',5200)}
  if(f.x>1560&&!S.ho){S.ho=1;tip('Coi chừng hố lá! Bấm Nhảy để qua.')}
  if(f.x>2500&&!S.lon){S.lon=1;tip('Lợn rừng con lao tới! Vuốt xuống để đỡ, hoặc nhảy qua.')}
@@ -359,43 +374,46 @@ function ropeD(g,f){const r=A.rope;if(!r)return;const q=ss(r.t/8),x0=f.x+f.face*
 LV2.draw=g=>{A=window.ADV.A;const f=G.f[0],land=cw>ch,asp=cw/ch,B=A.boss,bossOn=A.lock===LV2.arena||A.lock&&A.lock[0]===LV2.arena[0],vw0=land?Math.max(bossOn?900:820,(bossOn?560:500)*asp):bossOn?690:620,vw=(A.vw=lerp(A.vw||vw0,vw0,.06))/ZOOM.v;if(Math.abs(f.vx)>1)PAN.x*=.92,PAN.y*=.9;
  const dz=land?70:34,look=bossOn&&B&&B.st!=='dau'&&!land?f.x+Math.max(-vw*.3,Math.min(vw*.3,(B.x-f.x)*.5)):f.x+f.face*(land?60:70);if(!paused){const d=look-A.cam;if(Math.abs(d)>dz)A.cam+=(d-Math.sign(d)*dz)*.11}
  const mg=land?240:50;let lo=-mg-60+vw/2,hi=LV2.len+mg-vw/2;if(A.lock){const[a,b]=A.lock;if(b-a+mg*2<=vw)lo=hi=(a+b)/2;else{lo=a-mg+vw/2;hi=b+mg-vw/2}}const want=Math.max(lo,Math.min(hi,A.cam));A.cx??=want;if(Math.abs(want-A.cx)>1400)A.cx=want;A.cx+=Math.max(-44,Math.min(44,want-A.cx))*.35;if(!A.lock&&Math.abs(want-A.cx)<22)A.cx=want;
- const Yc=f.leo||f.y>170?tot(f)-60:Math.max(0,f.b),cyT=bossOn?TOP:Yc*(land?.9:.86);A.cy=lerp(A.cy??cyT,cyT,paused?0:.07);PAN.x=Math.max(-500,Math.min(500,PAN.x));PAN.y=Math.max(-60,Math.min(160,PAN.y));setView(g,A.cx-PAN.x,vw,(land?96:150)/Math.sqrt(ZOOM.v)-PAN.y-A.cy);const{x0,y0,vh}=view,bot=y0+vh+10;
- sky(g,A.cx);
+ const Yc=f.leo||f.y>170?tot(f)-60:Math.max(0,f.b),cyT=bossOn?TOP:Yc*(land?.9:.86);A.cy=lerp(A.cy??cyT,cyT,paused?0:.07);PAN.x=Math.max(-500,Math.min(500,PAN.x));PAN.y=Math.max(-60,Math.min(160,PAN.y));setView(g,A.cx-PAN.x,vw,(land?A.zm?112:96:150)/Math.sqrt(ZOOM.v)-PAN.y-A.cy);const{x0,y0,vh}=view,bot=y0+vh+10;
+ const zm=A.zm,{at,flush}=layers(g,zm),Lh=x=>Math.max(0,landAt(x)),back=fn=>{g.save();if(zm)g.translate(0,-BK);fn();g.restore()};
+ back(()=>{sky(g,A.cx);if(zm){const w=A.cx<4550,y=GY-Math.max(0,GY+100-y0-vh)*.82+(w?14:38);g.fillStyle=w?'#4f9e4a':'#5d8d74';g.fillRect(x0-10,y,vw+20,Math.max(60,bot+BK-y))}})
+ ;if(zm)groundZ(g,x0,vw,bot,LV2.land,t=>t==='r'?[dr(),['#b98a5c','#a87748','#96683d'],'#5d3c26']:[da(),['#c2b6aa','#b0a398','#9d9086'],'#655a54']);back(()=>{
  // rừng gần: cây to sau lưng
  for(const x of TREES)if(vis(x,190))g.drawImage(bigTree(),x-150,GY-landAt(x)-424,300,430);for(const x of PINES)if(vis(x,90))g.drawImage(PINE(),x-60,GY-landAt(x)-224,120,230);
- cave(g);for(let i=1;i<LV2.land.length;i++){const a=LV2.land[i-1][1],b=LV2.land[i][0];if(b-a<4||b<x0||a>x0+vw)continue;if(a===4560)water(g,a,b,bot);else chasm(g,a,b,bot)}
- for(const d of LV2.deck)deck(g,d);gnd(g,x0,vw,bot);
- for(const[a,b]of[[1700,1805],[3420,3530]])if(vis((a+b)/2))leafHole(g,a,b);for(const v of LV2.vine)if(vis(v[0]))vineD(g,v);
- for(const q of CA){const t=(A.wt+q[1])%230,x=q[0];if(!vis(x))continue;if(t>24&&t<62)for(let i=0;i<2;i++){g.beginPath();g.ellipse(x,GY+36,14+(t-24+i*12)*.7,5,0,0,7);g.lineWidth=3;g.strokeStyle='#fff';g.stroke()}const u=(t-60)/56;if(u>=0&&u<=1){g.save();g.translate(x,GY+40-Math.sin(u*3.14)*190);g.rotate((u<.5?-1:1)*(1-Math.sin(u*3.14))*1.2);blob(g,'M26 0Q8 -18 -14 -4L-32 -15L-28 0L-32 15L-14 4Q8 18 26 0Z','#ff8a4a',3);blob(g,'M-2 -9Q4 -20 12 -10Z','#ffb06a',2);dot(g,16,-3,3,'#fff');dot(g,17,-3,1.7,INK);line(g,[[-6,-6],[-6,6]],2.4,'#ffd0a0');line(g,[[2,-8],[2,8]],2.4,'#ffd0a0');g.restore()}}
- if(A.mv)for(const m of A.mv)if(vis((m[0]+m[1])/2))logD(g,m);
- if(vis(140,200))X.gate(g,140,'Bìa rừng','#4f9a45');if(vis(5760,150)){const Y=GY;line(g,[[5760,Y],[5760,Y-96]],11,INK);line(g,[[5760,Y],[5760,Y-96]],6,'#a8693a');blob(g,`M5700 ${Y-132}L5806 ${Y-132}L5834 ${Y-110}L5806 ${Y-88}L5700 ${Y-88}Z`,'#f2dcae',3);g.font='800 17px "Be Vietnam Pro",sans-serif';g.textAlign='center';g.fillStyle=INK;g.fillText('Lên núi',5758,Y-104)}
+ cave(g);});const gap=()=>{for(let i=1;i<LV2.land.length;i++){const a=LV2.land[i-1][1],b=LV2.land[i][0];if(b-a<4||b<x0||a>x0+vw)continue;if(a===4560)water(g,a,b,bot+(zm?BK:0));else chasm(g,a,b,bot+(zm?BK:0))}};back(gap);
+ for(const d of LV2.deck)if(vis((d[0]+d[1])/2,260))at(0,(d[0]+d[1])/2,()=>deck(g,d),d[2]);if(!zm)gnd(g,x0,vw,bot);
+ for(const[a,b]of[[1700,1805],[3420,3530]])if(vis((a+b)/2)){if(zm)for(const z of[38,8,-22,-50])at(z,(a+b)/2,()=>leafHole(g,a,b));else leafHole(g,a,b)}for(const v of LV2.vine)if(vis(v[0]))at(3,v[0],()=>vineD(g,v),v[1]);
+ for(const q of CA)at(-1,q[0],()=>{const t=(A.wt+q[1])%230,x=q[0];if(!vis(x))return;if(t>24&&t<62)for(let i=0;i<2;i++){g.beginPath();g.ellipse(x,GY+36,14+(t-24+i*12)*.7,5,0,0,7);g.lineWidth=3;g.strokeStyle='#fff';g.stroke()}const u=(t-60)/56;if(u>=0&&u<=1){g.save();g.translate(x,GY+40-Math.sin(u*3.14)*190);g.rotate((u<.5?-1:1)*(1-Math.sin(u*3.14))*1.2);blob(g,'M26 0Q8 -18 -14 -4L-32 -15L-28 0L-32 15L-14 4Q8 18 26 0Z','#ff8a4a',3);blob(g,'M-2 -9Q4 -20 12 -10Z','#ffb06a',2);dot(g,16,-3,3,'#fff');dot(g,17,-3,1.7,INK);line(g,[[-6,-6],[-6,6]],2.4,'#ffd0a0');line(g,[[2,-8],[2,8]],2.4,'#ffd0a0');g.restore()}});
+ if(A.mv)for(const m of A.mv)if(vis((m[0]+m[1])/2))at(0,(m[0]+m[1])/2,()=>logD(g,m));
+ const hx=LV2.horse;back(()=>{if(vis(140,200))X.gate(g,140,'Bìa rừng','#4f9a45');if(vis(5760,150)){const Y=GY;line(g,[[5760,Y],[5760,Y-96]],11,INK);line(g,[[5760,Y],[5760,Y-96]],6,'#a8693a');blob(g,`M5700 ${Y-132}L5806 ${Y-132}L5834 ${Y-110}L5806 ${Y-88}L5700 ${Y-88}Z`,'#f2dcae',3);g.font='800 17px "Be Vietnam Pro",sans-serif';g.textAlign='center';g.fillStyle=INK;g.fillText('Lên núi',5758,Y-104)}
  flag(g,1);flag(g,2);
  // quán ngựa
- const hx=LV2.horse;if(vis(hx,260)){const Y=GY;for(const x of[hx+30,hx+190]){line(g,[[x,Y],[x,Y-150]],11,INK);line(g,[[x,Y],[x,Y-150]],6,'#a8693a')}blob(g,`M${hx+4} ${Y-142}L${hx+110} ${Y-196}L${hx+216} ${Y-142}Z`,'#e2b45c',3.2);g.beginPath();g.roundRect(hx+56,Y-140,108,28,6);g.lineWidth=5;g.strokeStyle=INK;g.stroke();g.fillStyle='#fff6e6';g.fill();g.font='800 15px "Be Vietnam Pro",sans-serif';g.textAlign='center';g.fillStyle=INK;g.fillText('Quán ngựa',hx+110,Y-121);man(g,LANG[3],hx+150,stand(tick/60),-1,'win',{hat:'non'})}
- const hs=f.horse?null:A.horse||f.x<9800?(A.hx??hx):null;if(hs!=null&&vis(hs)){g.save();g.translate(hs,GY-landAt(hs));dot(g,0,3,62,'#1a0a2045',9);g.scale(A.horse?1:1,1);drawHorse(g,{});g.restore();if(!A.horse&&A.ask)0}
- for(const q of A.chest)if(vis(q.x))chest(g,q.x,GY-q.b,.62,q.o?1:0);
- for(const q of A.food)if(!q.got&&vis(q.x)){const y=GY-q.b-(q.fl||0)-32+Math.sin(tick*.08+q.x)*5;dot(g,q.x,y,35,'#fff6a855');prop(g,q.k,q.x,y,0,1.05)}
- for(const q of A.clue)if(!q.got&&vis(q.x)){const y=GY-q.b-40+Math.sin(tick*.07+q.x)*5;for(let i=0;i<8;i++){const a=i*.785+tick*.02;line(g,[[q.x+Math.cos(a)*36,y+Math.sin(a)*36],[q.x+Math.cos(a)*46,y+Math.sin(a)*46]],4,'#ffe36e')}dot(g,q.x,y,33,'#fff6a888');prop(g,q.k,q.x,y,Math.sin(tick*.05)*.12,1)}
+ if(vis(hx,260)){const Y=GY;for(const x of[hx+30,hx+190]){line(g,[[x,Y],[x,Y-150]],11,INK);line(g,[[x,Y],[x,Y-150]],6,'#a8693a')}blob(g,`M${hx+4} ${Y-142}L${hx+110} ${Y-196}L${hx+216} ${Y-142}Z`,'#e2b45c',3.2);g.beginPath();g.roundRect(hx+56,Y-140,108,28,6);g.lineWidth=5;g.strokeStyle=INK;g.stroke();g.fillStyle='#fff6e6';g.fill();g.font='800 15px "Be Vietnam Pro",sans-serif';g.textAlign='center';g.fillStyle=INK;g.fillText('Quán ngựa',hx+110,Y-121);man(g,LANG[3],hx+150,stand(tick/60),-1,'win',{hat:'non'})}});
+ const hs=f.horse?null:A.horse||f.x<9800?(A.hx??hx):null;if(hs!=null&&vis(hs))at(16,hs,()=>{g.save();g.translate(hs,GY-landAt(hs));dot(g,0,3,62,'#1a0a2045',9);g.scale(A.horse?1:1,1);drawHorse(g,{});g.restore();},Lh(hs));
+ for(const q of A.chest)if(vis(q.x))at(-1,q.x,()=>chest(g,q.x,GY-q.b,.62,q.o?1:0),q.b);
+ for(const q of A.food)if(!q.got&&vis(q.x))at(-2,q.x,()=>{const y=GY-q.b-(q.fl||0)-32+Math.sin(tick*.08+q.x)*5;dot(g,q.x,y,35,'#fff6a855');prop(g,q.k,q.x,y,0,1.05)},q.b);
+ for(const q of A.clue)if(!q.got&&vis(q.x))at(-2,q.x,()=>{const y=GY-q.b-40+Math.sin(tick*.07+q.x)*5;for(let i=0;i<8;i++){const a=i*.785+tick*.02;line(g,[[q.x+Math.cos(a)*36,y+Math.sin(a)*36],[q.x+Math.cos(a)*46,y+Math.sin(a)*46]],4,'#ffe36e')}dot(g,q.x,y,33,'#fff6a888');prop(g,q.k,q.x,y,Math.sin(tick*.05)*.12,1)},q.b);
  const foe1=(x,y,face,fl,fn)=>{g.save();g.translate(x+(fl?(tick%2?3:-3):0),GY-y);g.scale(face,1);fn();g.restore()};
- if(B&&B.st!=='het'&&vis(B.x,360)){if(B.st==='ngam'){const q=Math.min(1,B.t/24);g.globalAlpha=.35+.25*Math.sin(tick*.5);dot(g,B.tx,GY-TOP+8,100*q,'#ff4b3e',13*q);g.globalAlpha=.6;dot(g,B.tx,GY-TOP+8,80*q,'#1a0a20',10*q);g.globalAlpha=1}else if(B.st!=='dau'&&B.st!=='day'){const s=Math.max(.4,1-(B.y-TOP)/420);dot(g,B.x,GY-TOP+6,105*s,'#1a0a2050',12*s)}
-  const Y=B.st==='dau'||B.st==='day'?TOP+(B.st==='day'?Math.max(0,250-B.t*7):250):B.y;foe1(B.x+(B.st==='dau'?150:0),Y,B.face,B.flash,()=>{if(B.flash>3)g.globalAlpha=.7;bossD(g,B)})}
- for(const e of A.foes)if(vis(e.x)){const gr=Math.max(0,floorUnder(e.x,e.y+6));if(e.st!=='di')dot(g,e.x,GY-gr+5,e.box[0]*.9,'#1a0a2040',6);if(['ngam','gu'].includes(e.st)&&e.t<40){const y=GY-e.y-e.box[1]-26;g.font='34px Bangers,sans-serif';g.textAlign='center';g.lineWidth=8;g.strokeStyle=INK;g.strokeText('!',e.x,y);g.fillStyle='#ff4b3e';g.fillText('!',e.x,y)}
+ if(B&&B.st!=='het'&&vis(B.x,360))at(B.z,B.x,()=>{if(B.st==='ngam'){const q=Math.min(1,B.t/24);g.globalAlpha=.35+.25*Math.sin(tick*.5);dot(g,B.tx,GY-TOP+8,100*q,'#ff4b3e',13*q);g.globalAlpha=.6;dot(g,B.tx,GY-TOP+8,80*q,'#1a0a20',10*q);g.globalAlpha=1}else if(B.st!=='dau'&&B.st!=='day'){const s=Math.max(.4,1-(B.y-TOP)/420);dot(g,B.x,GY-TOP+6,105*s,'#1a0a2050',12*s)}
+  const Y=B.st==='dau'||B.st==='day'?TOP+(B.st==='day'?Math.max(0,250-B.t*7):250):B.y;foe1(B.x+(B.st==='dau'?150:0),Y,B.face,B.flash,()=>{if(B.flash>3)g.globalAlpha=.7;bossD(g,B)})},TOP);
+ for(const e of A.foes)if(vis(e.x))at(e.z,e.x,()=>{const gr=Math.max(0,floorUnder(e.x,e.y+6));if(e.st!=='di')dot(g,e.x,GY-gr+5,e.box[0]*.9,'#1a0a2040',6);if(['ngam','gu'].includes(e.st)&&e.t<40){const y=GY-e.y-e.box[1]-26;g.font='34px Bangers,sans-serif';g.textAlign='center';g.lineWidth=8;g.strokeStyle=INK;g.strokeText('!',e.x,y);g.fillStyle='#ff4b3e';g.fillText('!',e.x,y)}
   foe1(e.x,e.y,e.face,e.flash,()=>{g.scale(1.14,1.14);if(e.st==='di')g.globalAlpha=Math.max(0,1-e.t/80);if(e.st==='troi'&&e.t>8){g.rotate(Math.sin(tick*.6)*.1)}(e.k==='soc'?socD:e.k==='lon'?lonD:crowD)(g,e);if(e.st==='troi')for(const y of[-14,-26]){g.beginPath();g.ellipse(0,y,e.box[0]*.7,7,0,0,7);g.lineWidth=7;g.strokeStyle=INK;g.stroke();g.lineWidth=4;g.strokeStyle='#dba85a';g.stroke()}});
-  if(e.k==='qda'&&e.st==='bay'&&e.cd<40){g.save();g.translate(e.x+4,GY-e.y+16);blob(g,'M-14 4L-13 -7L-4 -13L8 -12L14 -2L10 9L-3 13Z','#9a8f8a',3);g.restore()}}
- if(A.mate&&A.mate.hp>0&&A.phase!=='win'){const q=A.mate.f;one(g,q);if(!land||vw>0)nameTag(g,q.x,GY-tot(q)-205*q.c.h-(q.horse?58:0),q.nm,A.mate.hp,'#fff')}
- for(const h of A.pup)if(h.on&&vis(h.x,200)){if(h.hp<=0&&h.st!=='down')h.st='down';one(g,h);nameTag(g,h.x,GY-tot(h)-(h.hp>0?208*h.c.h+(h.horse?58:0):80),h.nm,h.hp,'#8fe3ff');for(const p of h.pj||[])projD(g,{k:p[0]?'non':'da',x:p[1],y:p[2],rot:tick*.3,r:14})}
- const kx=vw/cw,hh=f.c.h/kx,XX=(f.x-x0)/kx,YY=(GY-tot(f)-y0)/kx;f.sb=[XX-34*hh,XX+34*hh,YY-190*hh,YY-10*hh];
- if(!(f.inv>0&&f.st!=='down'&&tick%8<3)){const iv=f.inv;f.inv=0;if(A.phase==='win'){const j=Math.abs(Math.sin(A.pt*.13))*26;g.save();g.translate(0,-f.b);man(g,f.c,f.x,yay(tick/60),1,'win',{y:j});g.restore();if(A.mate){g.save();g.translate(0,-TOP);man(g,A.mate.f.c,f.x-86,yay(tick/60,2),1,'win',{y:26-j});g.restore()}}else one(g,f);f.inv=iv}
- if(A.talk?.k==='gap'||A.phase==='win'){const q=ss((A.boss.t-60)/40),x=lerp(12330,f.x+66,A.phase==='win'||A.boss.t>100?1:q),y=lerp(GY-TOP-214,GY-TOP,q)-Math.abs(Math.sin(tick*.14))*12;kidD(g,x,y-4,1.1,0,1,-1);if(A.phase==='win')love(g,f.x+30,GY-TOP-200,tick/60,6)}
- if(f.dn2&&coop()&&A.rev>0){g.beginPath();g.arc(f.x,GY-tot(f)-110,24,-1.57,-1.57+6.28*A.rev/110);g.lineWidth=9;g.strokeStyle='#5fd07a';g.stroke()}
- for(const p of G.proj)projD(g,p);ropeD(g,f);for(const s of A.shot)if(vis(s.x))shotD(g,s);
- if(A.lock)for(const x of A.lock){const b=landAt(x);g.save();g.translate(0,-Math.max(0,b));fence(g,x);g.restore()}
+  if(e.k==='qda'&&e.st==='bay'&&e.cd<40){g.save();g.translate(e.x+4,GY-e.y+16);blob(g,'M-14 4L-13 -7L-4 -13L8 -12L14 -2L10 9L-3 13Z','#9a8f8a',3);g.restore()}},Math.max(0,floorUnder(e.x,e.y+6)));
+ if(A.mate&&A.mate.hp>0&&A.phase!=='win'){const q=A.mate.f;at(q.z,q.x,()=>{one(g,q);nameTag(g,q.x,GY-tot(q)-205*q.c.h-(q.horse?58:0),q.nm,A.mate.hp,'#fff')},q.b)}
+ for(const h of A.pup)if(h.on&&vis(h.x,200)){if(h.hp<=0&&h.st!=='down')h.st='down';at(h.z,h.x,()=>{one(g,h);nameTag(g,h.x,GY-tot(h)-(h.hp>0?208*h.c.h+(h.horse?58:0):80),h.nm,h.hp,'#8fe3ff')},h.b);for(const p of h.pj||[])at(p[3],p[1],()=>projD(g,{k:p[0]?'non':'da',x:p[1],y:p[2],rot:tick*.3,r:14}),GY-p[2])}
+ const kx=vw/cw,hh=f.c.h/kx,XX=(f.x-x0)/kx,YY=(GY-tot(f)-(zm?f.z:0)-y0)/kx;f.sb=[XX-34*hh,XX+34*hh,YY-190*hh,YY-10*hh];
+ if(!(f.inv>0&&f.st!=='down'&&tick%8<3))at(f.z,f.x,()=>{const iv=f.inv;f.inv=0;if(A.phase==='win'){const j=Math.abs(Math.sin(A.pt*.13))*26;g.save();g.translate(0,-f.b);man(g,f.c,f.x,yay(tick/60),1,'win',{y:j});g.restore();if(A.mate){g.save();g.translate(0,-TOP);man(g,A.mate.f.c,f.x-86,yay(tick/60,2),1,'win',{y:26-j});g.restore()}}else one(g,f);f.inv=iv},Math.max(0,f.b));
+ if(A.talk?.k==='gap'||A.phase==='win')at(f.z-1,f.x,()=>{const q=ss((A.boss.t-60)/40),x=lerp(12330,f.x+66,A.phase==='win'||A.boss.t>100?1:q),y=lerp(GY-TOP-214,GY-TOP,q)-Math.abs(Math.sin(tick*.14))*12;kidD(g,x,y-4,1.1,0,1,-1);if(A.phase==='win')love(g,f.x+30,GY-TOP-200,tick/60,6)},TOP);
+ if(f.dn2&&coop()&&A.rev>0)at(f.z-1,f.x,()=>{g.beginPath();g.arc(f.x,GY-tot(f)-110,24,-1.57,-1.57+6.28*A.rev/110);g.lineWidth=9;g.strokeStyle='#5fd07a';g.stroke()},Math.max(0,f.b));
+ for(const p of G.proj)at(p.z??f.z,p.x,()=>projD(g,p),GY-p.y);if(A.rope)at(f.z-1,f.x,()=>ropeD(g,f),Math.max(0,f.b));for(const s of A.shot)if(vis(s.x))at(s.z,s.x,()=>shotD(g,s),s.k==='lan'?Lh(s.x):s.y);
+ if(A.lock)for(const x of A.lock){if(zm){fenceZ(g,x,at,Lh(x));continue}const b=landAt(x);g.save();g.translate(0,-Math.max(0,b));fence(g,x);g.restore()}
+ flush();
  if(A.warn>A.t){const X1=x0+vw-60,Y1=y0+vh*.36;g.font='64px Bangers,sans-serif';g.textAlign='center';g.lineWidth=12;g.strokeStyle=INK;if(tick%14<9){g.strokeText('!',X1,Y1);g.fillStyle='#ff4b3e';g.fillText('!',X1,Y1)}}
- if(B&&B.st==='quat'&&B.t>40)for(let i=0;i<9;i++){const u=(tick*.03+hz(i))%1,x=B.x+B.face*(60+u*760),y=GY-TOP-20-hz(i,2)*190;g.globalAlpha=.7*(1-u);line(g,[[x,y],[x+B.face*70,y]],5,'#fff');g.globalAlpha=1}
+ if(B&&B.st==='quat'&&B.t>40)for(let i=0;i<9;i++){const u=(tick*.03+hz(i))%1,x=B.x+B.face*(60+u*760),y=GY-TOP+(zm?36:-20)-hz(i,2)*(zm?250:190);g.globalAlpha=.7*(1-u);line(g,[[x,y],[x+B.face*70,y]],5,'#fff');g.globalAlpha=1}
  for(const q of A.bits){const y=GY-q.y,a=q.a;g.globalAlpha=Math.max(0,Math.min(1,(q.k==='long'?90:54)/12-a/12));if(q.k==='rom'){g.save();g.translate(q.x,y);g.rotate(q.r+a*.2);line(g,[[-9*q.s,0],[9*q.s,0]],4,'#f2b632');g.restore()}else if(q.k==='nuoc')dot(g,q.x,y,6*q.s,'#bfefff');else if(q.k==='xu')prop(g,'xu',q.x,y,0,.7);else prop(g,'feather',q.x,y,q.r+Math.sin(a*.15),.4*q.s)}g.globalAlpha=1;
  for(const d of G.dust){d.a++;d.x+=d.vx;d.y+=d.vy;d.vy+=.4;d.c==='star'?prop(g,'star',d.x,d.y,d.a*.2+d.r,.8*(1-d.a/26)):dot(g,d.x,d.y,Math.max(.1,7*(1-d.a/26)),d.c)}G.dust=G.dust.filter(d=>d.a<26);
- const hy=GY-tot(f)-205*f.c.h-(f.horse?58:0);
- if(A.talk&&A.talk.t>8&&A.talk.i<A.talk.l.length){const[w,t]=A.talk.l[A.talk.i],wi=w==='k'?0:1,q=A.mate?.f;if(w==='d')bub(g,B.x+B.face*40,GY-(B.st==='day'?TOP:B.y)-205,t);else if(w==='q')bub(g,f.x+66,GY-TOP-90,t);else{const h=coop()?all().find(h=>h.nm===CREW[wi].n)||f:wi===A.who||!(A.mate.hp>0)?f:q;bub(g,h.x,GY-tot(h)-205*h.c.h,t)}}
+ const hy=GY-tot(f)-(zm?f.z:0)-205*f.c.h-(f.horse?58:0);
+ if(A.talk&&A.talk.t>8&&A.talk.i<A.talk.l.length){const[w,t]=A.talk.l[A.talk.i],wi=w==='k'?0:1,q=A.mate?.f;if(w==='d')bub(g,B.x+B.face*40,GY-(B.st==='day'?TOP:B.y)-(B.z||0)-205,t);else if(w==='q')bub(g,f.x+66,GY-TOP-90,t);else{const h=coop()?all().find(h=>h.nm===CREW[wi].n)||f:wi===A.who||!(A.mate.hp>0)?f:q;bub(g,h.x,GY-tot(h)-(zm?h.z||0:0)-205*h.c.h,t)}}
  else if(A.say)bub(g,f.x+f.face*10,hy,A.say.s);if(A.say2)bub(g,12330,GY-TOP-300,A.say2.s);if(A.far&&A.far.t<200&&!A.boss&&A.phase==='play'){A.far.t++;bub(g,x0+vw-130,y0+vh*.3,'Mẹ ơi! Bố ơi!')}
  g.setTransform(dpr,0,0,dpr,0,0);drawPops(g,p=>[(p.x-x0)/kx,(p.y-y0)/kx],cw,topPad());
  if(A.phase==='play'&&!A.lock&&f.hp>0&&tick%60<38){g.save();g.translate(cw-44-INS.r,ch*.42);g.lineJoin='round';blob(g,'M-20 -9L2 -9L2 -22L24 0L2 22L2 9L-20 9Z','#ffd23f',3);g.restore()}};
