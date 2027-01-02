@@ -21,10 +21,10 @@ export const KIEU = [
     xu: () => { const o = doc('sanDauSungChiSo'); return [[n(o.w), 30], [n(o.p) + n(o.b), 2]]; },
   }] },
   { id: 'danh-nhau', ten: 'Đánh nhau', mau: '#d92b34', tro: [{
-    // Trò này đang mang tên thật người nhà nên chưa có địa chỉ ở đây: ai trong nhà thì dán link vào máy mình một lần.
-    id: 'danh-nhau', ten: 'Đánh nhau cả nhà', kin: 1, moi: c => '#phong-' + c, online: 'Trong game, bấm Qua mạng rồi tạo phòng.',
-    ta: 'Võ đài tung chiêu. Chỉ mở cho người trong nhà.',
-    map: [], xu: () => [[n(doc('dccn2d-save').earned), .25]], chuanBi() {},
+    // Bản mẫu nằm trong thư mục dau/, tên nhân vật do người chơi tự đặt (dau/ten.js).
+    id: 'danh-nhau', ten: 'Đại chiến cả nhà', url: GOC + 'to-cu/dau/', moi: c => '#phong-' + c, online: 'Trong game, bấm Qua mạng rồi tạo phòng.',
+    ta: 'Võ đài tung chiêu và vượt ải. Bấm Đặt tên cả nhà trong game để đổi tên mọi nhân vật.',
+    map: [], xu: () => [[n(doc('tcdau-save').earned), .25]], chuanBi() {},
   }] },
   { id: 'lam-banh', ten: 'Làm bánh', mau: '#e0457b', tro: [{
     id: 'tiem-banh', ten: 'Tiệm bánh bốn mùa', url: GOC + 'tiem-banh/', moi: c => '#phong=' + c, online: 'Trong game, bấm Cuộc thi rồi Tạo phòng mới.',

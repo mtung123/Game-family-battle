@@ -8,5 +8,6 @@ Trang tĩnh, không cần bước build. Mở bằng một máy chủ web bất 
 - `js/mang.js`, `js/nhom.js`: nối các máy cùng mã tổ qua trạm MQTT công cộng, tin khoá bằng AES-GCM.
 - `js/sanh.js`, `js/app.js`: sảnh 3D và giao diện.
 - `nv/`: nhân vật và đồ đeo, chép từ bản 3D của game đánh nhau, đã bỏ tên và khuôn mặt riêng của từng người. `nv/doi.js` là danh sách đồ và giá.
+- `dau/`: bản mẫu của game đánh nhau cả nhà, chép từ bản 3D ở gốc kho và đã thay hết tên. `dau/ten.js` giữ tên người chơi tự đặt, `dau/nha.js` là bảng đặt tên. Bản lưu dùng khoá `tcdau-…`, phòng mạng tách riêng với bản gốc.
 
 Trang công khai: chỉ dùng biệt danh, không ghi tên thật của ai vào mã, chú thích hay dữ liệu.
