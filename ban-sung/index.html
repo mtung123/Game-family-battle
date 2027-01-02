@@ -1466,7 +1466,7 @@ function goWave(n){ initAudio(); goFull(); startWaves(n); }
 
 // ================= loạn đấu: ai cũng đánh ai =================
 // Bị hạ thì 3 giây sau hồi sinh. Ai hạ được 10 lần trước là thắng, hết 5 phút thì ai hạ nhiều hơn thắng.
-const FF_GOAL=10, FF_TIME=300, FF_BACK=3, FF_PAY=15;
+const FF_GOAL=10, FF_TIME=300, FF_BACK=3, FF_PAY=15, FF_WIN=5000;
 const FF_COL=[0xff7b00,0xa855f7,0xec4899,0x22c55e,0xeab308,0xef4444,0x6366f1,0x92400e,0x475569], FF_NAME=['Cam','Tím','Hồng','Lục','Vàng'];
 let FF=null;
 function ffOff(){ if(!FF) return; FF=null; B.team=1; B.net=false; B.mat.color.setHex(0xff7b00); if(B.tag){ B.model.remove(B.tag); B.tag.material.map.dispose(); B.tag=null; } $('foeName').textContent='Rô-bốt'; hudCache=''; }
@@ -1505,7 +1505,7 @@ function ffHUD(){
 }
 function ffOver(){
   const l=ffRank(), win=l[0].me && (!l[1] || l[0].k>l[1].k), tie=!win && l[0].k===(l.find(x=>x.me)||{}).k; state='over'; firing=false; document.body.classList.remove('play'); $('pauseBox').classList.add('hide'); if(document.pointerLockElement) document.exitPointerLock();
-  earn(win?winPay():PAY.matchLose); quest('play'); if(win) quest('match'); statEnd(win); sfx(win?'win':'lose');
+  earn(win?(!NET && DIFF[pref.d].noob?winPay():FF_WIN):PAY.matchLose); quest('play'); if(win) quest('match'); statEnd(win); sfx(win?'win':'lose');
   $('endT').textContent=win?'Bạn thắng loạn đấu!':tie?'Hoà nhau ở hạng nhất!':l[0].name+' thắng loạn đấu'; $('endS').textContent=l.map((x,i)=>`${i+1}. ${x.name} ${x.k}`).join(' · ');
   $('endC').textContent=NET?netAgainText(NET.M):`Trận này được ${soXu(matchCoins)} xu, đang có ${soXu(bank.coins)} xu`; endStats();
 }
@@ -1560,7 +1560,7 @@ function closePrep(){ if(!prepKind) return; const k=prepKind; prepKind=''; $('pr
 function paintPrep(){
   const k=prepKind, c=waveCheck(), host=!NET||NET.host, chip=(a,v,t,on)=>`<button class="chip" data-${a}="${v}" aria-pressed="${on}">${t}</button>`;
   $('prepT').textContent=k==='wave'?'Chế độ làn sóng':k==='net'?'Chọn đồ của bạn':pref.g?'Loạn đấu với rô-bốt':'Tập với rô-bốt';
-  $('prepS').textContent=k==='wave'?`Cứ qua 10 đợt được 1.000 xu. Đợt 50 và 100 có boss khổng lồ. ${waveBest?`Kỷ lục: qua ${waveBest} đợt.`:''}`:k==='net'?(host?'Bạn tạo phòng nên bạn chọn bản đồ.':'Bản đồ do người tạo phòng chọn.'):pref.g?`Ai cũng đánh ai. Hạ ${FF_GOAL} lần trước là thắng.`:'';
+  $('prepS').textContent=k==='wave'?`Cứ qua 10 đợt được 1.000 xu. Đợt 50 và 100 có boss khổng lồ. ${waveBest?`Kỷ lục: qua ${waveBest} đợt.`:''}`:k==='net'?(host?'Bạn tạo phòng nên bạn chọn bản đồ.':'Bản đồ do người tạo phòng chọn.'):pref.g?`Ai cũng đánh ai. Hạ ${FF_GOAL} lần trước là thắng, được ${soXu(FF_WIN)} xu.`:'';
   if(k==='bot' && pref.d===3) $('prepS').textContent='Noob: rô-bốt chỉ 100 máu và đánh yếu. Thắng được 50 xu.';
   $('prepL').innerHTML=(k==='bot'?`<div class="two"><div class="row">${[1,2,3,4,5].map(n=>chip('pn',n,n+'v'+n,!pref.g&&pref.n===n)).join('')}${chip('pn','f','Loạn đấu',!!pref.g)}</div>${pref.g?`<div class="row">${[1,2,3,4,5].map(n=>chip('pf',n,n+' rô-bốt',pref.fb===n)).join('')}</div>`:''}<div class="row">${[[3,'Noob'],[0,'Dễ'],[1,'Vừa'],[2,'Khó']].map(([i,t])=>chip('pd',i,t,pref.d===i)).join('')}</div></div>`:'')
     +`<div class="lbl">Đồ mang theo, chạm để đổi</div><div class="gear">${SLOTS.map((l,si)=>`<button class="pick" data-ps="${si}" aria-pressed="${prepSlot===si}">${icon(pref.load[si])}${W[pref.load[si]].name}</button>`).join('')}</div>`
@@ -2550,7 +2550,7 @@ function netWaitUI(force){
 function netRoomG(M){
   const need=minOf(M)-M.ro.length, c=waveCheck();
   netShow(`<div class="nhead"><div>Số phòng<b class="code">${NET.code}</b></div><div>${gName(M)} · ${esc(MAPS[M.map].name)}<b class="cnt">${M.ro.length} người, tối đa ${capOf(M)}</b></div></div>
-    <p class="netmsg">${M.wt?`${M.wt} giây nữa vào trận!`:need>0?`Còn thiếu ${need} người nữa mới chơi được.`:NET.host?'Đủ người rồi. Đợi thêm bạn hoặc bấm Bắt đầu.':'Đủ người rồi, đợi người tạo phòng bấm Bắt đầu.'}${M.g===2?` Cả nhóm cùng đánh từ đợt ${M.fr}.`:` Hạ ${FF_GOAL} lần trước là thắng.`}</p>
+    <p class="netmsg">${M.wt?`${M.wt} giây nữa vào trận!`:need>0?`Còn thiếu ${need} người nữa mới chơi được.`:NET.host?'Đủ người rồi. Đợi thêm bạn hoặc bấm Bắt đầu.':'Đủ người rồi, đợi người tạo phòng bấm Bắt đầu.'}${M.g===2?` Cả nhóm cùng đánh từ đợt ${M.fr}.`:` Hạ ${FF_GOAL} lần trước là thắng, được ${soXu(FF_WIN)} xu.`}</p>
     <div class="ncols teams one"><div><ul>${M.ro.map(r=>`<li class="in">${esc(r[1])}${r[0]===NET.me?' (bạn)':''}</li>`).join('')}</ul></div></div>
     ${NET.host&&M.g===2&&c>1?`<div class="row">${[1,c].map(n=>`<button class="chip" data-fr="${n}" aria-pressed="${M.fr===n}">Từ đợt ${n}</button>`).join('')}</div>`:''}
     <div class="row">${NET.host?`<button class="big" data-net="go" ${need>0||NET.go?'disabled':''}>Bắt đầu</button>`:''}<button class="big alt" data-net="gear">${NET.host?'Chọn đồ và bản đồ':'Chọn đồ'}</button><button class="big alt" data-net="share">Gửi link mời</button><button class="chip" data-net="leave">Rời phòng</button></div>`);
