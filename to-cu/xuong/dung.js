@@ -22,8 +22,9 @@ function gop(L) {
   const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(R, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3)); g.computeBoundingSphere(); return g;
 }
 // Mỗi món là một nhóm đặt ở chỗ của nó: một lưới cho phần thường, một lưới cho phần phát sáng
-export function hinhMon(o) {
-  const L = khoiCua({ ...o, x: 0, y: 0, z: 0 }), g = new T.Group(); g.position.set(o.x, o.y, o.z);
+export function hinhMon(o) { const g = hinhKhoi(khoiCua({ ...o, x: 0, y: 0, z: 0 })); g.position.set(o.x, o.y, o.z); return g; }
+export function hinhKhoi(L) {
+  const g = new T.Group();
   for (const s of [0, 1]) {
     const K = L.filter(k => !!k.sang === !!s); if (!K.length) continue;
     const m = new T.Mesh(gop(K), s ? new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }) : new T.MeshStandardMaterial({ vertexColors: true, roughness: .85 })); m.castShadow = !s; m.receiveShadow = !s; g.add(m);
@@ -49,4 +50,11 @@ export function vanDat(id) {
   const k = CANH[id] || CANH.dongco, C = document.createElement('canvas'), R = ngau(5); C.width = C.height = 256; const g = C.getContext('2d'); g.fillStyle = k.dat; g.fillRect(0, 0, 256, 256);
   for (let i = 0; i < 900; i++) { g.fillStyle = i % 2 ? '#ffffff16' : '#00000012'; g.beginPath(); g.ellipse(R() * 256, R() * 256, 2 + R() * 7, 1 + R() * 3, 0, 0, 7); g.fill(); }
   const t = new T.CanvasTexture(C); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(14, 14); t.anisotropy = 4; return t;
+}
+// mặt nước, dung nham, sữa dâu... bên dưới map vượt chướng ngại: rơi xuống là hồi sinh
+const LONG = { dongco: ['#3fa9e0', '#8fd6f5'], bien: ['#2390cf', '#7fd8ef'], tuyet: ['#7cc3e6', '#d8f3ff'], samac: ['#d9a04f', '#f2c983'], dem: ['#22386e', '#4a66b0'], hoanghon: ['#7a5a9a', '#d98fa8'], keo: ['#ff86bf', '#ffc4e0'], lua: ['#e23d14', '#ffb02e'], vutru: ['#1c1548', '#5a49b0'] };
+export function vanLong(id) {
+  const [a, b] = LONG[id] || LONG.dongco, C = document.createElement('canvas'), R = ngau(9); C.width = C.height = 256; const g = C.getContext('2d'); g.fillStyle = a; g.fillRect(0, 0, 256, 256); g.strokeStyle = b; g.lineCap = 'round';
+  for (let i = 0; i < 46; i++) { const x = R() * 256, y = R() * 256, d = 12 + R() * 34; g.globalAlpha = .25 + R() * .45; g.lineWidth = 2 + R() * 4; for (const u of [-256, 0, 256]) for (const w of [-256, 0, 256]) { g.beginPath(); g.moveTo(x + u - d, y + w); g.quadraticCurveTo(x + u, y + w - 9 + R() * 4, x + u + d, y + w); g.stroke(); } }
+  const t = new T.CanvasTexture(C); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(30, 30); t.anisotropy = 4; return t;
 }

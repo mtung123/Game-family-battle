@@ -10,6 +10,9 @@ Trang tĩnh, không cần bước build. Mở bằng một máy chủ web bất 
 - `nv/`: nhân vật và đồ đeo, chép từ bản 3D của game đánh nhau, đã bỏ tên và khuôn mặt riêng của từng người. `nv/doi.js` là danh sách đồ và giá.
 - `dau/`: bản mẫu của game đánh nhau cả nhà, chép từ bản 3D ở gốc kho và đã thay hết tên. `dau/ten.js` giữ tên người chơi tự đặt, `dau/nha.js` là bảng đặt tên. Bản lưu dùng khoá `tcdau-…`, phòng mạng tách riêng với bản gốc.
 - `xuong/`: Xưởng tự tạo game. `do.js` là bộ đồ lắp và dạng dữ liệu (map `kieu: "dau"`, ải `kieu: "ai-dau"`, cất trong kho map của người chơi), `dung.js` dựng hình, `lenh.js` hiểu câu lệnh và gọi AI, `ve.js` là khung 3D để dựng tay. `dau/tuve.js` đưa map và ải đó vào trận đấu, kể cả đấu qua mạng. Trò khác muốn dùng map thì gọi `dayDu(m)` để lấy danh sách khối.
+- `choi/`: khung chơi chung cho các kiểu game chạy nhảy (map `kieu: "choi"`, kiểu cụ thể ở `luat.the`). `tran.js` là luật và va chạm, không dính hình nên chạy thử được bằng Node; `canh.js` vẽ 3D; `phong.js` chơi chung qua mạng; `choi.js` là màn hình và nút bấm.
+- `xuong/the.js`: danh sách kiểu game chạy trên `choi/`. Thêm kiểu mới là thêm một mục trong `THE` (tên, luật, nút chỉnh, câu Harry hỏi, hàm dựng nền), rồi thêm lá vào `CAY` trong `xuong/hoi.js`. Món mới thì thêm vào `xuong/mon.js` và chép sang `may-chu/src/do-lap.js` để AI biết.
+- `xuong/mon.js` dùng chung cho võ đài, sân súng và `choi/`: sửa một món là cả ba đổi theo.
 
 Trang công khai: chỉ dùng biệt danh, không ghi tên thật của ai vào mã, chú thích hay dữ liệu.
 

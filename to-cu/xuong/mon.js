@@ -38,7 +38,28 @@ export const DO = {
   cau: { ten: 'Khối cầu', loai: 'khoi', r: .6, mau: '#ff6fb0', tu: 'khối cầu|quả cầu|quả bóng|hình cầu', s: [1, 1, 1], v: (m, s) => [k('cau', 0, 0, 0, ...s, m)] },
   chop: { ten: 'Khối chóp', loai: 'khoi', r: .8, mau: '#b070ff', tu: 'khối chóp|kim tự tháp|hình chóp', s: [1.5, 1.5, 1.5], v: (m, s) => [k('chop', 0, 0, 0, ...s, m)] },
   doc: { ten: 'Dốc', loai: 'khoi', r: .9, mau: '#fb8500', tu: 'con dốc|dốc', s: [2, 1, 1.2], v: (m, s) => [k('doc', 0, 0, 0, ...s, m)] },
+  // ---- Món cho các kiểu game chạy ở choi/ (vượt chướng ngại, đua, mê cung, sinh tồn...) ----
+  // Máy chơi (choi/tran.js) chỉ đọc các trường dưới đây, nên thêm món mới chủ yếu là thêm dữ liệu:
+  //   dong  'troi' trôi qua lại q mét trong v giây, 'roi' rơi khi có người đứng lên, 'quay' và 'lac' theo nhịp v giây. Khối có dg: 1 là phần chuyển động
+  //   cham  'dau' làm đau, 'bat' bật lên cao, 'nhanh' chạy nhanh, 'moc' chỗ hồi sinh, 'dich', 'sao', 'tim'. tam: bán kính chạm, không có thì chạm vào cả món
+  //   dac   khối chắn là nguyên cái hộp s
+  be: { ten: 'Bệ nhảy', loai: 'duong', chi: 'choi', r: 1.5, mau: '#3fae62', tu: 'bệ nhảy|bệ|tấm ván', dac: 1, s: [3, .5, 3], v: (m, s) => [k('hop', 0, 0, 0, s[0], s[1] - .12, s[2], m), k('hop', 0, s[1] - .12, 0, s[0], .12, s[2], '#fff8e6')] },
+  betroi: { ten: 'Bệ trôi', loai: 'duong', chi: 'choi', r: 1.3, mau: '#2b86f5', tu: 'bệ trôi|bệ di chuyển|bệ bay', dac: 1, dong: 'troi', q: 3, nhip: 4, s: [2.6, .5, 2.6], v: (m, s) => [k('hop', 0, 0, 0, ...s, m), k('hop', 0, s[1], 0, s[0] * .6, .03, .22, '#ffffff'), ...[-1, 1].map(i => k('hop', i * s[0] * .3, s[1], 0, .36, .03, .36, '#ffffff', { x: 45 }))] },
+  beroi: { ten: 'Bệ sập', loai: 'duong', chi: 'choi', r: 1.1, mau: '#e07a3f', tu: 'bệ sập|bệ rơi|ván mục', dac: 1, dong: 'roi', s: [2.2, .4, 2.2], v: (m, s) => [k('hop', 0, 0, 0, ...s, m), k('hop', -s[0] * .12, s[1], s[2] * .1, s[0] * .7, .02, .1, '#7a3a1c', { x: 35 }), k('hop', s[0] * .15, s[1], -s[2] * .12, s[0] * .5, .02, .1, '#7a3a1c', { x: -50 })] },
+  duong: { ten: 'Đường chạy', loai: 'duong', chi: 'choi', r: 4, mau: '#e8b26a', tu: 'đường chạy|đường đua|con đường', va: [], s: [8, .06, 6], v: (m, s) => [k('hop', 0, 0, 0, ...s, m), ...[-1, 1].map(i => k('hop', 0, 0, i * s[2] / 2, s[0], s[1] + .03, .18, '#ffffff'))] },
+  tangtoc: { ten: 'Ô tăng tốc', loai: 'duong', chi: 'choi', r: 1, mau: '#35e0c8', tu: 'ô tăng tốc|tăng tốc', va: [], cham: 'nhanh', tam: 1.3, v: m => [k('hop', 0, 0, 0, 2, .1, 2.2, '#22304a'), ...[-.55, 0, .55].flatMap(x => [-1, 1].map(i => k('hop', x, .1, i * .36, .2, .03, 1, m, { x: i * 45, sang: 1 })))] },
+  nham: { ten: 'Ô dung nham', loai: 'bay', chi: 'choi', r: 1, mau: '#ff5a1f', tu: 'ô dung nham|ô lửa|dung nham', va: [], cham: 'dau', s: [1.4, .1, 3], v: (m, s) => [k('hop', 0, 0, 0, ...s, m, { sang: 1 }), k('hop', s[0] * .1, s[1], s[2] * .18, s[0] * .4, .02, s[2] * .3, '#ffc93c', { sang: 1 }), k('hop', -s[0] * .18, s[1], -s[2] * .22, s[0] * .3, .02, s[2] * .22, '#ffc93c', { sang: 1 })] },
+  thanhquay: { ten: 'Thanh quay', loai: 'bay', chi: 'choi', r: 3, mau: '#e8344a', tu: 'thanh quay|chổi quay', va: [[0, 0, 0, .7, 1, .7]], dong: 'quay', nhip: 4, cham: 'dau', v: m => [k('tru', 0, 0, 0, .7, 1, .7, '#30303a'), ...Array.from({ length: 8 }, (_, i) => k('hop', -2.625 + i * .75, .38, 0, .75, .32, .32, i % 2 ? '#ffffff' : m, { dg: 1 }))] },
+  bua: { ten: 'Búa lắc', loai: 'bay', chi: 'choi', r: 2.4, mau: '#8d4fe0', tu: 'búa lắc|quả lắc|búa', va: [[0, 0, -2.3, .4, 4.8, .4], [0, 0, 2.3, .4, 4.8, .4]], dong: 'lac', nhip: 2.8, cham: 'dau', v: m => [...[-2.3, 2.3].map(z => k('hop', 0, 0, z, .4, 4.8, .4, '#5b4a7a')), k('hop', 0, 4.6, 0, .5, .4, 5.2, '#5b4a7a'), k('tru', 0, 1.5, 0, .16, 3.1, .16, '#c9d3e0', { dg: 1 }), k('cau', 0, .3, 0, 1.5, 1.5, 1.5, m, { dg: 1 })] },
+  xuatphat: { ten: 'Chỗ xuất phát', loai: 'luat', chi: 'choi', mot: 1, r: 1.2, mau: '#ffd23f', tu: 'chỗ xuất phát|xuất phát', va: [], v: m => [k('tru', 0, 0, 0, 2.2, .05, 2.2, m, { sang: 1 }), k('tru', 0, .03, 0, 1.6, .04, 1.6, '#fff8e6')] },
+  co: { ten: 'Cờ hồi sinh', loai: 'luat', chi: 'choi', r: .8, mau: '#2b86f5', tu: 'cờ hồi sinh|điểm hồi sinh|lá cờ|cờ', va: [], cham: 'moc', tam: 2, v: m => [k('tru', 0, 0, 0, 1.3, .06, 1.3, '#ffffff'), k('tru', 0, 0, 0, .12, 2.6, .12, '#8a5a36'), k('hop', .5, 1.8, 0, .9, .65, .06, m), k('cau', 0, 2.55, 0, .24, .24, .24, '#ffd23f')] },
+  cup: { ten: 'Cúp đích', loai: 'luat', chi: 'choi', mot: 1, r: 1, mau: '#ffc21f', tu: 'cúp đích|chiếc cúp|cúp', va: [], cham: 'dich', tam: 1.3, v: m => [k('tru', 0, 0, 0, 1.8, .25, 1.8, '#ffffff'), k('tru', 0, .25, 0, 1.2, .2, 1.2, '#e8344a'), k('tru', 0, .45, 0, .6, .12, .6, m), k('tru', 0, .5, 0, .18, .5, .18, m), k('cau', 0, .85, 0, 1, .9, 1, m), k('tru', 0, 1.35, 0, 1.1, .35, 1.1, m), ...[-.62, .62].map(x => k('hop', x, 1.1, 0, .14, .5, .14, m))] },
+  sao: { ten: 'Ngôi sao', loai: 'luat', chi: 'choi', r: .5, mau: '#ffd23f', tu: 'ngôi sao|sao', va: [], cham: 'sao', tam: .95, v: m => [k('cau', 0, .35, 0, .5, .9, .5, m, { sang: 1 }), k('cau', 0, .55, 0, .9, .5, .9, m, { sang: 1 })] },
+  tim: { ten: 'Trái tim', loai: 'luat', chi: 'choi', r: .5, mau: '#ff4f7b', tu: 'trái tim|tim', va: [], cham: 'tim', tam: .95, v: m => [k('cau', -.2, .62, 0, .52, .52, .4, m, { sang: 1 }), k('cau', .2, .62, 0, .52, .52, .4, m, { sang: 1 }), k('hop', 0, .5, 0, .42, .34, .34, m, { sang: 1 }), k('hop', 0, .36, 0, .2, .2, .28, m, { sang: 1 })] },
+  oquai: { ten: 'Ổ quái', loai: 'luat', chi: 'choi', r: 1.3, mau: '#8d4fe0', tu: 'ổ quái|hang quái|quái', va: [], v: m => [k('tru', 0, 0, 0, 2.6, .1, 2.6, '#2b1a44'), k('tru', 0, .08, 0, 1.9, .06, 1.9, m, { sang: 1 }), ...tron(6, (i, a) => k('chop', Math.cos(a) * 1.2, 0, Math.sin(a) * 1.2, .4, .8, .4, '#5b4a7a'))] },
 };
+// nhóm món của các kiểu chơi trong choi/, đứng trước các nhóm chung
+export const LOAI_CHOI = [['duong', 'Đường nhảy'], ['bay', 'Bẫy'], ['luat', 'Mốc và sao']];
 // Luật của map bắn súng (trường che của map). Bỏ trống là luật bắn theo đội như các sân có sẵn.
 export const CHE = {
   '': { ten: 'Bắn theo đội', ta: 'Hai đội bắn nhau, hạ hết bên kia là thắng hiệp' },
@@ -68,7 +89,8 @@ export function khoiCua(o) {
 // ---- map bắn súng: sân chữ nhật, hai đội ở hai đầu ----
 const so = (v, a, b, d) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d, tr = v => Math.round(v * 100) / 100;
 export const SUNG = { x: 24, z: 16, do: 80, dau: 20, rx: 2.4, rz: 6.6 }; // nửa chiều dài, nửa chiều rộng, số món, và chỗ hai đội đứng đầu hiệp (tâm, nửa cỡ)
-export const dung = (d, kieu, che) => Object.hasOwn(DO, d) && (che === undefined || !DO[d].che || DO[d].che === che) && (kieu === 'sung' ? d !== 'gai' : DO[d].chi !== 'sung'); // món này dùng được cho kiểu map đó không
+// món này dùng được cho kiểu map đó không. Kiểu 'choi' dùng được mọi món
+export const dung = (d, kieu, che) => Object.hasOwn(DO, d) && (kieu === 'choi' || (che === undefined || !DO[d].che || DO[d].che === che) && (kieu === 'sung' ? d !== 'gai' && DO[d].chi !== 'choi' : !DO[d].chi));
 // Các khối chắn người và đạn: { x0, x1, y0, y1, z0, z1 }. Món bắn súng chỉ xoay từng góc vuông nên khối chắn khớp với hình.
 export function vatCan(o) {
   const g = DO[o.d], a = o.r * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), ra = [];
@@ -102,3 +124,30 @@ export function sachMonSung(o) {
   r.x = tr(x); r.z = tr(z); return r;
 }
 export function sachDsSung(L) { const M = (Array.isArray(L) ? L : []).slice(0, 400).map(sachMonSung).filter(Boolean), ds = M.slice(0, SUNG.do); return { ds, bo: (Array.isArray(L) ? L.length : 0) - ds.length }; }
+
+// ---- map của các kiểu chơi trong choi/: không gian rộng và cao, món đặt tự do ----
+export const CHOI = { x: 42, z: 42, y: 24, do: 120 };
+// các món cũ cũng có tác dụng khi chơi ở choi/
+Object.assign(DO.loxo, { cham: 'bat', tam: .7 }); Object.assign(DO.gai, { cham: 'dau' }); Object.assign(DO.moc, { cham: 'moc', tam: 3.3 }); Object.assign(DO.dich, { cham: 'dich', tam: 3.3, mot: 1 });
+for (const d of ['tuong', 'baocat', 'cont', 'buc', 'hop']) DO[d].dac = 1;
+export function sachMonChoi(o) {
+  const g = o && dung(o.d, 'choi') ? DO[o.d] : null; if (!g) return null;
+  const r = { d: o.d, x: tr(so(o.x, -CHOI.x, CHOI.x, 0)), y: tr(so(o.y, 0, CHOI.y, g.bay || 0)), z: tr(so(o.z, -CHOI.z, CHOI.z, 0)), t: tr(so(o.t, .4, 3, 1)), r: Math.round(so(o.r, -360, 360, 0)) };
+  if (/^#[0-9a-f]{6}$/i.test(o.m)) r.m = o.m.toLowerCase();
+  if (g.s) { r.s = g.s.map((d, i) => tr(so(o.s?.[i], d < .2 && i === 1 ? .04 : .2, i === 1 ? 8 : 40, d))); r.t = 1; }
+  if (g.dong === 'troi') r.q = tr(so(o.q, 0, 10, g.q)); if (g.nhip) r.v = tr(so(o.v, 1, 12, g.nhip));
+  return r;
+}
+// Xuất phát, cúp và vạch đích chỉ giữ cái đặt sau cùng. Hết chỗ thì bớt từ cuối, nhưng không bớt các món đó.
+export function sachDsChoi(L) {
+  const M = (Array.isArray(L) ? L : []).slice(0, 600).map(sachMonChoi).filter(Boolean), cuoi = {}; M.forEach((m, i) => { if (DO[m.d].mot) cuoi[m.d] = i; });
+  let du = M.filter((m, i) => !DO[m.d].mot || cuoi[m.d] === i), con = CHOI.do - du.filter(m => DO[m.d].mot).length; du = du.filter(m => DO[m.d].mot || con-- > 0);
+  return { ds: du, bo: (Array.isArray(L) ? L.length : 0) - du.length };
+}
+// khối chắn có xoay, cùng dạng với js/map.js: { x, z, y0, y1, c, s, hw, hd, tron, doc }
+export function vatChoi(o) {
+  const g = DO[o.d], a = o.r * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), t = o.t;
+  const hop = (x, y, z, w, h, d) => ({ x: o.x + (x * c + z * s) * t, z: o.z + (z * c - x * s) * t, y0: o.y + y * t, y1: o.y + (y + h) * t, c, s, hw: w * t / 2, hd: d * t / 2, tron: 0, doc: 0 });
+  if (g.dac) return [hop(0, 0, 0, ...o.s)]; if (g.va) return g.va.map(v => hop(...v));
+  return khoiCua(o).filter(q => q.s[1] >= .1 && !q.dg).map(q => { const b = q.x * Math.PI / 180, [w, h, d] = q.s; return { x: q.p[0], z: q.p[2], y0: q.p[1], y1: q.p[1] + h, c: Math.cos(b), s: Math.sin(b), hw: w / 2, hd: d / 2, tron: q.h === 'hop' || q.h === 'doc' ? 0 : Math.min(w, d) / 2 * (q.h === 'tru' ? 1 : .7), doc: q.h === 'doc' ? 1 : 0 }; });
+}

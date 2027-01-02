@@ -2,7 +2,7 @@
 // Mở thẳng trò mà chưa có người chơi thì cất tạm trên máy.
 import * as HS from '../js/ho-so.js';
 import { kiemMap } from '../js/map.js';
-import { laMapDau, laMapSung, laAi, tuMap, tuMapAi, thanhMap, aiThanhMap } from './do.js';
+import { laMapDau, laMapSung, laMapChoi, laAi, tuMap, tuMapAi, thanhMap, aiThanhMap } from './do.js';
 const TAM = 'tocu-xuong', DAY = 30;
 const docTam = () => { try { return (JSON.parse(localStorage.getItem(TAM) || '[]') || []).flatMap(m => { try { return [kiemMap(m)]; } catch { return []; } }); } catch { return []; } };
 const ghiTam = L => { try { localStorage.setItem(TAM, JSON.stringify(L)); return true; } catch { return false; } };
@@ -10,6 +10,7 @@ const rid = () => 'm' + [...crypto.getRandomValues(new Uint8Array(10))].map(b =>
 export const tatCa = () => HS.toi()?.map || docTam();
 export const mapDau = () => tatCa().filter(laMapDau).map(tuMap);
 export const mapSung = () => tatCa().filter(laMapSung).map(tuMap);
+export const mapChoi = () => tatCa().filter(laMapChoi).map(tuMap);
 export const ai = () => tatCa().filter(laAi).map(tuMapAi);
 // ghi đè nếu đã có mã, không thì thêm mới. Trả về mã, hoặc '' nếu kho đầy
 function cat(m) {

@@ -31,11 +31,18 @@ export const KIEU = [
     ta: 'Làm bánh, trang trí, giao bánh và nâng cấp tiệm.',
     map: [], xu: () => { const o = doc('banhgung'); return [[n(o.coins), .25], [n(o.wins), 30], [Math.max(0, n(o.day) - 1), 10]]; }, chuanBi() {},
   }] },
+  { id: 'thu-thach', ten: 'Thử thách', mau: '#e8590c', tro: [{
+    // Các kiểu chạy trên khung chung trong choi/ (vượt chướng ngại, chạy đua, đuổi bắt, trốn tìm, mê cung, sinh tồn).
+    id: 'choi', ten: 'Công viên thử thách', url: GOC + 'to-cu/choi/', moi: c => '#phong-' + c, online: 'Trong game, chọn một kiểu rồi bấm Chơi với bạn.',
+    ta: 'Vượt chướng ngại, chạy đua, đuổi bắt, trốn tìm, mê cung và sinh tồn. Mỗi lần chơi một map mới.',
+    map: [['vuot', 'Vượt chướng ngại', '#e8590c'], ['dua', 'Chạy đua', '#0b7fab'], ['duoi', 'Đuổi bắt', '#c2255c'], ['tron', 'Trốn tìm', '#5f3dc4'], ['mecung', 'Mê cung', '#2b8a3e'], ['song', 'Sinh tồn', '#9c36b5']].map(([id, ten, mau]) => ({ id, ten, mau })),
+    chuanBi(map) { try { if (map) sessionStorage.setItem('tocu-choi-mau', map); } catch { /* bỏ qua */ } }, xu: () => { const o = doc('tocu-choi'); return [[n(o.sao), 1], [n(o.thang), 15]]; },
+  }] },
 ];
-// Xưởng: nơi người chơi tự tạo game. Game tự tạo nằm trong h.map, có kieu 'dau' (map đấu), 'sung' (map bắn súng) hoặc 'ai-dau' (ải).
+// Xưởng: nơi người chơi tự tạo game. Game tự tạo nằm trong h.map, có kieu 'dau' (map đấu), 'sung' (map bắn súng), 'choi' (chạy ở choi/, kiểu cụ thể ở luat.the) hoặc 'ai-dau' (ải).
 export const XUONG = GOC + 'to-cu/xuong/';
-export const moGame = m => m.kieu === 'dau' || m.kieu === 'sung' ? '#map-' + m.id : m.kieu === 'ai-dau' ? '#ai-' + m.id : '';
-export const troCua = m => m.kieu === 'sung' ? 'ban-sung' : 'danh-nhau'; // trò chạy game tự tạo này
+export const moGame = m => m.kieu === 'dau' || m.kieu === 'sung' || m.kieu === 'choi' ? '#map-' + m.id : m.kieu === 'ai-dau' ? '#ai-' + m.id : '';
+export const troCua = m => m.kieu === 'choi' ? 'choi' : m.kieu === 'sung' ? 'ban-sung' : 'danh-nhau'; // trò chạy game tự tạo này
 export const TRO = Object.fromEntries(KIEU.flatMap(k => k.tro.map(t => [t.id, { ...t, kieu: k }])));
 // link trò kín: chỉ nhận đúng nhà mtung123.github.io, lưu trên máy này
 export function linkKin(v) {

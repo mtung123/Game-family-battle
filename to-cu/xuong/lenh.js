@@ -3,20 +3,24 @@
 //   { viec: 'canh', canh } { viec: 'them', d, x, z, y, t, r, m, s } { viec: 'sua', so, ...chỗ cần đổi } { viec: 'xoa', so } { viec: 'xoahet' } { viec: 'nhe', bat } { viec: 'ten', ten }
 //   so là số thứ tự của món trong danh sách gửi đi, tính từ 0.
 import { DO, CANH, MAU, SAN, MAX_CHANG, SUNG, dung, sachDs, sachMon } from './do.js';
+import { sachTham, datCho, ngau } from './the.js';
 import * as HS from '../js/ho-so.js';
 
 export function lamViec(b, L) {
-  const ds = b.do.map(o => ({ ...o })), bo = new Set(), them = []; let canh = b.canh, nhe = b.nhe, ten = b.ten;
+  const ds = b.do.map(o => ({ ...o })), bo = new Set(), them = []; let tham = b.tham, canh = b.canh, nhe = b.nhe, ten = b.ten;
   for (const v of (Array.isArray(L) ? L : []).slice(0, 200)) {
     if (v.viec === 'canh' && Object.hasOwn(CANH, v.canh)) canh = v.canh;
     else if (v.viec === 'xoahet') { ds.forEach((_, i) => bo.add(i)); them.length = 0; }
     else if (v.viec === 'nhe') nhe = v.bat ? 1 : 0;
     else if (v.viec === 'ten' && v.ten) ten = String(v.ten).slice(0, 40);
     else if (v.viec === 'xoa' && ds[v.so]) bo.add(v.so);
-    else if (v.viec === 'sua' && ds[v.so]) { const o = { ...ds[v.so] }; for (const k of ['x', 'y', 'z', 't', 'r', 'm', 's']) if (v[k] !== undefined && v[k] !== null) o[k] = v[k]; const m = sachMon(o, b.kieu); if (m) ds[v.so] = m; }
+    else if (v.viec === 'sua' && ds[v.so]) { const o = { ...ds[v.so] }; for (const k of ['x', 'y', 'z', 't', 'r', 'm', 's', 'q', 'v']) if (v[k] !== undefined && v[k] !== null) o[k] = v[k]; const m = sachMon(o, b.kieu); if (m) ds[v.so] = m; }
     else if (v.viec === 'them') them.push(v);
+    // kiểu choi: luat đổi một nút chỉnh, nen thay cả map bằng nền vừa dựng (the.js)
+    else if (b.kieu === 'choi' && v.viec === 'luat') tham = sachTham(b.the, { ...tham, [v.ma]: /^\d+$/.test(v.gt) ? +v.gt : v.gt });
+    else if (b.kieu === 'choi' && v.viec === 'nen') { ds.forEach((_, i) => bo.add(i)); them.length = 0; them.push(...v.do); canh = v.canh; tham = sachTham(b.the, v.tham); }
   }
-  const r = sachDs(ds.filter((_, i) => !bo.has(i)).concat(them), b.kieu); return { b: { ...b, canh, nhe, ten, do: r.ds }, bo: r.bo };
+  const r = sachDs(ds.filter((_, i) => !bo.has(i)).concat(them), b.kieu); return { b: { ...b, canh, nhe, ten, ...(tham ? { tham } : {}), do: r.ds }, bo: r.bo };
 }
 
 // ---- hiểu câu đơn giản ngay trên máy, không cần AI ----
@@ -43,6 +47,7 @@ export function hieu(cau, b) {
     const trai = R('bên trái|trái').test(v), phai = R('bên phải|phải').test(v), truoc = R('phía trước|đằng trước').test(v), giua = R('ở giữa|chính giữa|giữa').test(v), g = DO[d];
     for (let i = 0; i < n; i++) {
       const u = n === 1 ? .5 : i / (n - 1), lech = ((i * 7 + ds.length * 3 + ra.length) % 5) / 5; let x, z;
+      if (b.kieu === 'choi') { const q = datCho({ ...b, do: ds.concat(ra.filter(v => v.viec === 'them').map(v => ({ r: 0, t: 1, ...v, ...(g.s ? { s: g.s } : {}) }))) }, d, ngau(ds.length * 31 + ra.length * 7 + i)); ra.push({ viec: 'them', d, ...q, t: (q.t || 1) * t, ...(mau ? { m: MAU[mau] } : {}) }); continue; }
       if (b.kieu === 'sung') { [x, z] = choSung(ds.length + ra.length, n === 1 ? -1 : i, n, trai ? -1 : phai ? 1 : 0, giua); ra.push({ viec: 'them', d, x, z, t, r: (i >> 1) % 2 * 90 + i % 2 * 180, ...(mau ? { m: MAU[mau] } : {}) }); continue; }
       if (g.san) { const w = giua ? .5 : 3; x = trai ? -2.3 + u * (n > 1 ? 1.5 : 0) : phai ? 2.3 - u * (n > 1 ? 1.5 : 0) : n === 1 ? 0 : -w + u * 2 * w; z = 0; }
       else { x = trai ? -8 + u * 4 : phai ? 4 + u * 4 : giua ? (u - .5) * 3 : n === 1 ? (lech - .5) * 7 : -8 + u * 16; z = (truoc ? 1 : -1) * (2.6 + g.r + lech * 2.4); }
@@ -116,7 +121,7 @@ const goiMay = (o, t) => fetch(MAY_CHU + '/ai', { method: 'POST', headers: { 'co
 // xem trước còn bao nhiêu lượt, không tốn lượt: { con } hoặc { tay: lý do không dùng được AI } hoặc {} nếu chưa biết
 export async function xemLuot() {
   if (!coAI()) return { tay: LOI['chua-bat'] }; if (!the()) return { tay: LOI['chua-dang-nhap'] };
-  try { const r = await goiMay({ viec: 'con' }, 15000), o = await r.json(); return r.ok ? (o.con > 0 ? { con: o.con } : { con: 0, tay: LOI['het-luot'] }) : o.loi !== 'ai-tu-choi' && LOI[o.loi] ? { tay: LOI[o.loi] } : {}; } catch { return {}; }
+  try { const r = await goiMay({ viec: 'con' }, 15000), o = await r.json(); return r.ok ? (o.con > 0 ? { con: o.con, choi: o.choi } : { con: 0, tay: LOI['het-luot'] }) : o.loi !== 'ai-tu-choi' && LOI[o.loi] ? { tay: LOI[o.loi] } : {}; } catch { return {}; }
 }
 export async function hoiAI(cau, viec, du) {
   if (!the()) throw loiTay('chua-dang-nhap'); let r, o;

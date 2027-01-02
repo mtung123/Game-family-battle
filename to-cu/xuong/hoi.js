@@ -4,14 +4,16 @@
 //   { ten, tiep: { hoi, chon } }        hỏi tiếp
 //   { ten, loai, che }                  kiểu đã chơi được: loai là khoá trong GIAI, che là luật chơi của map bắn súng
 //   { ten, sap: 1, gan: { ten, loai, che } }   kiểu sắp có, kèm kiểu gần nhất để làm thử. Khi chơi được thì đổi sang dạng thứ hai.
-const DUA = { ten: 'Chạy đua về đích', loai: 'sung', che: 'dua' }, TRON = { ten: 'Trốn tìm', loai: 'sung', che: 'tron' }, AI = { ten: 'Đánh qua nhiều chặng, có trùm', loai: 'ai' }, VO = { ten: 'Đấu võ', loai: 'map' };
+//   Các kiểu chạy ở choi/ thì loai: 'choi' và the: mã trong THE (the.js); tên, lời tả và câu hỏi dựng nền đều lấy từ đó.
+import { THE } from './the.js';
+const DUA = { ten: 'Chạy đua về đích', loai: 'choi', the: 'dua' }, TRON = { ten: 'Trốn tìm', loai: 'choi', the: 'tron' }, VUOT = { ten: 'Nhảy qua chướng ngại', loai: 'choi', the: 'vuot' }, MECUNG = { ten: 'Chạy trong mê cung', loai: 'choi', the: 'mecung' }, AI = { ten: 'Đánh qua nhiều chặng, có trùm', loai: 'ai' }, VO = { ten: 'Đấu võ', loai: 'map' };
 export const CAY = { hoi: 'Trong game của bạn, người chơi làm gì nhiều nhất?', chon: [
   { ten: 'Đánh nhau', tiep: { hoi: 'Đánh nhau kiểu gì nào?', chon: [VO, { ten: 'Bắn súng theo đội', loai: 'sung', che: '' }, { ten: 'Bắn súng đoạt cờ', loai: 'sung', che: 'co' }] } },
-  { ten: 'Vượt thử thách', tiep: { hoi: 'Thử thách kiểu gì nào?', chon: [AI, { ten: 'Nhảy qua chướng ngại', sap: 1, gan: DUA }, { ten: 'Chống từng đợt quái', sap: 1, gan: AI }] } },
+  { ten: 'Vượt thử thách', tiep: { hoi: 'Thử thách kiểu gì nào?', chon: [VUOT, AI, { ten: 'Chống từng đợt quái', loai: 'choi', the: 'song' }] } },
   { ten: 'Chạy đua', tiep: { hoi: 'Đua bằng gì nào?', chon: [DUA, { ten: 'Đua xe', sap: 1, gan: DUA }] } },
-  { ten: 'Trốn và đuổi', tiep: { hoi: 'Trốn đuổi kiểu gì nào?', chon: [TRON, { ten: 'Đuổi bắt', sap: 1, gan: TRON }, { ten: 'Chạy trong mê cung', sap: 1, gan: TRON }] } },
+  { ten: 'Trốn và đuổi', tiep: { hoi: 'Trốn đuổi kiểu gì nào?', chon: [TRON, { ten: 'Đuổi bắt', loai: 'choi', the: 'duoi' }, MECUNG] } },
   { ten: 'Xây và buôn bán', tiep: { hoi: 'Bạn muốn xây gì nào?', chon: [{ ten: 'Cửa hàng', sap: 1, gan: VO }, { ten: 'Nông trại', sap: 1, gan: VO }, { ten: 'Thành phố', sap: 1, gan: VO }] } },
-  { ten: 'Khám phá, giải đố', tiep: { hoi: 'Khám phá kiểu gì nào?', chon: [{ ten: 'Phiêu lưu, làm nhiệm vụ', sap: 1, gan: AI }, { ten: 'Nuôi thú', sap: 1, gan: AI }, { ten: 'Đố vui', sap: 1, gan: AI }] } },
+  { ten: 'Khám phá, giải đố', tiep: { hoi: 'Khám phá kiểu gì nào?', chon: [{ ten: 'Tìm đường trong mê cung', loai: 'choi', the: 'mecung' }, { ten: 'Phiêu lưu, làm nhiệm vụ', sap: 1, gan: VUOT }, { ten: 'Nuôi thú', sap: 1, gan: AI }, { ten: 'Đố vui', sap: 1, gan: MECUNG }] } },
 ] };
 
 // KIEU_LA: tên và lời tả từng kiểu đã chơi được, để nói rõ trước khi làm. Khoá là loai, hoặc loai-che.
@@ -23,7 +25,7 @@ export const KIEU_LA = {
   'sung-tron': { ten: 'Trốn tìm', ta: 'Chơi trên sân của game bắn súng nhưng không cầm súng: người trốn, người đi tìm.' },
   'sung-dua': { ten: 'Chạy đua về đích', ta: 'Chơi trên sân của game bắn súng nhưng không cầm súng: ai chạy tới đích trước thì thắng.' },
 };
-export const kieuLa = (loai, che) => KIEU_LA[che ? loai + '-' + che : loai] || KIEU_LA[loai];
+export const kieuLa = (loai, che) => THE[loai === 'choi' ? che : loai] || KIEU_LA[che ? loai + '-' + che : loai] || KIEU_LA[loai];
 
 // GIAI: các công đoạn làm một game. Mỗi công đoạn hỏi 1 tới 3 câu, gom thành đơn, bấm Làm tốn 1 lượt AI.
 //   Công đoạn đầu luôn là 'nen' và phải cho ra game chơi được ngay. id phải có lời dặn tương ứng trong PHAN ở may-chu/src/ai.js.
@@ -51,3 +53,11 @@ export const GIAI = {
     { id: 'loi', ten: 'Lời thoại', truong: ['loi'], hoi: [{ hoi: 'Mọi người nói chuyện kiểu gì?', goi: ['Hài hước', 'Bí ẩn', 'Nói có vần như thơ'], dau: 'Lời thoại' }] },
   ],
 };
+// Các kiểu chạy ở choi/: nền dựng ngay trên máy nên miễn phí, các công đoạn sau nhờ AI.
+const THUTHACH = { vuot: { hoi: 'Muốn đường đi khó hay vui thêm chỗ nào?', goi: ['Búa lắc ở đoạn cuối', 'Nhiều sao và lò xo', 'Thanh quay ở giữa đường'], dau: 'Thử thách' }, dua: { hoi: 'Trên đường đua có thêm gì?', goi: ['Thật nhiều ô tăng tốc', 'Búa lắc và dung nham', 'Hàng rào để nhảy qua'], dau: 'Thử thách' }, mecung: { hoi: 'Trong mê cung có thêm gì?', goi: ['Thật nhiều sao', 'Vài ô dung nham', 'Lò xo để nhảy lên nhìn đường'], dau: 'Thử thách' } };
+for (const the of Object.keys(THE)) GIAI[the] = [
+  { id: 'nen', ten: 'Nền', hoi: THE[the].hoi },
+  { id: 'thuthach', ten: 'Thử thách', sua: ['duong', 'bay', 'luat', 'dua', 'san', 'nap'], themCung: 1, hoi: [THUTHACH[the] || { hoi: 'Trên sân có thêm gì?', goi: ['Nhiều tường và thùng hàng', 'Lò xo và ô tăng tốc', 'Búa lắc ở giữa sân'], dau: 'Thử thách' }] },
+  { id: 'canhchoi', ten: 'Cảnh vật', sua: ['cay', 'canh', 'khoi'], themCung: 1, hoi: [{ hoi: 'Quanh đó có thêm những gì?', goi: ['Thật nhiều cây và hoa', 'Một lâu đài to ở xa', 'Cột đèn và bóng bay'], dau: 'Cảnh vật' }] },
+  { id: 'chitiet', ten: 'Chi tiết', hoi: [THEM] },
+];
