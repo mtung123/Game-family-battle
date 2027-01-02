@@ -2,5 +2,5 @@
   "name": "to-cu",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
-  "d1_databases": [{ "binding": "DB", "database_name": "to-cu" }]
+  "d1_databases": [{ "binding": "DB", "database_name": "to-cu", "database_id": "15764ef7-e6ff-4baf-88cf-36dcb2ebd69c" }]
 }

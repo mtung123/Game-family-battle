@@ -2,7 +2,7 @@
 // Để MAY_CHU trống thì Tổ Cú chỉ lưu trên máy như cũ. Mã máy chủ ở thư mục may-chu/.
 import * as HS from './ho-so.js';
 import { DO } from '../nv/doi.js';
-const MAY_CHU = '';
+const MAY_CHU = 'https://to-cu.to-cu.workers.dev';
 const U = window.TOCU_MAYCHU ?? MAY_CHU, KHOA = 'tocu-mc';
 export const CO = !!U;
 // so[id] = { the: thẻ đăng nhập, rev: số bản, goc: bản khớp với máy chủ lần cuối, lan: dấu các lần ghi, cho: lần ghi chưa chắc đã tới }

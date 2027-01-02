@@ -14,7 +14,7 @@ Trang công khai: chỉ dùng biệt danh, không ghi tên thật của ai vào 
 
 ## Tài khoản trên mạng (`may-chu/`, `js/may-chu.js`)
 
-Máy chủ là một Cloudflare Worker lưu trong D1. `js/may-chu.js` có hằng `MAY_CHU` là địa chỉ Worker; để trống thì Tổ Cú chỉ lưu trên máy. Dựng bằng `cd may-chu && npm i && npx wrangler deploy` (D1 tự tạo), thử trên máy bằng `npx wrangler dev --var NHA_THEM:http://localhost:8123`.
+Máy chủ là một Cloudflare Worker lưu trong D1. `js/may-chu.js` có hằng `MAY_CHU` là địa chỉ Worker; để trống thì Tổ Cú chỉ lưu trên máy. Dựng bằng `cd may-chu && npm i && npx wrangler deploy`, thử trên máy bằng `npx wrangler dev --var NHA_THEM:http://localhost:8123`.
 
 - Mật khẩu được băm trên máy người chơi, máy chủ băm thêm lần nữa rồi mới lưu. Không giữ email hay tên thật.
 - Hai máy cùng chơi một tài khoản thì gộp: cộng phần mỗi máy đã thay đổi, xem `gop()`.
