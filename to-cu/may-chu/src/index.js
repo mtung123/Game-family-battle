@@ -1,6 +1,7 @@
 // Máy chủ tài khoản Tổ Cú: chạy trên Cloudflare Workers, lưu trong D1 (binding DB).
 // Không giữ email, tên thật hay mật khẩu. Máy người chơi đã băm mật khẩu 300.000 vòng trước khi gửi;
 // ở đây băm thêm một lần với muối riêng rồi mới lưu.
+import { hoi } from './ai.js';
 const NHA = ['https://mtung123.github.io'];
 const PHIEN = 180 * 864e5, TO_NHAT = 400000, SO_TK = 300;
 const SAI_TK = 10, SAI_IP = 40, KHOA = 15 * 60e3, TAO_IP = 12;
@@ -27,7 +28,8 @@ async function aiDo(db, rq) {
 const chuoi = d => { if (!d || typeof d !== 'object' || Array.isArray(d)) throw new Loi(400, 'du-lieu'); const s = JSON.stringify(d); if (s.length > TO_NHAT) throw new Loi(413, 'qua-to'); return s; };
 const matKhau = k => { if (typeof k !== 'string' || !/^[0-9a-f]{64}$/.test(k)) throw new Loi(400, 'mat-khau'); return k; };
 
-async function xuLy(rq, db, duong) {
+async function xuLy(rq, env, duong) {
+  const db = env.DB;
   const ip = await bam('ip' + (rq.headers.get('cf-connecting-ip') || '')), m = rq.method;
   let b = {}; if (m !== 'GET') { const s = await rq.text(); if (s.length > TO_NHAT + 2000) throw new Loi(413, 'qua-to'); try { b = JSON.parse(s || '{}'); } catch { throw new Loi(400, 'du-lieu'); } if (!b || typeof b !== 'object') throw new Loi(400, 'du-lieu'); }
   if (m === 'POST' && duong === '/tao') {
@@ -47,6 +49,7 @@ async function xuLy(rq, db, duong) {
     return { the: await moPhien(db, q.id), ten: q.ten, rev: q.rev, d: JSON.parse(q.du_lieu) };
   }
   const q = await aiDo(db, rq);
+  if (m === 'POST' && duong === '/ai') return hoi({ env, db, q, b, dem, Loi });
   if (m === 'GET' && duong === '/toi') return { ten: q.ten, rev: q.rev, d: JSON.parse(q.du_lieu) };
   if (m === 'PUT' && duong === '/toi') {
     const d = chuoi(b.d); // chỉ ghi khi máy gửi đang cầm bản mới nhất; không thì trả bản mới để máy đó gộp lại
@@ -64,6 +67,12 @@ export default { async fetch(rq, env) {
   if (rq.method === 'OPTIONS') return new Response(null, { status: 204, headers: h });
   if (duong === '/') return tra({ tocu: 1, kho: !!env.DB });
   if (o && !nha.includes(o)) return tra({ loi: 'khac-nha' }, 403);
-  try { await (sanSang ??= env.DB.batch(BANG.map(s => env.DB.prepare(s)))); return tra(await xuLy(rq, env.DB, duong)); }
+  try { await (sanSang ??= env.DB.batch(BANG.map(s => env.DB.prepare(s)))); return tra(await xuLy(rq, env, duong)); }
   catch (e) { if (e instanceof Loi) return tra({ loi: e.message }, e.ma); sanSang = null; console.error(e); return tra({ loi: 'may-chu' }, 500); }
+},
+// Tự thử AI: chỉ chạy khi chủ máy chủ đặt lịch cron, kết quả ghi vào bảng thu. Bình thường không có lịch nào.
+async scheduled(ev, env) {
+  const db = env.DB; await db.batch([...BANG, 'CREATE TABLE IF NOT EXISTS thu (luc INTEGER, kq TEXT)'].map(s => db.prepare(s))); let kq;
+  try { kq = await hoi({ env: { ...env, AI_NGUOI: '*', AI_LUOT: 6 }, db, q: { id: 'thu', ten: 'thu' }, b: { viec: 'map', cau: 'rừng thông có người tuyết', du: { canh: 'dongco', nhe: 0, mon: [] } }, dem, Loi }); } catch (e) { kq = { loi: e.message, ro: e.ro }; }
+  await db.prepare('INSERT INTO thu VALUES (?, ?)').bind(Date.now(), JSON.stringify(kq).slice(0, 20000)).run();
 } };

@@ -5,7 +5,7 @@
 //   ANTHROPIC_API_KEY (secret)  khoá API. Chưa có thì trả 'chua-bat'.
 //   AI_NGUOI       biệt danh được dùng AI, cách nhau bằng dấu phẩy. Để trống thì không ai dùng được; '*' là mọi tài khoản.
 //   AI_TRAN_USD    trần tiền mỗi tháng, mặc định 5 đô la. AI_LUOT: số lượt mỗi người mỗi ngày, mặc định 20.
-import Anthropic from '@anthropic-ai/sdk';
+// Gọi thẳng HTTP thay vì SDK: Worker đưa lên qua API của Cloudflare nên phải gọn.
 import { DO, DO_SUNG, CANH, SAN, VO_SI } from './do-lap.js';
 
 const MODEL = 'claude-opus-5-6', RA = 16000, NGAY = 864e5;
@@ -42,7 +42,7 @@ Việc: canh đổi bầu trời; nhe bat 1 là nhảy cao; them thêm món; sua
 san là mã sàn có sẵn hoặc mã map của người chơi; doi là mã đối thủ; muc 0 dễ, 1 vừa, 2 khó, 3 siêu khó; trum 1 là trùm khổng lồ, thường để ở cuối; loi là một câu ngắn dưới 100 chữ đối thủ nói trước trận, bằng tiếng Việt, các câu nối nhau thành câu chuyện. Độ khó nên tăng dần, đừng lặp đối thủ nếu không được yêu cầu.
 Sàn có sẵn: ${SAN.map(s => s.join(' ')).join('; ')}. Đối thủ: ${VO_SI.map(s => s.join(' ')).join('; ')}. ${CHUNG}`,
 };
-export async function hoi({ env, db, q, b, dem, Loi, client }) {
+export async function hoi({ env, db, q, b, dem, Loi, goi = fetch }) {
   if (!env.ANTHROPIC_API_KEY) throw new Loi(503, 'chua-bat');
   const cho = String(env.AI_NGUOI || '').split(',').map(s => s.trim().toLocaleLowerCase('vi')).filter(Boolean); if (!cho.includes('*') && !cho.includes(q.ten.toLocaleLowerCase('vi'))) throw new Loi(403, 'chua-moi');
   const viec = ['ai', 'sung'].includes(b.viec) ? b.viec : 'map', cau = String(b.cau || '').slice(0, 400).replace(/[<>]/g, ''), du = JSON.stringify(b.du ?? {}); if (!cau.trim() || du.length > 20000) throw new Loi(400, 'du-lieu');
@@ -52,13 +52,13 @@ export async function hoi({ env, db, q, b, dem, Loi, client }) {
   if (await dem(db, thang, 40 * NGAY, GIU) > (Number(env.AI_TRAN_USD) || 5) * 1e6) { await tra(GIU); throw new Loi(429, 'het-tien'); }
   let r;
   try {
-    client ??= new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 80000 });
-    r = await client.beta.messages.create({ model: MODEL, max_tokens: RA, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default', thinking: { type: 'adaptive' }, output_config: { effort: 'medium', format: { type: 'json_schema', schema: KHUNG[viec] } }, system: [{ type: 'text', text: DAN[viec], cache_control: { type: 'ephemeral' } }], messages: [{ role: 'user', content: `Hiện có: ${du}\n<cau>${cau}</cau>` }] });
-  } catch (e) {
-    // quá giờ hoặc đứt mạng thì có thể vẫn bị tính tiền, nên chỉ trả lại khi máy chủ AI báo lỗi rõ ràng
-    if (e instanceof Anthropic.APIError && e.status) await tra(GIU); console.error('ai', e?.status, e?.message); throw new Loi(502, 'ai-loi');
+    const t = await goi('https://api.anthropic.com/v1/messages', { method: 'POST', signal: AbortSignal.timeout(80000), headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY.trim(), 'anthropic-version': '2026-10-21', 'anthropic-beta': 'server-side-fallback-2026-07-01' },
+      body: JSON.stringify({ model: MODEL, max_tokens: RA, fallbacks: 'default', thinking: { type: 'adaptive' }, output_config: { effort: 'medium', format: { type: 'json_schema', schema: KHUNG[viec] } }, system: [{ type: 'text', text: DAN[viec], cache_control: { type: 'ephemeral' } }], messages: [{ role: 'user', content: 'Hiện có: ' + du + '\n<cau>' + cau + '</cau>' }] }) });
+    if (!t.ok) { await tra(GIU); throw new Error(t.status + ' ' + (await t.text()).slice(0, 500)); } r = await t.json();
+  } catch (e) { // quá giờ hoặc đứt mạng thì có thể vẫn bị tính tiền, nên chỉ trả lại khi máy chủ AI báo lỗi rõ ràng (ở trên)
+    console.error('ai', e.message); const l = new Loi(502, 'ai-loi'); l.ro = e.message; throw l;
   }
   await tra(Math.max(0, GIU - tien(r.usage)));
-  if (r.stop_reason === 'refusal') throw new Loi(422, 'ai-tu-choi'); if (r.stop_reason !== 'end_turn') throw new Loi(502, 'ai-loi');
+  if (r.stop_reason === 'refusal') throw new Loi(422, 'ai-tu-choi'); if (r.stop_reason !== 'end_turn') { const l = new Loi(502, 'ai-loi'); l.ro = r.stop_reason; throw l; }
   try { return JSON.parse(r.content.filter(c => c.type === 'text').at(-1).text); } catch { throw new Loi(502, 'ai-loi'); }
 }

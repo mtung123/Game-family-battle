@@ -20,3 +20,5 @@ Máy chủ là một Cloudflare Worker lưu trong D1. `js/may-chu.js` có hằng
 - Mật khẩu được băm trên máy người chơi, máy chủ băm thêm lần nữa rồi mới lưu. Không giữ email hay tên thật.
 - Hai máy cùng chơi một tài khoản thì gộp: cộng phần mỗi máy đã thay đổi, xem `gop()`.
 - Bản lưu riêng bên trong từng trò vẫn nằm ở từng máy.
+- AI trong Xưởng (`may-chu/src/ai.js`): khoá nằm ở secret `ANTHROPIC_API_KEY` của Worker, không bao giờ ở trong mã. Người được dùng ghi ở biến `AI_NGUOI`. Đưa bản mới lên qua API thì gửi kèm `keep_bindings: ["secret_text", "plain_text"]` để khỏi mất khoá.
+- Muốn thử AI mà không cần trình duyệt: đặt lịch cron cho Worker một lúc, kết quả nằm ở bảng `thu` trong D1, xong thì bỏ lịch.
