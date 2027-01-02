@@ -27,7 +27,7 @@ export function dung({ $, esc, than, BANG, bao, moBang, dangMo, vaoPhong, khiDem
   function lamMoi() { const k = coTk() && ma() ? h().id + ma() : ''; if (k === cua) return; cua = k; tt = { quyen: '' }; ban = 0; tin = []; chan = []; daDoc = k && docDoc()[k] || 0; ngan = ''; dem(); }
   function nhanVe(r, k) {
     if (k !== cua) return; const cu = tt.quyen; tt = { ...tt, ...r }; if (r.quyen !== 'duoc') { tin = []; ban = 0; } if (r.tin) { tin = r.tin; chan = r.chan; } if (r.ban) ban = r.ban;
-    if (dangMo('nhan')) { if (cu !== tt.quyen) BANG.nhan.ve(); else if (r.tin) veTin(); } dem();
+    if (dangMo('nhan')) { if (cu !== tt.quyen) BANG.nhan.ve(); else { if (r.tin) veTin(); veQl(); } } dem();
   }
   async function hoi(viec = 'xem', o = {}) { lamMoi(); const k = cua; if (!k) return null; const r = await MC.nhanTin(viec, { ma: ma(), ban, ...o }); nhanVe(r, k); return r; }
   async function xem() { luc = Date.now(); if (dangHoi) { hoiLai = true; return; } dangHoi = true; try { await hoi(); } catch { /* lần sau thử lại */ } finally { dangHoi = false; if (hoiLai) { hoiLai = false; setTimeout(xem, 800); } } }
@@ -35,6 +35,7 @@ export function dung({ $, esc, than, BANG, bao, moBang, dangMo, vaoPhong, khiDem
   setInterval(() => { lamMoi(); if (!cua || document.visibilityState !== 'visible') return; const c = dangMo('nhan') ? 6000 : tt.quyen === 'chua' || tt.quyen === 'khong' ? 6e5 : 60000; if (Date.now() - luc >= c) xem(); }, 1000);
   N.nhom.coTin = () => { clearTimeout(hen); hen = setTimeout(xem, 300 + Math.random() * 900); };
 
+  const veQl = () => { if ($('cQl')) $('cQl').textContent = tt.viec ? `Xem lại tin, duyệt bạn mới (${tt.viec} việc chờ)` : 'Xem lại tin, duyệt bạn mới'; };
   const hinh = t => t.loai === 'dan' ? DAN[t.chu] ? `<span class="dan">${DAN[t.chu][1]}<b>${DAN[t.chu][0]}</b></span>` : '<span>Hình dán</span>' : t.loai === 'ru' ? (() => { const [p, g] = t.chu.split(':'), x = Object.hasOwn(TRO, g) ? TRO[g] : null; return `<span>Vào phòng chơi${x ? ' <b>' + esc(x.ten) + '</b>' : ''} với mình nhé!</span>`; })() : `<span>${esc(t.chu)}</span>`;
   function veTin() {
     const e = $('cTin'); if (!e) return; const day = e.scrollHeight - e.scrollTop - e.clientHeight < 60 || !e.dataset.ve; e.dataset.ve = 1;
@@ -61,7 +62,7 @@ export function dung({ $, esc, than, BANG, bao, moBang, dangMo, vaoPhong, khiDem
     if (tt.quyen === 'khong') return nut('', 'Tài khoản này không nhắn tin được. Bạn hỏi người lớn quản lý Tổ Cú nhé.');
     than.classList.add('chat');
     than.innerHTML = `<p class="dd">${DAN_DO}</p>${tt.ql ? '<button class="rong" id="cQl"></button>' : ''}<div id="cTin" role="log" aria-live="polite"></div><div id="cNgan" hidden></div><div class="cn"><button data-n="cau">Câu nhanh</button><button data-n="dan">Hình dán</button><button data-n="ru">Rủ chơi</button>${chan.length ? '<button data-n="chan">Đã chặn</button>' : ''}</div><form id="cGui"><input id="cChu" maxlength="200" autocomplete="off" enterkeyhint="send" aria-label="Tin nhắn" placeholder="Nhắn cả tổ" value="${esc(goCho)}"><button class="chinh">Gửi</button></form>`;
-    if (tt.ql) { $('cQl').textContent = tt.viec ? `Xem lại tin, duyệt bạn mới (${tt.viec} việc chờ)` : 'Xem lại tin, duyệt bạn mới'; $('cQl').onclick = () => moBang('quanly'); }
+    if (tt.ql) { veQl(); $('cQl').onclick = () => moBang('quanly'); }
     $('cChu').oninput = e => { goCho = e.target.value; }; $('cGui').onsubmit = e => { e.preventDefault(); const c = goCho.trim(); if (c) gui(e.target.lastElementChild, { chu: c }, () => { goCho = ''; if ($('cChu')) $('cChu').value = ''; }); };
     than.querySelectorAll('[data-n]').forEach(b => { b.onclick = () => this.ngan(ngan === b.dataset.n ? '' : b.dataset.n); }); ngan = ''; veTin();
   }, ngan(n) {
