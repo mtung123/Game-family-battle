@@ -7,10 +7,10 @@
 // Chủ phòng giữ tên 'sdsb-<mã>', khách gọi tới tên đó. Mỗi gói gửi cả trạng thái kèm số thứ tự, gói cũ bị bỏ.
 (()=>{
 const NS=window.SD_NS||'sdsb',rnd=()=>Math.random().toString(36).slice(2,12);
-const STALE=4000,QUIET=900,GONE=20000,TRY=12000,SLOW=75,MAXG=12;
+const STALE=4000,QUIET=450,GONE=20000,TRY=12000,SLOW=75,MAXG=12;
 const BROKERS=window.SD_BROKERS||['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'];
 // STUN tìm địa chỉ ngoài; TURN là trạm chuyển tiếp công cộng miễn phí (PeerJS và Open Relay, khóa công khai)
-const ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'},
+const ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun.cloudflare.com:3478']},{urls:['turn:eu-0.turn.peerjs.com:3478','turn:us-0.turn.peerjs.com:3478'],username:'peerjs',credential:'peerjsp'},
   {urls:['turn:staticauth.openrelay.metered.ca:443','turns:staticauth.openrelay.metered.ca:443?transport=tcp'],username:'1924992000',credential:'kLtxwbSKi3/Nk7ISUdNoDJpH10g='}];
 // MQTT 3.1.1 tối giản: chỉ nối, đăng ký và gửi kiểu QoS 0
 const enc=new TextEncoder(),dec=new TextDecoder(),str=t=>{const b=enc.encode(t);return[b.length>>8,b.length&255,...b]};
