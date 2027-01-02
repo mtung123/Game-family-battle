@@ -16,7 +16,7 @@ function locSau(v, k = '', sau = 0) {
 export async function kho({ env, db, q, b, viec, dem, Loi, ngau }) {
   const { ma, ql } = await thuoc({ env, db, q, b, Loi }), nay = Date.now(), loai = Object.hasOwn(TO, String(b.loai)) ? b.loai : '';
   const CHAN = '(SELECT 1 FROM nhan_chan c WHERE (c.nguoi = ?2 AND c.bi = k.nguoi) OR (c.nguoi = k.nguoi AND c.bi = ?2))';
-  const lay = async () => { const x = await db.prepare(`SELECT k.* FROM to_kho k WHERE k.id = ?1 AND k.ma = ?3 AND (k.cho IN ('', ?2) OR k.nguoi = ?2) AND NOT EXISTS ${CHAN}`).bind(String(b.id), q.id, ma).first(); if (!x) throw new Loi(404, 'khong-co'); return x; };
+  const lay = async () => { const x = await db.prepare(`SELECT k.* FROM to_kho k WHERE k.id = ?1 AND k.ma = ?3 AND (?4 = 1 OR (k.cho IN ('', ?2) OR k.nguoi = ?2) AND NOT EXISTS ${CHAN})`).bind(String(b.id), q.id, ma, ql ? 1 : 0).first(); if (!x) throw new Loi(404, 'khong-co'); return x; };
   const nhanh = async () => { if (await dem(db, 'kho' + q.id, 6e4) > 30) throw new Loi(429, 'cham-thoi'); };
   if (viec === 'lay') { const x = await lay(); return { id: x.id, ten: x.ten, luc: x.luc, d: JSON.parse(x.du_lieu) }; }
   if (viec === 'dua') {
@@ -32,7 +32,7 @@ export async function kho({ env, db, q, b, viec, dem, Loi, ngau }) {
     await db.prepare(`INSERT INTO to_tim (mon, nguoi, ${cot}) VALUES (?1, ?2, ?3) ON CONFLICT (mon, nguoi) DO UPDATE SET ${cot} = ?3`).bind(x.id, q.id, v).run();
   } else if (viec !== 'ds') throw new Loi(404, 'khong-co');
   if (!loai) return { ok: 1 };
-  // quản lý thấy cả món gửi riêng, để xem lại được như tin nhắn
-  const L = (await db.prepare(`SELECT k.id, k.nguoi, n.ten AS tac, k.goc, k.ten, k.bia, k.cho, k.luc, (SELECT COUNT(*) FROM to_tim t WHERE t.mon = k.id AND t.tim = 1) AS tim, (SELECT group_concat(t.khen) FROM to_tim t WHERE t.mon = k.id AND t.khen >= 0) AS khen, (SELECT t.tim FROM to_tim t WHERE t.mon = k.id AND t.nguoi = ?2) AS minh FROM to_kho k JOIN nguoi n ON n.id = k.nguoi WHERE k.ma = ?1 AND k.loai = ?3 AND (?4 = 1 OR k.cho IN ('', ?2) OR k.nguoi = ?2) AND NOT EXISTS ${CHAN} ORDER BY k.luc DESC LIMIT 60`).bind(ma, q.id, loai, ql ? 1 : 0).all()).results;
+  // quản lý thấy cả món gửi riêng và món của người mình đã chặn, để xem lại được như tin nhắn
+  const L = (await db.prepare(`SELECT k.id, k.nguoi, n.ten AS tac, k.goc, k.ten, k.bia, k.cho, k.luc, (SELECT COUNT(*) FROM to_tim t WHERE t.mon = k.id AND t.tim = 1) AS tim, (SELECT group_concat(t.khen) FROM to_tim t WHERE t.mon = k.id AND t.khen >= 0) AS khen, (SELECT t.tim FROM to_tim t WHERE t.mon = k.id AND t.nguoi = ?2) AS minh FROM to_kho k JOIN nguoi n ON n.id = k.nguoi WHERE k.ma = ?1 AND k.loai = ?3 AND (?4 = 1 OR (k.cho IN ('', ?2) OR k.nguoi = ?2) AND NOT EXISTS ${CHAN}) ORDER BY k.luc DESC LIMIT 60`).bind(ma, q.id, loai, ql ? 1 : 0).all()).results;
   return { ds: L.map(x => { const k = Array(SO_KHEN).fill(0); for (const i of String(x.khen ?? '').split(',')) if (i !== '' && k[i] !== undefined) k[i]++; return { id: x.id, tac: x.tac, ten: x.ten, bia: x.bia, luc: x.luc, tim: x.tim, khen: k, ...(x.minh ? { minh: 1 } : {}), ...(x.nguoi === q.id ? { cua: 1, goc: x.goc } : {}), ...(x.cho ? { tang: 1 } : {}) }; }), ...(ql ? { ql: 1 } : {}) };
 }
