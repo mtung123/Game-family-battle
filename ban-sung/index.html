@@ -182,7 +182,7 @@ h1,.over h2,#netPanel h2{font-family:var(--show);color:var(--ink);text-shadow:no
 #stickHint span{padding:2px 7px}
 body.moved #stickHint{display:none!important}
 .ltitle{color:var(--ink);text-shadow:none;background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:0 12px;font-size:18px}
-@media(max-width:960px){.ltitle{display:none}}
+@media(max-width:960px){.ltitle{top:calc(max(8px,env(safe-area-inset-top)) + 104px);left:max(10px,env(safe-area-inset-left));white-space:nowrap}}
 .lbar{flex-wrap:nowrap;max-width:calc(100vw - 20px)}.lbar .chip{white-space:nowrap;padding-inline:clamp(9px,1.6vw,16px);font-size:15px}.lbar .coins{white-space:nowrap}
 #score{padding-bottom:3px}
 #stickHint{width:92px;height:92px}
