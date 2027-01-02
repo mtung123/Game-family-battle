@@ -2,6 +2,7 @@
 // Không giữ email, tên thật hay mật khẩu. Máy người chơi đã băm mật khẩu 300.000 vòng trước khi gửi;
 // ở đây băm thêm một lần với muối riêng rồi mới lưu.
 import { hoi } from './ai.js';
+import { nhan, BANG_NHAN } from './nhan.js';
 const NHA = ['https://mtung123.github.io'];
 const PHIEN = 180 * 864e5, TO_NHAT = 400000, SO_TK = 300;
 const SAI_TK = 10, SAI_IP = 40, KHOA = 15 * 60e3, TAO_IP = 12;
@@ -9,6 +10,7 @@ const BANG = [
   'CREATE TABLE IF NOT EXISTS nguoi (id TEXT PRIMARY KEY, khoa TEXT UNIQUE NOT NULL, ten TEXT NOT NULL, muoi TEXT NOT NULL, bam TEXT NOT NULL, rev INTEGER NOT NULL, du_lieu TEXT NOT NULL, luc INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS phien (bam TEXT PRIMARY KEY, nguoi TEXT NOT NULL, het INTEGER NOT NULL)',
   'CREATE TABLE IF NOT EXISTS dem (khoa TEXT PRIMARY KEY, so INTEGER NOT NULL, het INTEGER NOT NULL)',
+  ...BANG_NHAN,
 ];
 const enc = new TextEncoder(), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 const bam = async s => hex(await crypto.subtle.digest('SHA-256', enc.encode(s)));
@@ -50,6 +52,7 @@ async function xuLy(rq, env, duong) {
   }
   const q = await aiDo(db, rq);
   if (m === 'POST' && duong === '/ai') return hoi({ env, db, q, b, dem, Loi });
+  if (m === 'POST' && duong.startsWith('/nhan/')) return nhan({ env, db, q, b, viec: duong.slice(6), dem, Loi });
   if (m === 'GET' && duong === '/toi') return { ten: q.ten, rev: q.rev, d: JSON.parse(q.du_lieu) };
   if (m === 'PUT' && duong === '/toi') {
     const d = chuoi(b.d); // chỉ ghi khi máy gửi đang cầm bản mới nhất; không thì trả bản mới để máy đó gộp lại
