@@ -15,8 +15,12 @@ export const BANG_NHAN = [
 export const DAN = ['chao', 'cuoi', 'yeu', 'khoc', 'ngu', 'ngau', 'hay', 'giat', 'mung', 'doi', 'choi', 'loi'];
 const maTo = v => /^[A-HJ-NP-Z2-9]{8}$/.test(v) ? v : '', so = v => Number.isSafeInteger(v) && v > 0 ? v : 0, thuong = s => s.normalize('NFC').toLocaleLowerCase('vi');
 
+const laQl = (env, ten) => String(env.QUAN_LY || '').split(',').map(s => thuong(s.trim())).filter(Boolean).includes(thuong(ten));
+// dùng cho kho của tổ: người gọi phải đang được nhắn tin trong đúng tổ này
+export async function thuoc({ env, db, q, b, Loi }) { const ma = maTo(b.ma), t = ma && await db.prepare('SELECT ma, trang FROM nhan_nguoi WHERE nguoi = ?').bind(q.id).first(); if (!t || t.trang !== 1 || t.ma !== ma) throw new Loi(403, 'cho'); return { ma, ql: laQl(env, q.ten) }; }
+
 export async function nhan({ env, db, q, b, viec, dem, Loi }) {
-  const nay = Date.now(), ql = String(env.QUAN_LY || '').split(',').map(s => thuong(s.trim())).filter(Boolean).includes(thuong(q.ten));
+  const nay = Date.now(), ql = laQl(env, q.ten);
   const tang = ma => db.prepare('INSERT INTO nhan_ban (ma, so) VALUES (?, 1) ON CONFLICT(ma) DO UPDATE SET so = so + 1').bind(ma);
   const don = () => db.batch([db.prepare('DELETE FROM nhan_bao WHERE luc < ?').bind(nay - HAN), db.prepare('DELETE FROM nhan_tin WHERE luc < ?').bind(nay - HAN)]);
   if (viec === 'quan-ly') { if (!ql) throw new Loi(403, 'khong-quyen'); return quanLy(); }
@@ -50,7 +54,7 @@ export async function nhan({ env, db, q, b, viec, dem, Loi }) {
     const r = await db.prepare('INSERT INTO nhan_bao (tin, nguoi, luc) VALUES (?, ?, ?) ON CONFLICT DO NOTHING').bind(x.id, q.id, nay).run(); if (r.meta.changes) await db.prepare('UPDATE nhan_tin SET bao = bao + 1 WHERE id = ?').bind(x.id).run(); return { ok: 1 };
   } else if (viec === 'chan') {
     const x = await layTin(b.tin); if (!x || x.nguoi === q.id) throw new Loi(404, 'khong-co'); const ten = (await db.prepare('SELECT ten FROM nguoi WHERE id = ?').bind(x.nguoi).first())?.ten || '';
-    if (String(env.QUAN_LY || '').split(',').some(s => thuong(s.trim()) === thuong(ten))) throw new Loi(400, 'khong-chan');
+    if (laQl(env, ten)) throw new Loi(400, 'khong-chan');
     await db.batch([db.prepare('INSERT INTO nhan_chan (nguoi, bi) VALUES (?, ?) ON CONFLICT DO NOTHING').bind(q.id, x.nguoi), tang(ma)]); moi = true;
   } else if (viec === 'bo-chan') { if (typeof b.ai !== 'string') throw new Loi(400, 'du-lieu'); await db.batch([db.prepare('DELETE FROM nhan_chan WHERE nguoi = ? AND bi = ?').bind(q.id, b.ai), tang(ma)]); moi = true; }
   else if (viec !== 'xem' && viec !== 'xin') throw new Loi(404, 'khong-co');
