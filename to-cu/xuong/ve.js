@@ -1,6 +1,6 @@
 // Khung 3D của Xưởng: chạm để chọn, kéo món để dời, kéo chỗ trống để xoay, hai ngón để phóng to. Chỉ vẽ lại khi có thay đổi.
 import * as T from '../nv/three.module.min.js';
-import { DO, CANH } from './do.js';
+import { DO, CANH, SUNG } from './do.js';
 import { hinhMon, bo, veTroi, vanDat } from './dung.js';
 import { nen } from './xuong.js';
 
@@ -15,11 +15,19 @@ export async function khoi(cv, { cham, keo, tha }) {
   for (const [x, c] of [[-1.47, '#ffd23f'], [1.47, '#ff6fb0']]) { const v = new T.Mesh(new T.RingGeometry(.3, .4, 32), new T.MeshBasicMaterial({ color: c, toneMapped: false })); v.rotation.x = -Math.PI / 2; v.position.set(x, .04, 0); giup.add(v); }
   const vien = new T.Mesh(new T.RingGeometry(.94, 1, 48), new T.MeshBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true, toneMapped: false })); vien.rotation.x = -Math.PI / 2; vien.renderOrder = 9; giup.add(vien); vien.visible = false;
 
-  let canh = '', H = [], b = null, chon = -1, ban = true, g = { y: .35, p: .42, d: 15.5, x: 0, z: -1.2 };
+  // sân bắn súng: viền sân và chỗ hai đội đứng đầu hiệp
+  const giupS = new T.Group(), vienS = new T.Group(); giupS.visible = vienS.visible = false; S.add(giupS, vienS); const mv = new T.MeshStandardMaterial({ roughness: 1 });
+  for (const s of [-1, 1]) {
+    const a = new T.Mesh(new T.BoxGeometry(SUNG.x * 2 + 1, 1, .5), mv), c = new T.Mesh(new T.BoxGeometry(.5, 1, SUNG.z * 2), mv); a.position.set(0, .5, s * (SUNG.z + .25)); c.position.set(s * (SUNG.x + .25), .5, 0); a.receiveShadow = c.receiveShadow = true; vienS.add(a, c);
+    const d = new T.Mesh(new T.PlaneGeometry(SUNG.rx * 2, SUNG.rz * 2), new T.MeshBasicMaterial({ color: s < 0 ? '#ffd23f' : '#ff6fb0', transparent: true, opacity: .45, toneMapped: false, depthWrite: false })); d.rotation.x = -Math.PI / 2; d.position.set(s * SUNG.dau, .03, 0); giupS.add(d);
+  }
+  const DAU = { y: .35, p: .42, d: 15.5, x: 0, z: -1.2 }, DAU_S = { y: .25, p: .8, d: 46, x: 0, z: 0 }; let sung = false;
+  function doiKieu(s) { sung = s; giupS.visible = vienS.visible = s; giup.children.forEach(x => { if (x !== vien) x.visible = !s; }); san.visible = !s; const q = s ? 30 : 15; Object.assign(sun.shadow.camera, { left: -q, right: q, top: q, bottom: -q, far: s ? 80 : 45 }); sun.shadow.camera.updateProjectionMatrix(); sun.position.set(7, 13, 9).multiplyScalar(s ? 2.2 : 1); sun.shadow.mapSize.setScalar(s ? 2048 : 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; canh = ''; g = { ...(s ? DAU_S : DAU) }; }
+  let canh = '', H = [], b = null, chon = -1, ban = true, g = { ...DAU };
   const dau = o => JSON.stringify([o.d, o.t, o.r, o.m, o.s]);
   function ve(m, c) {
-    b = m; chon = c;
-    if (canh !== m.canh) { canh = m.canh; const k = CANH[canh]; veTroi(C.getContext('2d'), 1024, 512, canh); tt.needsUpdate = true; dat.material.map?.dispose(); dat.material.map = vanDat(canh); dat.material.map.repeat.set(26, 26); dat.material.needsUpdate = true; san.material.color.set(k.dat).lerp(new T.Color('#ffffff'), .35); S.fog = new T.Fog(k.chan, 34, 105); sun.color.set(k.nang[0]); sun.intensity = k.nang[1]; hemi.color.set(k.sao ? '#8f9ae0' : k.chan); hemi.groundColor.set(k.dat); hemi.intensity = k.sao ? 1.2 : 1; }
+    b = m; chon = c; if (sung !== (m.kieu === 'sung')) doiKieu(!sung);
+    if (canh !== m.canh) { canh = m.canh; const k = CANH[canh]; veTroi(C.getContext('2d'), 1024, 512, canh); tt.needsUpdate = true; dat.material.map?.dispose(); dat.material.map = vanDat(canh); dat.material.map.repeat.set(26, 26); dat.material.needsUpdate = true; san.material.color.set(k.dat).lerp(new T.Color('#ffffff'), .35); mv.color.copy(san.material.color); S.fog = new T.Fog(k.chan, sung ? 75 : 34, sung ? 170 : 105); sun.color.set(k.nang[0]); sun.intensity = k.nang[1]; hemi.color.set(k.sao ? '#8f9ae0' : k.chan); hemi.groundColor.set(k.dat); hemi.intensity = k.sao ? 1.2 : 1; }
     m.do.forEach((o, i) => { const s = dau(o); if (H[i]?.s !== s) { if (H[i]) bo(H[i].g); const h = hinhMon(o); S.add(h); H[i] = { s, g: h }; } H[i].g.position.set(o.x, o.y, o.z); H[i].g.userData.i = i; }); for (const h of H.splice(m.do.length)) bo(h.g);
     const o = m.do[chon]; vien.visible = !!o; if (o) { const r = o.s ? Math.max(o.s[0], o.s[2]) / 2 + .2 : DO[o.d].r * o.t + .15; vien.scale.setScalar(r); vien.position.set(o.x, .06, o.z); } ban = true;
   }
@@ -39,21 +47,21 @@ export async function khoi(cv, { cham, keo, tha }) {
   });
   cv.addEventListener('pointermove', e => {
     if (!P.has(e.pointerId)) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (!k) return;
-    if (k.hai) { if (P.size < 2) return; const h = hai(), s = k.g.d / 500; g.d = Math.max(5, Math.min(30, k.g.d * k.hai.d / Math.max(20, h.d))); const dx = (k.hai.x - h.x) * s, dz = (k.hai.y - h.y) * s * 1.4; g.x = Math.max(-9, Math.min(9, k.g.x + dx * Math.cos(g.y) + dz * Math.sin(g.y))); g.z = Math.max(-9, Math.min(9, k.g.z - dx * Math.sin(g.y) + dz * Math.cos(g.y))); ban = true; return; }
+    if (k.hai) { if (P.size < 2) return; const h = hai(), s = k.g.d / 500, gx = sung ? SUNG.x : 9, gz = sung ? SUNG.z : 9; g.d = Math.max(5, Math.min(sung ? 62 : 30, k.g.d * k.hai.d / Math.max(20, h.d))); const dx = (k.hai.x - h.x) * s, dz = (k.hai.y - h.y) * s * 1.4; g.x = Math.max(-gx, Math.min(gx, k.g.x + dx * Math.cos(g.y) + dz * Math.sin(g.y))); g.z = Math.max(-gz, Math.min(gz, k.g.z - dx * Math.sin(g.y) + dz * Math.cos(g.y))); ban = true; return; }
     const dx = e.clientX - k.x, dy = e.clientY - k.y; if (!k.di && Math.hypot(dx, dy) < 7) return;
     if (k.i >= 0) { if (!k.di) { k.di = 1; cham(k.i); chon = k.i; } ngam(e); const q = tren(k.cao); if (q) keo(k.i, q[0] + k.lech[0], q[1] + k.lech[1]); } else { k.di = 1; g.y = k.g.y - dx * .008; g.p = Math.max(.08, Math.min(1.45, k.g.p + dy * .006)); ban = true; }
   });
   const het = e => { if (!P.delete(e.pointerId)) return; if (k && !k.hai && e.type === 'pointerup') { if (!k.di) { cham(k.i); ve(b, k.i); } else if (k.i >= 0) tha(); } k = null; };
-  cv.addEventListener('pointerup', het); cv.addEventListener('pointercancel', het); cv.addEventListener('wheel', e => { e.preventDefault(); g.d = Math.max(5, Math.min(30, g.d * (1 + Math.sign(e.deltaY) * .1))); ban = true; }, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());
+  cv.addEventListener('pointerup', het); cv.addEventListener('pointercancel', het); cv.addEventListener('wheel', e => { e.preventDefault(); g.d = Math.max(5, Math.min(sung ? 62 : 30, g.d * (1 + Math.sign(e.deltaY) * .1))); ban = true; }, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());
 
   // ---- ảnh từng món cho bảng chọn, vẽ một lần ----
   const A = {};
   { const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), s = new T.Scene(), c = new T.PerspectiveCamera(28, 1, .1, 60), h = new T.HemisphereLight('#ffffff', '#9db3a4', 2), l = new T.DirectionalLight('#fff3d2', 2.6); r.setSize(120, 120); l.position.set(3, 6, 5); s.add(h, l);
     for (const d in DO) { const x = hinhMon({ d, x: 0, y: 0, z: 0, t: 1, r: 0, s: DO[d].s }); s.add(x); const q = new T.Box3().setFromObject(x), m = q.getCenter(new T.Vector3()), u = q.getSize(new T.Vector3()).length() / 2 / Math.sin(.24); c.position.set(m.x + u * .45, m.y + u * .38, m.z + u * .8); c.lookAt(m); r.render(s, c); A[d] = r.domElement.toDataURL(); bo(x); }
     r.dispose(); r.forceContextLoss(); }
-  return { ve, anh: d => A[d], nhin() { g = { y: .35, p: .42, d: 15.5, x: 0, z: -1.2 }; ban = true; },
+  return { ve, anh: d => A[d], nhin() { g = { ...(sung ? DAU_S : DAU) }; ban = true; }, giua: () => [g.x, g.z],
     bia() { // chụp ảnh bìa ở một góc cố định
-      const cu = g, w = cv.width, h = cv.height, C2 = document.createElement('canvas'); C2.width = 200; C2.height = 112; g = { y: .3, p: .2, d: 11.5, x: 0, z: -1 }; giup.visible = false; cam.aspect = w / h; may(); R.render(S, cam); giup.visible = true; g = cu; ban = true;
+      const cu = g, w = cv.width, h = cv.height, C2 = document.createElement('canvas'); C2.width = 200; C2.height = 112; g = sung ? { y: .3, p: .5, d: 34, x: 0, z: 0 } : { y: .3, p: .2, d: 11.5, x: 0, z: -1 }; giup.visible = giupS.visible = false; cam.aspect = w / h; may(); R.render(S, cam); giup.visible = true; giupS.visible = sung; g = cu; ban = true;
       const s = Math.min(w / 200, h / 112); C2.getContext('2d').drawImage(cv, (w - 200 * s) / 2, (h - 112 * s) / 2, 200 * s, 112 * s, 0, 0, 200, 112); return nen(C2); },
     diem: (x, y, z) => { may(); const r = cv.getBoundingClientRect(); v.set(x, y, z).project(cam); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; } };
 }
