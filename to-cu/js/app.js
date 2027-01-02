@@ -2,6 +2,7 @@ import { DANG, DA, MAUTOC, KHO, DO, LOAI, sach } from '../nv/doi.js';
 import * as HS from './ho-so.js';
 import { KIEU, TRO, CUNG_NHA, diaChi, linkKin } from './kho.js';
 import { chuanMa, dep, maMoi } from './mang.js';
+import * as MC from './may-chu.js';
 import * as N from './nhom.js';
 import * as S from './sanh.js';
 import { kiemMap } from './map.js';
@@ -38,31 +39,50 @@ function noiTo(ma) { HS.sua(h => { h.to = ma; }); N.vao(ma).then(() => { if (pho
 
 // ---- tạo nhân vật ----
 const nut = (k, v, chu, on) => `<button data-${k}="${v}" aria-pressed="${!!on}">${chu}</button>`, mau = (k, L, on) => `<div class="mau">${L.map((c, i) => `<button data-${k}="${i}" style="--c:${c}" aria-pressed="${i === on}" aria-label="Màu ${i + 1}"></button>`).join('')}</div>`;
-let nhap = null, tenNhap = '';
+let nhap = null, tenNhap = '', mkNhap = '';
 BANG.tao = { ten: 'Tạo nhân vật', batbuoc: 1, soi: 1, ve() {
   nhap ??= sach({ d: 'betrai' }); const coHo = HS.danhSach().length;
-  than.innerHTML = `<label for="oTen">Biệt danh</label><input id="oTen" maxlength="14" autocomplete="off" placeholder="Ví dụ: Cú Mèo" value="${esc(tenNhap)}"><p class="mo">Đặt biệt danh cho vui, đừng dùng tên thật nhé.</p>
+  than.innerHTML = `<label for="oTen">Biệt danh</label><input id="oTen" maxlength="14" autocomplete="off" placeholder="Ví dụ: Cú Mèo" value="${esc(tenNhap)}"><p class="mo">Đặt biệt danh cho vui, đừng dùng tên thật nhé.</p>${MC.CO ? `<label for="oMk">Mật khẩu để chơi ở máy khác</label><input id="oMk" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Từ 6 ký tự" value="${esc(mkNhap)}"><p class="mo">Để trống thì chỉ lưu trên máy này.</p>` : ''}
   <label>Dáng người</label><div class="hang">${DANG.map(d => nut('d', d.id, d.ten, d.id === nhap.d)).join('')}</div><label>${nhap.d === 'cu' ? 'Màu lông' : 'Màu da'}</label>${mau('da', nhap.d === 'cu' ? ['#9a6a40', '#c98a3a', '#7d7f8c', '#4f7fae', '#a8566a'] : DA, nhap.da)}
-  <button class="chinh rong" id="oXong">Vào sảnh</button>${coHo ? '<button class="rong" id="oCu">Chọn người chơi đã có</button>' : ''}<details><summary>Có mã chuyển máy?</summary><textarea id="oMa" aria-label="Mã chuyển máy" placeholder="Dán mã bắt đầu bằng TC1"></textarea><button class="rong" id="oNhap">Lấy lại nhân vật</button></details>`;
+  <button class="chinh rong" id="oXong">Vào sảnh</button>${MC.CO ? '<button class="rong" id="oDn">Đã có tài khoản</button>' : ''}${coHo ? '<button class="rong" id="oCu">Chọn người chơi đã có</button>' : ''}${MC.CO ? '' : '<details><summary>Có mã chuyển máy?</summary><textarea id="oMa" aria-label="Mã chuyển máy" placeholder="Dán mã bắt đầu bằng TC1"></textarea><button class="rong" id="oNhap">Lấy lại nhân vật</button></details>'}`;
   S.datToi(nhap); $('oTen').oninput = e => { tenNhap = e.target.value; };
   bam('[data-d]', d => { nhap = sach({ d: d.d, da: nhap.da, ao: d.d === 'begai' || d.d === 'nu' ? 'ao.hong' : 'ao.xanh', mt: nhap.mt }); this.ve(); }); bam('[data-da]', d => { nhap.da = +d.da; this.ve(); });
-  $('oXong').onclick = () => { const h = HS.tao(tenNhap, nhap); if (!h) { bao('Cho mình biết biệt danh trước nhé.'); return $('oTen').focus(); } nhap = null; tenNhap = ''; vaoCho(); };
-  if (coHo) $('oCu').onclick = () => moBang('ai'); $('oNhap').onclick = () => { if (HS.nhapMa($('oMa').value)) { bao('Đã lấy lại nhân vật.'); vaoCho(); } else bao('Mã này không đọc được. Chép lại đủ cả mã nhé.'); };
+  if (MC.CO) { $('oMk').oninput = e => { mkNhap = e.target.value; }; $('oDn').onclick = () => moBang('vao'); }
+  $('oXong').onclick = e => cho(e.target, async () => { const h = HS.dung(tenNhap, nhap); if (!h) { bao('Cho mình biết biệt danh trước nhé.'); return $('oTen').focus(); } if (mkNhap) await MC.taoTk(h, mkNhap); HS.dat(h); HS.chon(h.id); nhap = null; tenNhap = mkNhap = ''; vaoCho(); });
+  if (coHo) $('oCu').onclick = () => moBang('ai'); if ($('oNhap')) $('oNhap').onclick = () => { if (HS.nhapMa($('oMa').value)) { bao('Đã lấy lại nhân vật.'); vaoCho(); } else bao('Mã này không đọc được. Chép lại đủ cả mã nhé.'); };
 } };
 BANG.ai = { ten: 'Ai đang chơi?', batbuoc: 1, soi: 1, ve() {
   than.innerHTML = `<div class="ban">${HS.danhSach().map(h => `<div><span>${esc(h.ten)}</span><span class="xu" style="flex:none">${h.xu}</span><button data-id="${h.id}">Chọn</button></div>`).join('')}</div><button class="chinh rong" id="oMoi">Thêm người chơi</button>`;
-  bam('[data-id]', d => { HS.chon(d.id); vaoCho(); }); $('oMoi').onclick = () => moBang('tao');
+  bam('[data-id]', d => { HS.chon(d.id); vaoCho(); MC.dongBo(d.id); }); $('oMoi').onclick = () => moBang('tao');
 } };
+// ---- tài khoản trên mạng ----
+async function cho(nut, f) { if (nut.disabled) return; nut.disabled = true; try { await f(); } catch (e) { bao(MC.chuLoi(e)); } finally { nut.disabled = false; } }
+BANG.vao = { ten: 'Đăng nhập', batbuoc: 1, soi: 1, ve() {
+  than.innerHTML = `<form id="oForm"><label for="oTen">Biệt danh</label><input id="oTen" maxlength="14" autocomplete="username" value="${esc(tenNhap)}"><label for="oMk">Mật khẩu</label><input id="oMk" type="password" maxlength="40" autocomplete="current-password"><button class="chinh rong" id="oVaoTk">Đăng nhập</button></form><button class="rong" id="oLai">Quay lại</button>`;
+  $('oForm').onsubmit = e => { e.preventDefault(); cho($('oVaoTk'), async () => { HS.chon(await MC.vaoTk($('oTen').value, $('oMk').value)); tenNhap = mkNhap = ''; vaoCho(); }); }; $('oLai').onclick = () => moBang(HS.danhSach().length ? 'ai' : 'tao');
+} };
+BANG.tk = { ten: 'Tài khoản', cao: 1, ve() {
+  const h = HS.toi(), t = MC.trangThai(h.id), o = (id, chu, type = 'text') => `<label for="${id}">${chu}</label><input id="${id}" type="${type}" maxlength="40" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Từ 6 ký tự">`;
+  than.innerHTML = !t ? `<p>Đặt mật khẩu để chơi tiếp trên máy khác với đủ nhân vật, đồ và xu.</p><label for="oTen">Biệt danh</label><input id="oTen" maxlength="14" autocomplete="off" value="${esc(h.ten)}">${o('oMk', 'Mật khẩu')}<button class="chinh rong" id="oLuu">Lưu lên mạng</button>`
+    : t === 'het' ? `<p><b>${esc(h.ten)}</b> cần đăng nhập lại. Xu và đồ trên máy này vẫn còn.</p>${o('oMk', 'Mật khẩu', 'password')}<button class="chinh rong" id="oLai2">Đăng nhập lại</button>`
+    : `<p><b>${esc(h.ten)}</b> ${t === 'on' ? 'đã lưu trên mạng. Ở máy khác, bấm Đã có tài khoản rồi nhập biệt danh và mật khẩu.' : 'chưa gửi được lên mạng. Có mạng lại là tự gửi.'}</p>${o('oMk', 'Mật khẩu mới')}<button class="rong" id="oDoiMk">Đổi mật khẩu</button><button class="rong" id="oThoat">Đăng xuất khỏi máy này</button>`;
+  const bat = (i, f) => { if ($(i)) $(i).onclick = e => cho(e.target, f); }, mk = () => $('oMk').value;
+  bat('oLuu', async () => { const ten = HS.tenSach($('oTen').value), x = { ...h, ten }; await MC.taoTk(x, mk()); HS.sua(y => { y.ten = ten; }); ta.k = S.bien1.ten = ten; N.phat(); veDau(); this.ve(); bao('Đã lưu. Nhớ giữ mật khẩu nhé.'); });
+  bat('oLai2', async () => { await MC.vaoTk(h.ten, mk()); this.ve(); bao('Đã đăng nhập lại.'); });
+  bat('oDoiMk', async () => { await MC.doiMk(h.id, mk()); this.ve(); bao('Đã đổi mật khẩu. Máy khác cần đăng nhập lại.'); });
+  bat('oThoat', async () => { await MC.raTk(h.id); N.ra(); moBang(HS.danhSach().length ? 'ai' : 'tao'); });
+} };
+MC.noi.doi = id => { const h = HS.toi(); if (!h || h.id !== id) return; if (mo !== 'tu') { ta.a = h.nv; S.datToi(h.nv); N.phat(); } veDau(); if (mo === 'tk' && !$('oMk').value) BANG.tk.ve(); };
 // ---- tổ ----
 BANG.to = { ten: 'Tổ của mình', cao: 1, doi() { this.ve(); }, ve() {
   const h = HS.toi(), giu = $('oTo')?.value || '', ma = nhom.ma;
   than.innerHTML = (ma ? `<p>Ai có mã này thì vào được tổ, nên chỉ gửi cho người quen.</p><div class="so nho">${dep(ma)}</div><div class="hang"><button class="chinh" id="oChep">Chép link mời</button><button id="oRa">Rời tổ</button></div>
   <h3>${nhom.ban.size + 1} người đang ở đây</h3><div class="ban"><div><span>${esc(h.ten)} <em>(bạn)</em></span></div>${[...nhom.ban.values()].map(b => `<div><span>${esc(b.k)} <em>${b.s ? 'đang chơi ' + esc(TRO[b.s]?.ten || 'ở map riêng') : ''}</em></span></div>`).join('')}</div>${nhom.tram ? '' : `<p class="mo">${CUNG_NHA ? 'Đang tìm đường nối. Vẫn chơi một mình được trong lúc chờ.' : 'Đây là bản xem thử nên chưa gặp được máy khác.'}</p>`}`
     : `<p>Vào chung một tổ thì thấy nhau trong sảnh và mở phòng chơi cùng.</p><button class="chinh rong" id="oLap">Lập tổ mới</button><label for="oTo">Hoặc nhập mã tổ bạn gửi</label><input id="oTo" class="ma" maxlength="9" autocomplete="off" autocapitalize="characters" placeholder="ABCD-2345" value="${esc(giu)}"><button class="rong" id="oVao">Vào tổ</button><button class="rong" id="oMinh">Chơi một mình</button>`)
-  + `<details><summary>Đổi người chơi, chuyển máy</summary><p class="mo">Nhân vật và xu lưu trên máy này. Muốn sang máy khác thì chép mã rồi dán ở máy đó.</p><button class="rong" id="oChuyen">Chép mã chuyển máy</button><button class="rong" id="oDoi">Đổi người chơi</button></details>`;
+  + (MC.CO ? '<h3>Người chơi</h3><div class="hang"><button id="oTk">Tài khoản</button><button id="oDoi">Đổi người chơi</button></div>' : `<details><summary>Đổi người chơi, chuyển máy</summary><p class="mo">Nhân vật và xu lưu trên máy này. Muốn sang máy khác thì chép mã rồi dán ở máy đó.</p><button class="rong" id="oChuyen">Chép mã chuyển máy</button><button class="rong" id="oDoi">Đổi người chơi</button></details>`);
   if (ma) { $('oChep').onclick = () => chep(linkMoi(), 'Đã chép link mời vào tổ.'); $('oRa').onclick = () => { N.ra(); HS.sua(x => { x.to = ''; }); veDau(); this.ve(); }; }
   else { $('oLap').onclick = () => { noiTo(maMoi()); this.ve(); }; $('oVao').onclick = () => { const m = chuanMa($('oTo').value); if (!m) return bao('Mã tổ có 8 chữ và số, ví dụ ABCD-2345.'); noiTo(m); dong(); }; $('oMinh').onclick = dong; }
-  $('oChuyen').onclick = () => chep(HS.maChuyen(), 'Đã chép mã. Đừng đăng mã này lên chỗ công khai.'); $('oDoi').onclick = () => { N.ra(); moBang('ai'); };
+  if (MC.CO) $('oTk').onclick = () => moBang('tk'); else $('oChuyen').onclick = () => chep(HS.maChuyen(), 'Đã chép mã. Đừng đăng mã này lên chỗ công khai.'); $('oDoi').onclick = () => { N.ra(); moBang('ai'); };
 } };
 // ---- tủ đồ ----
 let loai = 'toc', thu = null;
@@ -151,7 +171,7 @@ addEventListener('storage', e => { if (e.key === 'tocu1') veDau(); });
 
 try {
   sanhGoc = kiemMap(await (await fetch('map/sanh.json')).json()); S.datMap(sanhGoc); S.chay(); $('tai').hidden = true;
-  if (HS.toi()) vaoCho(); else moBang(HS.danhSach().length ? 'ai' : 'tao');
+  MC.chay(); if (HS.toi()) { vaoCho(); MC.dongBo(HS.toi().id); } else moBang(HS.danhSach().length ? 'ai' : 'tao');
   if (!HS.luuDuoc) bao('Trình duyệt này không cho lưu, nên đóng trang là mất xu và đồ.');
 } catch (e) { console.error(e); $('tai').hidden = false; $('tai').textContent = 'Máy này chưa mở được hình 3D. Bạn thử cập nhật trình duyệt nhé.'; }
 window.tocu = { S, N, HS }; // để kiểm tra

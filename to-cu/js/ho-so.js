@@ -1,4 +1,4 @@
-// Tài khoản bằng biệt danh. Bản này lưu trên máy (localStorage); đổi sang máy chủ sau này chỉ cần thay docKho và ghiKho.
+// Hồ sơ người chơi lưu trên máy (localStorage). Có máy chủ thì may-chu.js chép qua lại giữa các máy.
 import { sach, DO } from '../nv/doi.js';
 import { kiemMap } from './map.js';
 const KHOA = 'tocu1';
@@ -7,9 +7,9 @@ let nho = null; // dùng khi máy không cho lưu
 export let luuDuoc = true;
 const rid = () => [...crypto.getRandomValues(new Uint8Array(10))].map(b => (b % 36).toString(36)).join('');
 const so = (v, t = 9999999) => Number.isFinite(v) ? Math.max(0, Math.min(t, Math.floor(v))) : 0;
-export const tenSach = v => String(v ?? '').replace(/[\u0000-\u001f\u007f<>&"\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14);
+export const tenSach = v => String(v ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f<>&"\u200b-\u200f\u202a-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, 14);
 
-function sachHo(h) {
+export function sachHo(h) {
   if (!h || typeof h !== 'object' || !tenSach(h.ten)) return null;
   const nv = sach(h.nv), tui = [...new Set((Array.isArray(h.tui) ? h.tui : []).filter(k => typeof k === 'string' && Object.hasOwn(DO, k)))];
   const map = []; for (const m of Array.isArray(h.map) ? h.map.slice(0, 30) : []) try { map.push(kiemMap(m)); } catch { /* map hỏng thì bỏ */ }
@@ -20,7 +20,8 @@ function docKho() {
   let d = nho; try { d = JSON.parse(localStorage.getItem(KHOA) || 'null') || nho; } catch { luuDuoc = false; }
   return { ho: (Array.isArray(d?.ho) ? d.ho : []).map(sachHo).filter(Boolean), dang: d?.dang || '' };
 }
-function ghiKho(d) { nho = d; try { localStorage.setItem(KHOA, JSON.stringify(d)); } catch { luuDuoc = false; } }
+export const nghe = { ghi: () => {} }; // may-chu.js nghe để gửi lên mạng
+function ghiKho(d) { nho = d; nghe.ghi(); try { localStorage.setItem(KHOA, JSON.stringify(d)); } catch { luuDuoc = false; } }
 // mỗi thẻ trình duyệt nhớ riêng ai đang chơi
 const the = { get() { try { return sessionStorage.getItem('tocu-dang'); } catch { return null; } }, set(v) { try { sessionStorage.setItem('tocu-dang', v); } catch { /* bỏ qua */ } } };
 let dangId = the.get();
@@ -28,7 +29,10 @@ let dangId = the.get();
 export const danhSach = () => docKho().ho;
 export function toi() { const d = docKho(), id = dangId ?? d.dang; return d.ho.find(h => h.id === id) || null; }
 export function chon(id) { const d = docKho(); dangId = id; the.set(id); d.dang = id; ghiKho(d); }
-export function tao(ten, nv) { const d = docKho(), h = sachHo({ id: rid(), ten, nv, xu: 100, tui: [] }); if (!h) return null; d.ho.push(h); ghiKho(d); chon(h.id); return h; }
+export const lay = id => docKho().ho.find(h => h.id === id) || null;
+export function dat(h) { const d = docKho(), i = d.ho.findIndex(x => x.id === h.id); if (i >= 0) d.ho[i] = h; else d.ho.push(h); ghiKho(d); }
+export const dung = (ten, nv) => sachHo({ id: rid(), ten, nv, xu: 100, tui: [] });
+export function tao(ten, nv) { const h = dung(ten, nv); if (!h) return null; dat(h); chon(h.id); return h; }
 // đọc lại trước khi ghi để hai thẻ cùng mở không đè lên nhau
 export function sua(f) { const cu = toi(); if (!cu) return null; const d = docKho(), i = d.ho.findIndex(h => h.id === cu.id), r = f(d.ho[i]); ghiKho(d); return r; }
 export function xoa(id) { const d = docKho(); d.ho = d.ho.filter(h => h.id !== id); if (d.dang === id) d.dang = ''; if (dangId === id) { dangId = ''; the.set(''); } ghiKho(d); }

@@ -11,3 +11,11 @@ Trang tĩnh, không cần bước build. Mở bằng một máy chủ web bất 
 - `dau/`: bản mẫu của game đánh nhau cả nhà, chép từ bản 3D ở gốc kho và đã thay hết tên. `dau/ten.js` giữ tên người chơi tự đặt, `dau/nha.js` là bảng đặt tên. Bản lưu dùng khoá `tcdau-…`, phòng mạng tách riêng với bản gốc.
 
 Trang công khai: chỉ dùng biệt danh, không ghi tên thật của ai vào mã, chú thích hay dữ liệu.
+
+## Tài khoản trên mạng (`may-chu/`, `js/may-chu.js`)
+
+Máy chủ là một Cloudflare Worker lưu trong D1. `js/may-chu.js` có hằng `MAY_CHU` là địa chỉ Worker; để trống thì Tổ Cú chỉ lưu trên máy. Dựng bằng `cd may-chu && npm i && npx wrangler deploy` (D1 tự tạo), thử trên máy bằng `npx wrangler dev --var NHA_THEM:http://localhost:8123`.
+
+- Mật khẩu được băm trên máy người chơi, máy chủ băm thêm lần nữa rồi mới lưu. Không giữ email hay tên thật.
+- Hai máy cùng chơi một tài khoản thì gộp: cộng phần mỗi máy đã thay đổi, xem `gop()`.
+- Bản lưu riêng bên trong từng trò vẫn nằm ở từng máy.
