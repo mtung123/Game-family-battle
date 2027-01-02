@@ -314,11 +314,11 @@ const W = {
   minigun:{name:'Súng Quay', desc:'Quay nòng một chút rồi xả đạn liên tục, đi chậm hơn', type:'hit', dmg:8, rate:15, mag:90, reload:3, spread:0.045, pellets:1, range:45, zoom:1, spin:0.6, color:0x94a3b8},
   bazooka:{name:'Pháo Bóng', desc:'Bắn quả bóng nổ tung, trúng gần cũng đau', type:'proj', dmg:80, rate:0.7, mag:1, reload:1.6, speed:26, grav:0, splash:3.6, color:0xff006e},
   bow:    {name:'Cung Mút', desc:'Tên mút bay vòng cung, trúng đầu gấp đôi', type:'proj', dmg:50, rate:1.2, mag:1, reload:0.45, speed:46, grav:9, splash:0, head:2, color:0xa3e635},
-  pistol: {name:'Súng Sơn', desc:'Súng lục chính xác, gần xa đều ổn', type:'hit', dmg:27, rate:3.2, mag:12, reload:1.3, spread:0.008, pellets:1, range:70, zoom:1.6, color:0x4ade80},
+  pistol: {name:'Súng Sơn', desc:'Súng lục chính xác, gần xa đều ổn', type:'hit', dmg:18, rate:3.2, mag:12, reload:1.3, spread:0.008, pellets:1, range:70, zoom:1.6, color:0x4ade80},
   sling:  {name:'Ná Cao Su', desc:'Bắn viên đất sét bay vòng, nổ nhỏ', type:'proj', dmg:28, rate:2.2, mag:8, reload:1.4, speed:32, grav:14, splash:1.3, color:0xfb923c},
   grenade:{name:'Bom Bong Bóng', desc:'Ném bom nổ sau 1,6 giây, có 2 quả mỗi hiệp', type:'throw', dmg:70, charges:2, splash:4.2, fuse:1.6, speed:17, color:0xc084fc},
   smoke:  {name:'Bom Khói', desc:'Thả đám khói che mắt rô-bốt, có 2 quả mỗi hiệp', type:'throw', charges:2, smoke:true, fuse:1.1, speed:17, color:0xe5e7eb},
-  sword:  {name:'Kiếm Xốp', desc:'Chém vừa nhanh vừa mạnh', type:'melee', dmg:42, rate:1.8, range:2.9, color:0x7dd3fc},
+  sword:  {name:'Kiếm Xốp', desc:'Chém vừa nhanh vừa mạnh', type:'melee', dmg:28, rate:1.8, range:2.9, color:0x7dd3fc},
   hammer: {name:'Búa Hơi', desc:'Chậm nhưng đập rất đau, hất văng', type:'melee', dmg:58, rate:1, range:2.7, knock:10, color:0xf87171},
   knife:  {name:'Dao Nhựa', desc:'Đâm rất nhanh, cầm dao chạy nhanh hơn', type:'melee', dmg:28, rate:3.3, range:2.4, fast:1.15, color:0xe5e7eb},
   axe:    {name:'Rìu Gỗ', desc:'Bổ mạnh, tầm với dài', type:'melee', dmg:48, rate:1.3, range:2.9, color:0xfacc15},
@@ -1251,7 +1251,7 @@ function areaHit(f,radius,dmg,lift,color){
 }
 function swordHit(f){
   if(state!=='fight' || !f.alive) return;
-  for(const t of enemiesOf(f)){ const d=Math.hypot(t.pos.x-f.pos.x,t.pos.z-f.pos.z); if(d<3.4 && Math.abs(t.pos.y-f.pos.y)<1.8){ skTmp.set(t.pos.x,t.pos.y+1.2,t.pos.z); burst(skTmp,W.sword.color,10); sfx('melee', f.isP?1:0.6); const got=dealDamage(t,55,false,f,f.pos); if(f.isP&&got>0) stats.hits++; break; } }
+  for(const t of enemiesOf(f)){ const d=Math.hypot(t.pos.x-f.pos.x,t.pos.z-f.pos.z); if(d<3.4 && Math.abs(t.pos.y-f.pos.y)<1.8){ skTmp.set(t.pos.x,t.pos.y+1.2,t.pos.z); burst(skTmp,W.sword.color,10); sfx('melee', f.isP?1:0.6); const got=dealDamage(t,38,false,f,f.pos); if(f.isP&&got>0) stats.hits++; break; } }
 }
 function useSkill(f){
   const i=f.cur, id=f.load[i], w=W[id], s=f.st[i], isP=f.isP;
