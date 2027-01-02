@@ -26,14 +26,14 @@ const TEN_DO = Object.entries(DO).flatMap(([d, g]) => g.tu.split('|').map(t => [
 const TEN_MAU = Object.keys(MAU).sort((a, b) => b.length - a.length);
 export function hieu(cau, b) {
   const s = ' ' + String(cau).normalize('NFC').toLowerCase().replace(/\s+/g, ' ') + ' ', ra = []; let ds = b.do;
-  if (R('xo[áa]|xóa|bỏ|dọn').test(s) && R('hết|tất cả|sạch').test(s) && !TEN_DO.some(([t, k]) => dung(k, b.kieu) && R(thoat(t)).test(s))) return [{ viec: 'xoahet' }];
+  if (R('xo[áa]|xóa|bỏ|dọn').test(s) && R('hết|tất cả|sạch').test(s) && !TEN_DO.some(([t, k]) => dung(k, b.kieu, b.che || '') && R(thoat(t)).test(s))) return [{ viec: 'xoahet' }];
   // tách từng vế; vế không có động từ thì theo động từ của vế trước
   let xoa = false;
   for (let v of s.split(/,|;|\.|(?<![\p{L}])(?:và|rồi|với|thêm)(?![\p{L}])/u)) {
     if (!v.trim()) continue; if (R('xoá|xóa|bỏ|dọn').test(v)) xoa = true; else if (R('đặt|cho|có|trồng|xây|làm|tạo').test(v)) xoa = false;
     if (R('nhảy cao|trọng lực thấp|nhẹ bẫng|bay bổng').test(v)) { ra.push({ viec: 'nhe', bat: 1 }); continue; }
     if (R('nhảy bình thường|trọng lực bình thường|nhảy thường').test(v)) { ra.push({ viec: 'nhe', bat: 0 }); continue; }
-    let d = null; for (const [t, k] of TEN_DO) if (dung(k, b.kieu) && R(thoat(t)).test(v)) { d = k; v = v.replace(R(thoat(t)), ' '); break; }
+    let d = null; for (const [t, k] of TEN_DO) if (dung(k, b.kieu, b.che || '') && R(thoat(t)).test(v)) { d = k; v = v.replace(R(thoat(t)), ' '); break; }
     const c = Object.entries(CANH).find(([, g]) => R(g.tu).test(v));
     if (c && !xoa) ra.push({ viec: 'canh', canh: c[0] });
     if (!d) continue;

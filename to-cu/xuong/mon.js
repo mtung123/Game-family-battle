@@ -31,13 +31,22 @@ export const DO = {
   cont: { ten: 'Thùng hàng', loai: 'nap', chi: 'sung', r: 3, mau: '#3a6ee8', tu: 'thùng hàng|công-ten-nơ|công ten nơ|container', s: [6, 2.6, 2.4], v: (m, s) => [k('hop', 0, 0, 0, ...s, m), ...[-.5, -.25, 0, .25, .5].map(x => k('hop', x * (s[0] - .1), .1, 0, .16, s[1] - .2, s[2] + .08, '#ffffff')), k('hop', 0, s[1] - .1, 0, s[0] + .08, .12, s[2] + .1, '#30303a')] },
   thang: { ten: 'Bậc thang', loai: 'nap', chi: 'sung', r: 1.6, mau: '#c4b5fd', tu: 'bậc thang|cầu thang', s: [3.2, 2.4, 2.4], v: (m, s) => { const n = Math.ceil(s[1] / .6); return Array.from({ length: n }, (_, i) => k('hop', s[0] * ((i + .5) / n - .5), 0, 0, s[0] / n, s[1] * (i + 1) / n, s[2], m)); } },
   choi: { ten: 'Chòi cao', loai: 'nap', chi: 'sung', r: 1.7, mau: '#f4a13c', tu: 'chòi cao|chòi canh|chòi', v: m => [...[-1.3, 1.3].flatMap(x => [-1.3, 1.3].map(z => k('hop', x, 0, z, .3, 2.4, .3, '#8a5a36'))), k('hop', 0, 2.4, 0, 3.2, .25, 3.2, m), k('hop', 0, 2.65, -1.5, 3.2, .8, .16, '#fff3dc'), ...[0, 1, 2, 3].map(i => k('hop', 1.95 + (3 - i) * .6, 0, 0, .6, .6 * (i + 1), 1.2, '#c48d54'))] },
+  moc: { ten: 'Cổng mốc', loai: 'dua', chi: 'sung', che: 'dua', r: 1.5, mau: '#ffd23f', tu: 'cổng mốc|mốc', va: [], v: m => [...[-1.35, 1.35].map(x => k('hop', x, 0, 0, .22, 2.8, .22, '#fff3dc')), k('hop', 0, 2.5, 0, 3, .45, .26, m), k('hop', 0, 0, 0, 2.5, .04, .5, m, { sang: 1 })] },
+  dich: { ten: 'Vạch đích', loai: 'dua', chi: 'sung', che: 'dua', r: 2, mau: '#e8344a', tu: 'vạch đích|đích', va: [], v: m => [...[-1.85, 1.85].map(x => k('hop', x, 0, 0, .3, 3.1, .3, m)), ...Array.from({ length: 16 }, (_, i) => k('hop', -1.75 + (i % 8) * .5, 2.5 + (i >> 3) * .4, 0, .5, .4, .3, (i % 8 + (i >> 3)) % 2 ? '#2b2833' : '#ffffff')), ...Array.from({ length: 14 }, (_, i) => k('hop', -1.5 + (i % 7) * .5, 0, (i > 6 ? .25 : -.25), .5, .04, .5, (i % 7 + (i > 6)) % 2 ? '#2b2833' : '#ffffff'))] },
   hop: { ten: 'Khối hộp', loai: 'khoi', r: .7, mau: '#ffb703', tu: 'khối hộp|khối vuông|hình hộp', s: [1, 1, 1], v: (m, s) => [k('hop', 0, 0, 0, ...s, m)] },
   tru: { ten: 'Khối trụ', loai: 'khoi', r: .6, mau: '#4aa8ff', tu: 'khối trụ|cột tròn|cột', s: [1, 2, 1], v: (m, s) => [k('tru', 0, 0, 0, ...s, m)] },
   cau: { ten: 'Khối cầu', loai: 'khoi', r: .6, mau: '#ff6fb0', tu: 'khối cầu|quả cầu|quả bóng|hình cầu', s: [1, 1, 1], v: (m, s) => [k('cau', 0, 0, 0, ...s, m)] },
   chop: { ten: 'Khối chóp', loai: 'khoi', r: .8, mau: '#b070ff', tu: 'khối chóp|kim tự tháp|hình chóp', s: [1.5, 1.5, 1.5], v: (m, s) => [k('chop', 0, 0, 0, ...s, m)] },
   doc: { ten: 'Dốc', loai: 'khoi', r: .9, mau: '#fb8500', tu: 'con dốc|dốc', s: [2, 1, 1.2], v: (m, s) => [k('doc', 0, 0, 0, ...s, m)] },
 };
-export const LOAI = [['nap', 'Chỗ nấp'], ['san', 'Trên sàn'], ['cay', 'Cây cối'], ['canh', 'Cảnh vật'], ['khoi', 'Khối']];
+// Luật của map bắn súng (trường che của map). Bỏ trống là luật bắn theo đội như các sân có sẵn.
+export const CHE = {
+  '': { ten: 'Bắn theo đội', ta: 'Hai đội bắn nhau, hạ hết bên kia là thắng hiệp' },
+  co: { ten: 'Đoạt cờ', ta: 'Lấy cờ bên kia mang về sân mình, đủ 3 lần là thắng' },
+  tron: { ten: 'Trốn tìm', ta: 'Không dùng súng, người tìm chạm vào ai là bắt được người đó' },
+  dua: { ten: 'Đua về đích', ta: 'Không dùng súng, chạy qua các mốc rồi về đích' },
+};
+export const LOAI = [['dua', 'Đường đua'], ['nap', 'Chỗ nấp'], ['san', 'Trên sàn'], ['cay', 'Cây cối'], ['canh', 'Cảnh vật'], ['khoi', 'Khối']];
 // sao: trời sao, may: có mây, nang: [màu, độ sáng]
 export const CANH = {
   dongco: { ten: 'Đồng cỏ', troi: '#5fb8f0', chan: '#e6f6ff', dat: '#7cc46a', may: 1, nang: ['#fff3d2', 2.9], tu: 'đồng cỏ|cánh đồng|bãi cỏ|công viên' },
@@ -59,7 +68,7 @@ export function khoiCua(o) {
 // ---- map bắn súng: sân chữ nhật, hai đội ở hai đầu ----
 const so = (v, a, b, d) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d, tr = v => Math.round(v * 100) / 100;
 export const SUNG = { x: 24, z: 16, do: 80, dau: 20, rx: 2.4, rz: 6.6 }; // nửa chiều dài, nửa chiều rộng, số món, và chỗ hai đội đứng đầu hiệp (tâm, nửa cỡ)
-export const dung = (d, kieu) => Object.hasOwn(DO, d) && (kieu === 'sung' ? d !== 'gai' : DO[d].chi !== 'sung'); // món này dùng được cho kiểu map đó không
+export const dung = (d, kieu, che) => Object.hasOwn(DO, d) && (che === undefined || !DO[d].che || DO[d].che === che) && (kieu === 'sung' ? d !== 'gai' : DO[d].chi !== 'sung'); // món này dùng được cho kiểu map đó không
 // Các khối chắn người và đạn: { x0, x1, y0, y1, z0, z1 }. Món bắn súng chỉ xoay từng góc vuông nên khối chắn khớp với hình.
 export function vatCan(o) {
   const g = DO[o.d], a = o.r * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), ra = [];

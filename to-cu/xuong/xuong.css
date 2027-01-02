@@ -23,3 +23,5 @@ label{display:block;font-weight:700;margin:10px 0 4px}h1{font-size:34px;line-hei
 #bang{position:fixed;inset:0;background:#0b2a2099;display:grid;place-items:center;padding:12px;z-index:5;overflow:auto}#bang>div{background:#fff;border-radius:24px;padding:18px 20px;width:100%;max-width:560px;max-height:100%;overflow-y:auto}#bang h2{margin-top:0}#bang .luoi{margin-bottom:6px}#bang .chinh{width:100%;margin-top:14px;min-height:52px;font-size:19px}#bang .phu{width:100%;margin-top:8px}
 #bao{position:fixed;left:50%;top:60px;transform:translate(-50%,-160px);background:var(--la);color:#fff;border-radius:16px;padding:10px 20px;font-weight:700;max-width:90%;text-align:center;transition:transform .2s;pointer-events:none;z-index:9}#bao.on{transform:translate(-50%,0)}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
+
+.che{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px}.che button{text-align:left;padding:8px 14px;line-height:1.2}.che b{display:block;font-size:17px;font-weight:800}.che small{font-size:14px;font-weight:600}

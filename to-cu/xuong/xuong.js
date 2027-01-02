@@ -1,6 +1,6 @@
 // Xưởng: tạo game mới, dựng map 3D bằng tay hoặc bằng câu lệnh, xếp ải nhiều chặng.
 // Kiểu game mới sau này (vượt chướng ngại, trốn tìm...) là thêm một mục vào KIEU và một màn dựng riêng.
-import { DO, LOAI, CANH, MUC, SAN, MAX_CHANG, GIOI_HAN, SUNG, dung, moi, aiMoi, sachAi } from './do.js';
+import { DO, LOAI, CANH, CHE, MUC, SAN, MAX_CHANG, GIOI_HAN, SUNG, dung, moi, aiMoi, sachAi } from './do.js';
 import * as K from './kho.js';
 import { lamViec, hieu, hieuAi, coAI, hoiAI, tomTat } from './lenh.js';
 import { VO_SI, ten as tenVS, so as soVS } from './vosi.js';
@@ -14,23 +14,26 @@ const nho = new Image(); nho.src = '../dau/faces.webp';
 const mat = (c, i) => { c.width = c.height = 128; const f = () => c.getContext('2d').drawImage(nho, (i % 6) * 256, (i / 6 | 0) * 256, 256, 256, 0, 0, 128, 128); nho.complete && nho.naturalWidth ? f() : nho.addEventListener('load', f, { once: true }); };
 const veMat = goc => goc.querySelectorAll('canvas[data-v]').forEach(c => mat(c, soVS(c.dataset.v)));
 const ban = x => x.kieu === 'sung';
-const choi = (kieu, id) => { try { sessionStorage.setItem('tocu-tu-xuong', id); } catch { /* bỏ qua */ } location.href = kieu === 'sung' ? `../../ban-sung/#map-${id}` : `../dau/#${kieu}-${id}`; };
+// ?tu=sung: vào từ sảnh game bắn súng, nên chỉ bày phần bắn súng và có nút về lại game đó
+const TU_SUNG = new URLSearchParams(location.search).get('tu') === 'sung', VE_SUNG = '../../ban-sung/';
+const oChe = () => Object.entries(CHE).map(([k, c]) => `<button data-e="${k}"><b>${c.ten}</b><small>${c.ta}</small></button>`).join('');
+const choi = (kieu, id) => { try { sessionStorage.setItem('tocu-tu-xuong', id); sessionStorage.setItem('tocu-xuong-q', TU_SUNG ? '?tu=sung' : ''); } catch { /* bỏ qua */ } location.href = kieu === 'sung' ? `../../ban-sung/#map-${id}` : `../dau/#${kieu}-${id}`; };
 const DAY = 'Kho đã đủ 30 game. Xoá bớt một game cũ rồi lưu lại nhé.';
 
 // ---- màn đầu ----
 const KIEU = [['map', 'Đấu võ', 'Dựng võ đài của mình, đấu với máy, hai người hoặc qua mạng', '#d92b34'], ['sung', 'Bắn súng', 'Dựng sân đấu súng, chơi với rô-bốt hoặc cả nhóm qua mạng', '#0b8a6a'], ['ai', 'Vượt ải', 'Xếp các chặng, chọn đối thủ và trùm cuối', '#2b6fd6']];
 function veNha() {
-  man('nha'); history.replaceState(null, '', location.pathname); const M = [...K.mapSung(), ...K.mapDau()], A = K.ai();
-  const the = (x, k) => { const c = CANH[x.canh] || { troi: '#2b6fd6', dat: '#16345f' }; return `<div class="the1"><div class="bia" style="--a:${c.troi};--b:${c.dat}${x.bia ? `;background-image:url(${x.bia})` : ''}"></div><b>${esc(x.ten)}</b><em>${k === 'ai' ? `Vượt ải, ${x.chang.length} chặng` : ban(x) ? 'Bắn súng' : 'Đấu võ'}</em><div class="n"><button class="chinh" data-choi="${k}-${x.id}">Chơi</button><button data-sua="${x.id}">Sửa</button><button data-gui="${x.id}">Gửi bạn</button><button data-bo="${x.id}">Xoá</button></div></div>`; };
-  $('nha').innerHTML = `<h1>Tạo game mới</h1><div class="moi">${KIEU.map(([k, t, m, c]) => `<button data-moi="${k}" style="--c:${c}">${t}<small>${m}</small></button>`).join('')}</div><p class="mo">Vượt chướng ngại, trốn tìm và đua xe sẽ thêm vào đây sau.</p>
-  <h2>Game của mình</h2>${A.length + M.length ? `<div class="kho">${A.map(x => the(x, 'ai')).join('')}${M.map(x => the(x, ban(x) ? 'sung' : 'map')).join('')}</div>` : '<p>Chưa có game nào. Bấm một kiểu ở trên để làm game đầu tiên nhé.</p>'}
-  <div class="hang trai" style="margin-top:16px"><button data-nhan>Nhập mã bạn gửi</button>${parent === window ? '<button data-sanh>Về Tổ Cú</button>' : ''}</div>`;
+  man('nha'); history.replaceState(null, '', location.pathname + location.search); const M = [...K.mapSung(), ...(TU_SUNG ? [] : K.mapDau())], A = TU_SUNG ? [] : K.ai();
+  const the = (x, k) => { const c = CANH[x.canh] || { troi: '#2b6fd6', dat: '#16345f' }; return `<div class="the1"><div class="bia" style="--a:${c.troi};--b:${c.dat}${x.bia ? `;background-image:url(${x.bia})` : ''}"></div><b>${esc(x.ten)}</b><em>${k === 'ai' ? `Vượt ải, ${x.chang.length} chặng` : ban(x) ? (x.che ? CHE[x.che].ten : 'Bắn súng') : 'Đấu võ'}</em><div class="n"><button class="chinh" data-choi="${k}-${x.id}">Chơi</button><button data-sua="${x.id}">Sửa</button><button data-gui="${x.id}">Gửi bạn</button><button data-bo="${x.id}">Xoá</button></div></div>`; };
+  $('nha').innerHTML = `${TU_SUNG ? '<div class="hang trai" style="margin-bottom:12px"><button class="chinh" data-vesung>Về Chiến Trường Súng</button></div>' : ''}<h1>${TU_SUNG ? 'Xưởng: tự xây map bắn súng' : 'Tạo game mới'}</h1><div class="moi">${KIEU.filter(([k]) => !TU_SUNG || k === 'sung').map(([k, t, m, c]) => `<button data-moi="${k}" style="--c:${c}">${t}<small>${m}</small></button>`).join('')}</div><p class="mo">${TU_SUNG ? 'Mỗi map chọn một luật: bắn theo đội, đoạt cờ, trốn tìm hoặc đua về đích. Xây xong, chọn map đó khi tập hoặc khi tạo phòng online.' : 'Map bắn súng chọn được luật đoạt cờ, trốn tìm và đua về đích.'}</p>
+  <h2>${TU_SUNG ? 'Map của mình' : 'Game của mình'}</h2>${A.length + M.length ? `<div class="kho">${A.map(x => the(x, 'ai')).join('')}${M.map(x => the(x, ban(x) ? 'sung' : 'map')).join('')}</div>` : '<p>Chưa có game nào. Bấm một kiểu ở trên để làm game đầu tiên nhé.</p>'}
+  <div class="hang trai" style="margin-top:16px"><button data-nhan>Nhập mã bạn gửi</button>${parent === window && !TU_SUNG ? '<button data-sanh>Về Tổ Cú</button>' : ''}</div>`;
 }
 $('nha').onclick = e => {
   const t = e.target.closest('button'), d = t?.dataset; if (!d) return;
   if (d.moi) taoMoi(d.moi); else if (d.choi) { const [k, id] = d.choi.split('-'); choi(k, id); } else if (d.sua) sua(d.sua);
   else if (d.bo) { if (t.dataset.chac) { K.bo(d.bo); veNha(); } else { t.dataset.chac = 1; t.textContent = 'Xoá thật?'; } }
-  else if (d.gui) gui(d.gui); else if ('nhan' in d) nhan(); else if ('sanh' in d) location.href = '../';
+  else if (d.gui) gui(d.gui); else if ('nhan' in d) nhan(); else if ('vesung' in d) location.href = VE_SUNG; else if ('sanh' in d) location.href = '../';
 };
 const timMap = id => [...K.mapDau(), ...K.mapSung()].find(x => x.id === id);
 function gui(id) {
@@ -45,10 +48,10 @@ function nhan() {
 function taoMoi(k) {
   if (K.tatCa().length >= 30) return bao(DAY);
   if (k === 'ai') { mo('<h2>Ải mới</h2><label for="oTen">Tên ải</label><input id="oTen" maxlength="30" autocomplete="off" placeholder="Ví dụ: Giải cứu kẹo"><button class="chinh" id="oDi">Bắt đầu xếp chặng</button><button class="phu" data-dong>Thôi</button>'); $('oDi').onclick = () => { const a = aiMoi(); a.ten = $('oTen').value.trim() || a.ten; dong(); moAi(a); }; return; }
-  let canh = 'dongco', nhe = 0; const nut = () => $('bang').querySelectorAll('[data-c],[data-n]').forEach(b => b.setAttribute('aria-pressed', b.dataset.c ? b.dataset.c === canh : +b.dataset.n === nhe));
-  mo(`<h2>${k === 'sung' ? 'Sân bắn súng mới' : 'Võ đài mới'}</h2><label for="oTen">Tên game</label><input id="oTen" maxlength="30" autocomplete="off" placeholder="Ví dụ: ${k === 'sung' ? 'Pháo đài cát' : 'Đảo khủng long'}"><label>Ở đâu?</label><div class="luoi">${oCanh()}</div><label>Luật nhảy</label><div class="hang"><button data-n="0">Nhảy thường</button><button data-n="1">Nhảy cao như trên mặt trăng</button></div><button class="chinh" id="oDi">Bắt đầu dựng</button><button class="phu" data-dong>Thôi</button>`);
-  nut(); $('bang').firstElementChild.onclick = e => { const d = e.target.closest('button')?.dataset; if (d?.c) canh = d.c; else if (d?.n) nhe = +d.n; else return; nut(); };
-  $('oDi').onclick = () => { const b = moi(k); Object.assign(b, { canh, nhe, ten: $('oTen').value.trim() || b.ten }); dong(); moMap(b); };
+  let canh = 'dongco', nhe = 0, che = ''; const nut = () => $('bang').querySelectorAll('[data-c],[data-n],[data-e]').forEach(b => b.setAttribute('aria-pressed', b.dataset.e !== undefined ? b.dataset.e === che : b.dataset.c ? b.dataset.c === canh : +b.dataset.n === nhe));
+  mo(`<h2>${k === 'sung' ? 'Sân bắn súng mới' : 'Võ đài mới'}</h2><label for="oTen">Tên game</label><input id="oTen" maxlength="30" autocomplete="off" placeholder="Ví dụ: ${k === 'sung' ? 'Pháo đài cát' : 'Đảo khủng long'}">${k === 'sung' ? `<label>Luật chơi</label><div class="che">${oChe()}</div>` : ''}<label>Ở đâu?</label><div class="luoi">${oCanh()}</div><label>Luật nhảy</label><div class="hang"><button data-n="0">Nhảy thường</button><button data-n="1">Nhảy cao như trên mặt trăng</button></div><button class="chinh" id="oDi">Bắt đầu dựng</button><button class="phu" data-dong>Thôi</button>`);
+  nut(); $('bang').firstElementChild.onclick = e => { const d = e.target.closest('button')?.dataset; if (d?.c) canh = d.c; else if (d?.n) nhe = +d.n; else if (d?.e !== undefined) che = d.e; else return; nut(); };
+  $('oDi').onclick = () => { const b = moi(k); Object.assign(b, { canh, nhe, che, ten: $('oTen').value.trim() || b.ten }); dong(); moMap(b); };
 }
 const oCanh = () => Object.entries(CANH).map(([k, c]) => `<button data-c="${k}"><span class="troi" style="--a:${c.troi};--b:${c.chan};--d:${c.dat}"></span>${c.ten}</button>`).join('');
 function sua(id) { const m = timMap(id); if (m) return moMap(m); const a = K.ai().find(x => x.id === id); if (a) return moAi(a); veNha(); bao('Không thấy game này. Có thể đã xoá rồi.'); }
@@ -63,13 +66,13 @@ function ganLenh(goc, f) {
 
 // ---- dựng map ----
 let V3 = null, b = null, chon = -1, lui = [], tab = 'lenh', hLuu = 0, doi = 0;
-const the3 = () => [['lenh', 'Ra lệnh'], ...LOAI.filter(([k]) => k !== 'nap' || ban(b)), ['troi', 'Bầu trời']];
+const the3 = () => [['lenh', 'Ra lệnh'], ...(ban(b) ? [['luat', 'Luật chơi']] : []), ...LOAI.filter(([k]) => k === 'dua' ? b.che === 'dua' : k !== 'nap' || ban(b)), ['troi', 'Bầu trời']];
 async function moMap(x) {
   b = structuredClone(x); chon = -1; lui = []; doi = 0; tab = 'lenh'; man('map'); $('mTen').value = b.ten; veThe();
   try { V3 ??= await (await import('./ve.js')).khoi($('ve'), { cham: i => { chon = i; veMon(); }, keo: (i, x, z) => dat(i, { x, z }, 1), tha: () => veMon() }); } catch (e) { console.error(e); bao('Máy này chưa mở được hình 3D.'); return; }
   V3.ve(b, chon); V3.nhin(); if (tab !== 'lenh') veThe();
 }
-const chup = () => JSON.stringify([b.canh, b.nhe, b.do]);
+const chup = () => JSON.stringify([b.canh, b.nhe, b.do, b.che || '']);
 function ghi(cu) { lui.push(cu); if (lui.length > 60) lui.shift(); doi = 1; $('mLui').disabled = false; clearTimeout(hLuu); hLuu = setTimeout(luu, 900); }
 function luu() { clearTimeout(hLuu); if (!doi && b.id) return true; const id = K.catMap(b); if (!id) { bao(DAY); return false; } b.id = id; doi = 0; return true; }
 // áp một danh sách việc; nếu có món không đặt được thì báo
@@ -88,11 +91,15 @@ function veThe() {
       const truoc = b.do.length; let L; if (coAI()) L = (await hoiAI(cau, ban(b) ? 'sung' : 'map', tomTat(b))).viec; else { L = hieu(cau, b); if (!L.length) throw new Error('Mình chưa hiểu câu này. Thử nói tên món và số lượng, ví dụ: thêm 3 cây thông.'); }
       const cu = chup(), bo = ap(L), n = b.do.length - truoc; return (chup() === cu ? 'Map đã sẵn như vậy rồi.' : n > 0 ? `Xong, thêm ${n} món.` : n < 0 ? `Xong, bớt ${-n} món.` : 'Xong.') + (bo ? ` Có ${bo} món hết chỗ nên chưa đặt được.` : '');
     });
+  } else if (tab === 'luat') {
+    const nho = { '': '', co: 'Cờ của mỗi đội cắm ở ô vàng và ô hồng, hai đầu sân. Xếp tường ở giữa để có đường vòng.', tron: 'Xếp thật nhiều chỗ nấp. Người trốn có 15 giây để chạy đi trốn.', dua: 'Xuất phát ở ô vàng. Mở thẻ Đường đua để đặt Cổng mốc và Vạch đích. Phải qua các mốc theo đúng thứ tự đã đặt. Chưa đặt vạch đích thì đích là ô hồng.' };
+    const ve = () => { o.innerHTML = `<div class="che">${oChe()}</div><p>${nho[b.che || '']}</p>`; o.querySelectorAll('[data-e]').forEach(x => x.setAttribute('aria-pressed', x.dataset.e === (b.che || ''))); }; ve();
+    o.onclick = e => { const d = e.target.closest('button')?.dataset; if (tab !== 'luat' || d?.e === undefined || d.e === (b.che || '')) return; const cu = chup(); b.che = d.e; ghi(cu); const y = $('the').scrollLeft; veThe(); $('the').scrollLeft = y; };
   } else if (tab === 'troi') {
     o.innerHTML = `<div class="luoi">${oCanh()}</div><label>Luật nhảy</label><div class="hang"><button data-n="0">Nhảy thường</button><button data-n="1">Nhảy cao như trên mặt trăng</button></div>`; const nut = () => o.querySelectorAll('[data-c],[data-n]').forEach(x => x.setAttribute('aria-pressed', x.dataset.c ? x.dataset.c === b.canh : +x.dataset.n === b.nhe)); nut();
     o.onclick = e => { const d = e.target.closest('button')?.dataset; if (tab !== 'troi' || !d) return; if (d.c) ap([{ viec: 'canh', canh: d.c }], 1); else if (d.n) ap([{ viec: 'nhe', bat: +d.n }], 1); nut(); };
   } else {
-    const L = Object.entries(DO).filter(([d, g]) => g.loai === tab && dung(d, b.kieu)); o.innerHTML = `${ban(b) ? (tab === 'nap' ? '<p class="mo">Ô vàng và ô hồng là chỗ hai đội đứng đầu hiệp, phải để trống.</p>' : '') : tab === 'san' ? '<p class="mo">Đồ trên sàn nằm giữa đường đấu: bục để đứng, lò xo bật lên cao, gai làm đau.</p>' : ''}<div class="luoi">${L.map(([d, g]) => `<button data-d="${d}"><img alt="" src="${V3?.anh(d) || ''}">${g.ten}</button>`).join('')}</div>`;
+    const L = Object.entries(DO).filter(([d, g]) => g.loai === tab && dung(d, b.kieu, b.che || '')); o.innerHTML = `${ban(b) ? (tab === 'dua' ? '<p class="mo">Mốc đặt trước thì chạy qua trước. Chỉ tính một vạch đích, là vạch đặt sau cùng.</p>' : tab === 'nap' ? '<p class="mo">Ô vàng và ô hồng là chỗ hai đội đứng đầu hiệp, phải để trống.</p>' : '') : tab === 'san' ? '<p class="mo">Đồ trên sàn nằm giữa đường đấu: bục để đứng, lò xo bật lên cao, gai làm đau.</p>' : ''}<div class="luoi">${L.map(([d, g]) => `<button data-d="${d}"><img alt="" src="${V3?.anh(d) || ''}">${g.ten}</button>`).join('')}</div>`;
     o.onclick = e => { const d = e.target.closest('button')?.dataset.d; if (d) themMon(d); };
   }
 }
@@ -101,7 +108,8 @@ function themMon(d) {
   if (ban(b)) { // đặt gần chỗ đang nhìn, chỗ trống đầu tiên
     const [nx, nz] = V3.giua(), ca = g.s ? Math.max(g.s[0], g.s[2]) / 2 : g.r, trong = (x, z) => !b.do.some(o => Math.hypot(o.x - x, o.z - z) < ca + (o.s ? Math.max(o.s[0], o.s[2]) / 2 : DO[o.d].r * o.t) * .9); let p = [nx, nz];
     for (let i = 0; i < 60; i++) { const a = i * 2.4, q = Math.sqrt(i) * 1.5, x = nx + Math.cos(a) * q, z = nz + Math.sin(a) * q; if (Math.abs(x) < SUNG.x - ca && Math.abs(z) < SUNG.z - ca && !(Math.abs(x) + ca > SUNG.dau - SUNG.rx && Math.abs(z) - ca < SUNG.rz) && trong(x, z)) { p = [x, z]; break; } }
-    ap([{ viec: 'them', d, x: p[0], z: p[1] }]); chon = b.do.length - 1; V3.ve(b, chon); veMon(); return;
+    if (g.che === 'dua') { const k = b.do.filter(o => o.d === 'moc').length; p = d === 'dich' ? [14, 0] : [-13 + k * 5 % 25, k % 2 ? 5 : -5]; } // rải dọc đường chạy, quay mặt về phía người chạy tới
+    ap([{ viec: 'them', d, x: p[0], z: p[1], ...(g.che === 'dua' ? { r: 90 } : {}) }]); chon = b.do.length - 1; V3.ve(b, chon); veMon(); return;
   }
   const chodat = d === 'buc' ? [0, -2.4, 2.4, -1.2, 1.2] : g.san ? [0, -3, 3, .9] : [[0, -4], [-4, -4], [4, -4], [-7, -5], [7, -5], [-2, -6.5], [2, -6.5], [-5.5, 0], [5.5, 0], [-9, -2], [9, -2], [0, -9]];
   for (const c of chodat) { const [x, z] = g.san ? [c, 0] : c; if (!g.san && b.do.some(o => !DO[o.d].san && Math.hypot(o.x - x, o.z - z) < (DO[o.d].r * o.t + g.r) * .8)) continue; const cu = b.do.length; if (!lamViec(b, [{ viec: 'them', d, x, z }]).bo) { ap([{ viec: 'them', d, x, z }]); chon = cu; V3.ve(b, chon); veMon(); return; } }
@@ -126,7 +134,7 @@ $('mon').onclick = e => {
 };
 $('the').onclick = e => { const t = e.target.closest('button')?.dataset.t; if (t) { tab = t; veThe(); } };
 $('mTen').oninput = () => { b.ten = $('mTen').value.trim() || 'Map mới'; doi = 1; clearTimeout(hLuu); hLuu = setTimeout(luu, 900); };
-$('mLui').onclick = () => { const c = lui.pop(); if (!c) return; [b.canh, b.nhe, b.do] = JSON.parse(c); chon = -1; doi = 1; luu(); V3.ve(b, chon); veMon(); $('mLui').disabled = !lui.length; if (tab === 'troi') veThe(); };
+$('mLui').onclick = () => { const c = lui.pop(); if (!c) return; [b.canh, b.nhe, b.do, b.che] = JSON.parse(c); if (!the3().some(([k]) => k === tab)) tab = 'luat'; chon = -1; doi = 1; luu(); V3.ve(b, chon); veMon(); $('mLui').disabled = !lui.length; if (tab === 'troi' || tab === 'luat') veThe(); };
 const chot = () => { b.bia = V3?.bia() || b.bia || ''; doi = 1; return luu(); };
 $('mXong').onclick = () => { if (chot()) { veNha(); bao('Đã lưu.'); } }; $('mThu').onclick = () => { if (chot()) choi(ban(b) ? 'sung' : 'thu', b.id); };
 addEventListener('pagehide', () => { if (doi && !$('map').hidden) luu(); });
