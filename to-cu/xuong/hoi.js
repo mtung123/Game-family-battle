@@ -14,6 +14,17 @@ export const CAY = { hoi: 'Trong game của bạn, người chơi làm gì nhi�
   { ten: 'Khám phá, giải đố', tiep: { hoi: 'Khám phá kiểu gì nào?', chon: [{ ten: 'Phiêu lưu, làm nhiệm vụ', sap: 1, gan: AI }, { ten: 'Nuôi thú', sap: 1, gan: AI }, { ten: 'Đố vui', sap: 1, gan: AI }] } },
 ] };
 
+// KIEU_LA: tên và lời tả từng kiểu đã chơi được, để nói rõ trước khi làm. Khoá là loai, hoặc loai-che.
+export const KIEU_LA = {
+  map: { ten: 'Đấu võ', ta: 'Hai võ sĩ đánh nhau trên võ đài của bạn.' },
+  ai: { ten: 'Vượt ải', ta: 'Một võ sĩ đánh lần lượt từng đối thủ qua nhiều chặng, cuối cùng gặp trùm.' },
+  sung: { ten: 'Bắn súng theo đội', ta: 'Hai đội cầm súng bắn nhau trên sân của bạn.' },
+  'sung-co': { ten: 'Bắn súng đoạt cờ', ta: 'Hai đội cầm súng, lấy cờ bên kia mang về sân mình.' },
+  'sung-tron': { ten: 'Trốn tìm', ta: 'Chơi trên sân của game bắn súng nhưng không cầm súng: người trốn, người đi tìm.' },
+  'sung-dua': { ten: 'Chạy đua về đích', ta: 'Chơi trên sân của game bắn súng nhưng không cầm súng: ai chạy tới đích trước thì thắng.' },
+};
+export const kieuLa = (loai, che) => KIEU_LA[che ? loai + '-' + che : loai] || KIEU_LA[loai];
+
 // GIAI: các công đoạn làm một game. Mỗi công đoạn hỏi 1 tới 3 câu, gom thành đơn, bấm Làm tốn 1 lượt AI.
 //   Công đoạn đầu luôn là 'nen' và phải cho ra game chơi được ngay. id phải có lời dặn tương ứng trong PHAN ở may-chu/src/ai.js.
 //   hoi: [{ hoi, goi: các câu trả lời bấm sẵn, dau: chữ đứng trước câu trả lời trong đơn }]

@@ -3,7 +3,7 @@
 import { DO, LOAI, CANH, CHE, MUC, SAN, MAX_CHANG, GIOI_HAN, SUNG, dung, moi, aiMoi, sachAi } from './do.js';
 import * as K from './kho.js';
 import { lamViec, hieu, hieuAi, hieuNhanh, donGian, dapChao, hoiAI, xemLuot, tomTat } from './lenh.js';
-import { CAY, GIAI } from './hoi.js';
+import { CAY, GIAI, kieuLa } from './hoi.js';
 import { VO_SI, ten as tenVS, so as soVS } from './vosi.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -31,12 +31,17 @@ function veNha() {
   <div class="hang trai" style="margin-top:16px"><button data-nhan>Nhập mã bạn gửi</button>${parent === window && !TU_SUNG ? '<button data-sanh>Về Tổ Cú</button>' : ''}</div>`;
   veMat($('nha'));
 }
+function hoiDoiKieu(c) { // kiểu game gắn với bộ đồ và luật riêng, nên đổi kiểu là làm một game mới
+  const k = kieuCua(c), co = c.loai === 'ai' ? c.hp.x.length : b.do.length; mo(`<h2>${k.ten}</h2><p>${k.ta}</p><p>${co ? 'Muốn kiểu khác thì mình làm một game mới. Game này vẫn được giữ trong Game của mình.' : 'Chưa dựng gì nên đổi kiểu thoải mái.'}</p><button class="chinh" data-doikieu>Chọn kiểu khác</button><button class="phu" data-dong>Giữ kiểu này</button>`);
+  $('bang').querySelector('[data-doikieu]').onclick = () => { if (c.loai !== 'ai' && doi && b.do.length) { if (!luu()) return; } clearTimeout(hLuu); if (!co) doi = 0; locKieu(); };
+}
 // ---- trắc nghiệm lọc ra kiểu game, miễn phí ----
 function locKieu(nut = CAY, truoc = []) {
-  const ve = (noi, L) => { mo(`<div class="loc"><div class="h"><canvas data-v="cumun" aria-hidden="true"></canvas><p>${esc(noi)}</p></div><div class="chon">${L.map((o, i) => `<button data-i="${i}"${o.sap ? ' class="sap"' : ''}>${esc(o.ten)}${o.sap ? '<small>sắp có</small>' : ''}</button>`).join('')}</div>${truoc.length ? '<button class="phu" data-lui>Quay lại</button>' : ''}<button class="phu" data-dong>Thôi</button></div>`); veMat($('bang')); $('bang').querySelector('[data-lui]')?.addEventListener('click', () => locKieu(truoc.at(-1), truoc.slice(0, -1))); $('bang').querySelector('.chon').onclick = e => { const i = e.target.closest('button')?.dataset.i; if (i !== undefined) chon1(L[i]); }; };
+  const ve = (noi, L) => { mo(`<div class="loc"><div class="h"><canvas data-v="cumun" aria-hidden="true"></canvas><p>${esc(noi)}</p></div><div class="chon">${L.map((o, i) => `<button data-i="${i}"${o.sap ? ' class="sap"' : ''}>${esc(o.ten)}${o.sap ? '<small>sắp có</small>' : ''}</button>`).join('')}</div>${truoc.length ? '<button class="phu" data-lui>Chọn kiểu khác</button>' : ''}<button class="phu" data-dong>Thôi</button></div>`); veMat($('bang')); $('bang').querySelector('[data-lui]')?.addEventListener('click', () => locKieu(truoc.at(-1), truoc.slice(0, -1))); $('bang').querySelector('.chon').onclick = e => { const i = e.target.closest('button')?.dataset.i; if (i !== undefined) chon1(L[i]); }; };
   const chon1 = o => {
     if (o.tiep) return locKieu(o.tiep, [...truoc, nut]);
-    if (o.sap) { truoc = [...truoc, nut]; return ve(`${o.ten} thì sắp có, mình chưa làm được. Kiểu gần giống nhất là ${chuThuong(o.gan.ten)}, mình làm thử nhé?`, [{ ...o.gan, ten: 'Ừ, làm ' + chuThuong(o.gan.ten) }]); }
+    if (!o.chot && !o.sap) { truoc = [...truoc, nut]; const k = kieuLa(o.loai, o.che); return ve(`Vậy mình sắp làm game ${k.ten}. ${k.ta} Đúng ý bạn chưa?`, [{ ...o, chot: 1, ten: 'Đúng rồi, làm thôi!' }]); }
+    if (o.sap) { truoc = [...truoc, nut]; const k = kieuLa(o.gan.loai, o.gan.che); return ve(`Kiểu ${chuThuong(o.ten)} thì Tổ Cú chưa có. Bây giờ mình chỉ làm được kiểu gần giống là ${k.ten}. ${k.ta} Bạn muốn làm thử không?`, [{ ...o.gan, chot: 1, ten: 'Ừ, làm ' + k.ten }]); }
     if (K.tatCa().length >= 30) return bao(DAY); dong(); if (o.loai === 'ai') moAi(aiMoi(), 1); else moMap(Object.assign(moi(o.loai), o.che !== undefined ? { che: o.che } : {}), 1);
   };
   ve(nut.hoi, nut.chon);
@@ -77,6 +82,7 @@ const KHOA_HP = 'tocu-xuong-hp', docHp = () => { try { return JSON.parse(localSt
 function luuHp(c) { const id = c.layId(); if (!id) return; const co = new Set(K.tatCa().map(m => m.id)), h = docHp(); h[id] = c.hp; for (const k in h) if (!co.has(k)) delete h[k]; try { localStorage.setItem(KHOA_HP, JSON.stringify(h)); } catch { /* bỏ qua */ } }
 const BO_QUA = 'Harry chọn giúp', HOI_DI = 'Lên kịch bản cùng Harry', LAM = 'Làm phần ', chuThuong = s => s[0].toLowerCase() + s.slice(1);
 function moiChat(loai, noi, goi, id, layId) { const h = docHp()[id], c = { loai, tin: [{ ai: 1, noi }], goi, cho: 0, phan: '', don: '', kho: {}, buoc: -1, layId, hp: { x: Array.isArray(h?.x) ? h.x : [], n: h?.n || 0 }, ve() {} }; xemLuot().then(o => { Object.assign(c, o); c.ve(); }); return c; }
+const kieuCua = c => kieuLa(c.loai, c.loai === 'sung' ? b.che : '');
 const phanCua = (c, id = c.phan) => GIAI[c.loai].find(g => g.id === id), conLai = c => GIAI[c.loai].filter(g => !c.hp.x.includes(g.id));
 const goiPhan = c => conLai(c).slice(0, 2).map(g => g.id === 'nen' ? HOI_DI : LAM + chuThuong(g.ten));
 function ghiDon(c, y) { y = y.trim().replace(/[.\s]+$/, ''); if (y) c.don = (c.don.trim() ? c.don.trim().replace(/([^.!?])$/, '$1.') + ' ' : '') + y + '.'; c.don = c.don.slice(0, 800); }
@@ -105,8 +111,8 @@ function veChat(goc, c, lamNgay, lamDon, lai) {
     if (!tin.isConnected) return; const cuoi = c.tin.length - 1;
     tin.innerHTML = c.tin.map((t, i) => t.ai ? `<div class="h"><canvas data-v="cumun" aria-hidden="true"></canvas><p>${esc(t.noi)}${t.moi && i === cuoi ? '<button type="button" data-lai>Bỏ đi, như cũ</button>' : ''}</p></div>` : `<div class="t"><p>${esc(t.noi)}</p></div>`).join('') + (c.cho ? '<div class="h"><canvas data-v="cumun" aria-hidden="true"></canvas><p class="nghi" aria-label="Harry đang nghĩ"><i></i><i></i><i></i><span></span></p></div>' : '');
     veMat(tin); goi.innerHTML = c.cho ? '' : c.goi.map(g => `<button type="button" data-goi="${esc(g)}">${esc(g)}</button>`).join(''); goi.hidden = !goi.innerHTML; goi.scrollLeft = 0;
-    const sap = conLai(c)[0]?.id; buoc.innerHTML = GIAI[c.loai].map(g => `<button type="button" data-phan="${g.id}" class="${c.hp.x.includes(g.id) ? 'roi' : g.id === sap ? 'toi' : ''}" aria-pressed="${g.id === c.phan}">${c.hp.x.includes(g.id) ? '✓ ' : ''}${g.ten}</button>`).join('');
-    $q('.don label span').textContent = (c.phan ? 'Đơn phần ' + chuThuong(phanCua(c).ten) : 'Đơn dựng') + ', sửa được'; don.hidden = !c.don && document.activeElement !== ta; goc.classList.toggle('codon', !don.hidden); goc.classList.toggle('danghoi', c.buoc >= 0); if (ta.value !== c.don) { ta.value = c.don; ta.scrollTop = ta.scrollHeight; }
+    const sap = conLai(c)[0]?.id; buoc.innerHTML = (TU_SUNG ? '' : `<button type="button" data-kieu>Kiểu: ${kieuCua(c).ten}</button>`) + GIAI[c.loai].map(g => `<button type="button" data-phan="${g.id}" class="${c.hp.x.includes(g.id) ? 'roi' : g.id === sap ? 'toi' : ''}" aria-pressed="${g.id === c.phan}">${c.hp.x.includes(g.id) ? '✓ ' : ''}${g.ten}</button>`).join('');
+    $q('.don label span').textContent = (c.phan === 'nen' ? `Đơn làm game ${kieuCua(c).ten}` : c.phan ? 'Đơn phần ' + chuThuong(phanCua(c).ten) : 'Đơn dựng') + ', sửa được'; don.hidden = !c.don && document.activeElement !== ta; goc.classList.toggle('codon', !don.hidden); goc.classList.toggle('danghoi', c.buoc >= 0); if (ta.value !== c.don) { ta.value = c.don; ta.scrollTop = ta.scrollHeight; }
     $q('.don label small').textContent = c.tay ? '' : `Game này đã dùng ${c.hp.n} lượt${c.con !== undefined ? `, hôm nay còn ${c.con}` : ''}`; $q('[data-lam] small').textContent = c.tay ? 'miễn phí' : 'tốn 1 lượt AI';
     fm.querySelector('button').disabled = $q('[data-lam]').disabled = ta.disabled = !!c.cho; tin.scrollTop = tin.scrollHeight;
   };
@@ -119,7 +125,7 @@ function veChat(goc, c, lamNgay, lamDon, lai) {
   const gui = cau => { if (cau && !c.cho) chay(cau, async () => nghe(c, cau, lamNgay)); };
   fm.onsubmit = e => { e.preventDefault(); const cau = fm.cau.value.trim(); if (!cau || c.cho) return; fm.cau.value = ''; gui(cau); };
   goi.onclick = e => { const g = e.target.closest('[data-goi]'); if (g) gui(g.dataset.goi); };
-  buoc.onclick = e => { const g = phanCua(c, e.target.closest('[data-phan]')?.dataset.phan); if (g && !c.cho) chay(LAM + chuThuong(g.ten), async () => moPhan(c, g.id)); };
+  buoc.onclick = e => { if (e.target.closest('[data-kieu]')) { if (!c.cho) hoiDoiKieu(c); return; } const g = phanCua(c, e.target.closest('[data-phan]')?.dataset.phan); if (g && !c.cho) chay(LAM + chuThuong(g.ten), async () => moPhan(c, g.id)); };
   ta.oninput = () => { c.don = ta.value; }; ta.onblur = () => c.ve(); $q('[data-xe]').onclick = () => { if (!c.cho) { c.don = ''; c.buoc = -1; c.phan = ''; c.goi = goiPhan(c); c.ve(); } };
   $q('[data-lam]').onclick = () => { const d = c.don.trim(); if (!d || c.cho) return; c.buoc = -1; const phan = c.phan; chay('Làm theo đơn nhé!', async () => {
     let r, dau = ''; if (!c.tay) try { r = await lamDon(d, 1, phanCua(c, phan)); if (r) c.hp.n++; if (r && Number.isFinite(r.con)) { c.con = r.con; if (!r.con) xemLuot().then(o => { Object.assign(c, o); c.ve(); }); } } catch (e) { if (!e.tay) { xemLuot().then(o => { Object.assign(c, o); c.ve(); }); throw e; } c.tay = e.message; }
@@ -135,7 +141,7 @@ let V3 = null, b = null, chon = -1, lui = [], tab = 'lenh', hLuu = 0, doi = 0, c
 const the3 = () => [['lenh', 'Harry'], ...(ban(b) ? [['luat', 'Luật chơi']] : []), ...LOAI.filter(([k]) => k === 'dua' ? b.che === 'dua' : k !== 'nap' || ban(b)), ['troi', 'Bầu trời']];
 async function moMap(x, hoi) {
   b = structuredClone(x); chon = -1; lui = []; doi = 0; tab = 'lenh'; vua = []; man('map');
-  const s = ban(b), layId = () => { luu(); return b.id; }; chat = moiChat(s ? 'sung' : 'map', b.do.length ? 'Chào bạn! Mình là Harry. Muốn thêm gì cứ nhắn câu ngắn, mình làm ngay. Hoặc chọn một phần ở trên để mình cùng làm tiếp.' : 'Chào bạn! Mình là Harry. Nhắn câu ngắn thì mình làm ngay, còn muốn dựng cả game thì mình cùng lên kịch bản nhé!', [], b.id, layId);
+  const s = ban(b), layId = () => { luu(); return b.id; }; chat = moiChat(s ? 'sung' : 'map', b.do.length ? 'Chào bạn! Mình là Harry. Muốn thêm gì cứ nhắn câu ngắn, mình làm ngay. Hoặc chọn một phần ở trên để mình cùng làm tiếp.' : `Chào bạn! Mình là Harry. Mình đang làm game ${kieuLa(s ? 'sung' : 'map', b.che).ten}. Nhắn câu ngắn thì mình làm ngay, còn muốn dựng cả game thì mình cùng lên kịch bản nhé!`, [], b.id, layId);
   chat.goi = [...goiPhan(chat).slice(0, b.do.length ? 2 : 1), ...(s ? ['Sa mạc, 6 tường chắn và 4 ụ chắn', 'Thêm 2 lò xo và 2 bậc thang'] : ['Thêm 3 cây thông', 'Đổi sang đêm sao'])]; if (hoi) { const q = moPhan(chat, 'nen'); chat.tin[0].noi = 'Mình là Harry, mình cùng làm nhé! ' + q.noi.replace('Hay quá! ', ''); chat.goi = q.goi; }
   $('mTen').value = b.ten; veThe();
   try { V3 ??= await (await import('./ve.js')).khoi($('ve'), { cham: i => { chon = i; veMon(); }, keo: (i, x, z) => dat(i, { x, z }, 1), tha: () => veMon() }); } catch (e) { console.error(e); bao('Máy này chưa mở được hình 3D.'); return; }
