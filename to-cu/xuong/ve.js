@@ -31,9 +31,14 @@ export async function khoi(cv, { cham, keo, tha }) {
     m.do.forEach((o, i) => { const s = dau(o); if (H[i]?.s !== s) { if (H[i]) bo(H[i].g); const h = hinhMon(o); S.add(h); H[i] = { s, g: h }; } H[i].g.position.set(o.x, o.y, o.z); H[i].g.userData.i = i; }); for (const h of H.splice(m.do.length)) bo(h.g);
     const o = m.do[chon]; vien.visible = !!o; if (o) { const r = o.s ? Math.max(o.s[0], o.s[2]) / 2 + .2 : DO[o.d].r * o.t + .15; vien.scale.setScalar(r); vien.position.set(o.x, .06, o.z); } ban = true;
   }
+  // món mới hiện dần từng cái, như đang được đặt xuống
+  let moc = [];
+  function hien(ids) { xongHien(); if (matchMedia('(prefers-reduced-motion:reduce)').matches) return; const nhip = Math.min(160, 2600 / Math.max(1, ids.length)), t0 = performance.now(); moc = ids.filter(i => H[i]).map((i, k) => ({ g: H[i].g, c: H[i].g.scale.clone(), t: t0 + k * nhip })); moc.forEach(m => { m.g.visible = false; }); ban = true; }
+  function xongHien() { for (const m of moc) { m.g.visible = true; m.g.scale.copy(m.c); } moc = []; ban = true; }
+  function buocHien() { const n = performance.now(); moc = moc.filter(m => { const u = (n - m.t) / 320; if (u < 0) return true; m.g.visible = true; const e = u >= 1 ? 1 : 1 + 2.7 * (u - 1) ** 3 + 1.7 * (u - 1) ** 2; m.g.scale.copy(m.c).multiplyScalar(Math.max(.01, e)); return u < 1; }); ban = true; }
   const dai = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return 0; const d = Math.min(devicePixelRatio || 1, 2); if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { R.setPixelRatio(d); R.setSize(w, h, false); ban = true; } cam.aspect = w / h; return 1; };
   function may() { const k = g.d * Math.max(1, 1.25 / cam.aspect) ** .8; cam.position.set(g.x + Math.sin(g.y) * Math.cos(g.p) * k, .6 + Math.sin(g.p) * k, g.z + Math.cos(g.y) * Math.cos(g.p) * k); cam.lookAt(g.x, .8, g.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
-  (function lap() { requestAnimationFrame(lap); if (!b || !dai() || !ban) return; ban = false; may(); R.render(S, cam); })();
+  (function lap() { requestAnimationFrame(lap); if (moc.length) buocHien(); if (!b || !dai() || !ban) return; ban = false; may(); R.render(S, cam); })();
 
   // ---- chạm và kéo ----
   const tia = new T.Raycaster(), p2 = new T.Vector2(), mp = new T.Plane(new T.Vector3(0, 1, 0), 0), v = new T.Vector3(), P = new Map(); let k = null;
@@ -59,8 +64,8 @@ export async function khoi(cv, { cham, keo, tha }) {
   { const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), s = new T.Scene(), c = new T.PerspectiveCamera(28, 1, .1, 60), h = new T.HemisphereLight('#ffffff', '#9db3a4', 2), l = new T.DirectionalLight('#fff3d2', 2.6); r.setSize(120, 120); l.position.set(3, 6, 5); s.add(h, l);
     for (const d in DO) { const x = hinhMon({ d, x: 0, y: 0, z: 0, t: 1, r: 0, s: DO[d].s }); s.add(x); const q = new T.Box3().setFromObject(x), m = q.getCenter(new T.Vector3()), u = q.getSize(new T.Vector3()).length() / 2 / Math.sin(.24); c.position.set(m.x + u * .45, m.y + u * .38, m.z + u * .8); c.lookAt(m); r.render(s, c); A[d] = r.domElement.toDataURL(); bo(x); }
     r.dispose(); r.forceContextLoss(); }
-  return { ve, anh: d => A[d], nhin() { g = { ...(sung ? DAU_S : DAU) }; ban = true; }, giua: () => [g.x, g.z],
-    bia() { // chụp ảnh bìa ở một góc cố định
+  return { ve, hien, anh: d => A[d], nhin() { g = { ...(sung ? DAU_S : DAU) }; ban = true; }, giua: () => [g.x, g.z],
+    bia() { xongHien(); // chụp ảnh bìa ở một góc cố định
       const cu = g, w = cv.width, h = cv.height, C2 = document.createElement('canvas'); C2.width = 200; C2.height = 112; g = sung ? { y: .3, p: .5, d: 34, x: 0, z: 0 } : { y: .3, p: .2, d: 11.5, x: 0, z: -1 }; giup.visible = giupS.visible = false; cam.aspect = w / h; may(); R.render(S, cam); giup.visible = true; giupS.visible = sung; g = cu; ban = true;
       const s = Math.min(w / 200, h / 112); C2.getContext('2d').drawImage(cv, (w - 200 * s) / 2, (h - 112 * s) / 2, 200 * s, 112 * s, 0, 0, 200, 112); return nen(C2); },
     diem: (x, y, z) => { may(); const r = cv.getBoundingClientRect(); v.set(x, y, z).project(cam); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; } };

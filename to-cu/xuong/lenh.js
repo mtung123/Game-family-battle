@@ -59,6 +59,39 @@ function choSung(hat, i, n, ben, giua) {
   return ben ? [ben * (3 + u * 13), (v - .5) * 2 * (SUNG.z - 2)] : [d * (2.5 + u * 13.5), d * (v - .5) * 2 * (SUNG.z - 2)];
 }
 
+// ---- câu nối tiếp hiểu ngay trên máy, khỏi tốn lượt AI: "bỏ cái vừa rồi", "to hơn nữa" ----
+// dich: số thứ tự các món vừa đụng tới. Trả { lui: 1 }, { viec, noi } hoặc null nếu không phải câu kiểu này.
+const DEM = '(?:(?:thôi|harry|ơi|à|ừ|ok|cho|làm|nó|cái này|cái đó|cái kia|mấy cái đó|món này|món đó|tất cả)\\s+)*', DUOI = '(?:\\s+(?:hơn|lên|ra|lại|đi|nữa|thêm|chút|tí|một|xíu|nhé|nha|nào|đi mà))+';
+const cauGon = s => String(s).normalize('NFC').toLowerCase().replace(/[.,!?…]/g, ' ').replace(/\s+/g, ' ').trim();
+export function hieuNhanh(cau, b, dich, toiDa = 6) {
+  const s = cauGon(cau), la = r => new RegExp('^' + DEM + '(?:' + r + ')$', 'u').test(s);
+  if (la('(?:bỏ|xoá|xóa|huỷ|hủy|quay lại|lùi lại|trả lại)(?: (?:cái|món|đồ|cái đồ|mấy cái))? (?:vừa rồi|vừa nãy|vừa xong|vừa làm|lúc nãy|mới rồi|mới làm)(?: (?:đi|nhé|nha))?|lùi lại|hoàn tác|làm lại như cũ|như cũ đi|trả lại như cũ')) return { lui: 1 };
+  const to = la('(?:to|lớn|bự)' + DUOI), nho = la('(?:nhỏ|bé)' + DUOI); if (!to && !nho || !dich.length || dich.length > toiDa) return null;
+  const v = to ? 1.35 : .74, viec = dich.flatMap(i => { const o = b.do[i]; return !o || o.d === 'loxo' || o.d === 'gai' ? [] : [{ viec: 'sua', so: i, ...(o.s ? { s: o.d === 'buc' && b.kieu !== 'sung' ? [o.s[0] * v, o.s[1], o.s[2]] : o.s.map(x => x * v) } : { t: o.t * v }) }]; });
+  return viec.length ? { viec, noi: to ? 'To hơn rồi nè! Vừa ý bạn chưa?' : 'Nhỏ lại rồi nè! Vừa ý bạn chưa?', goi: to ? ['To hơn nữa', 'Nhỏ lại một chút'] : ['Nhỏ hơn nữa', 'To lên một chút'] } : null;
+}
+// chuyện trò cơ bản, viết sẵn
+export function dapChao(cau) {
+  const s = cauGon(cau), co = r => R(r).test(s);
+  if (/(?:mình|em|con|tớ|cháu)\s+(?:đang |rất |hơi |cảm thấy |thấy )*(?:buồn|sợ|đau|bị (?:đau|đánh|bắt nạt|mắng|doạ|dọa))/u.test(s)) return 'Mình thương bạn lắm. Bạn kể ngay với bố mẹ hoặc người lớn mà bạn tin nhé. Khi nào bạn muốn thì mình cùng dựng game.';
+  if (s.length > 40) return null;
+  if (co('cảm ơn|cám ơn')) return 'Không có gì đâu! Mình dựng tiếp nhé?';
+  if (co('bạn là ai|tên gì|cậu là ai')) return 'Mình là Harry, chú cú của Tổ Cú. Mình giúp bạn làm game đó!';
+  if (co('chào|hello|hi|alo') || /^harry( ơi)?$/.test(s)) return 'Chào bạn! Hôm nay mình cùng dựng gì nào?';
+  if (co('đẹp quá|đẹp ghê|tuyệt vời|giỏi quá|thích quá')) return 'Hi hi, tại bạn nghĩ ra ý hay đó! Thêm gì nữa không?';
+  return null;
+}
+
+// Câu đơn giản là câu máy hiểu gần trọn vẹn. Còn chữ lạ ("hình con rồng") hay ý phức tạp ("đổi lâu đài thành màu hồng") thì để dành cho đơn nhờ AI.
+const QUEN = 'thêm|đặt|cho|có|trồng|xây|làm|tạo|dựng|xoá|xóa|bỏ|dọn|hết|tất cả|sạch|và|rồi|với|ở|trên|trong|một|hai|ba|bốn|năm|sáu|bảy|tám|chín|mười|vài|mấy|nhiều|cái|con|cây|chiếc|quả|ngôi|toà|tòa|màu|to|lớn|cao|nhỏ|bé|xíu|khổng lồ|rất|bên|trái|phải|phía|đằng|trước|sau|giữa|chính|nữa|đi|nhé|nha|nào|giúp|mình|bạn|harry|ơi|ạ|cảnh|trời|bầu|khu|sang|đổi|chuyển|thành|nhảy|bình thường|trọng lực|thấp|như|mặt trăng|chặng|ải|màn|trận|đối thủ|trùm|cuối|cuối cùng|cùng|đấu|siêu|cực|khó|dễ|vừa|toàn|là|thì|các|những';
+export function donGian(cau, L) {
+  let s = ' ' + cauGon(cau).replace(/[;:]/g, ' ') + ' '; if (s.split(' ').length > 26 || R('không|đừng|thay|dời|xoay|quanh|xếp|chồng|nối|hình|giống').test(s)) return false;
+  if (L && R('đổi|chuyển|thành|sang').test(s) && L.some(v => v.viec !== 'canh' && v.viec !== 'nhe')) return false;
+  const bo = t => { s = s.replace(new RegExp(R(t).source, 'gu'), ' '); };
+  for (const [t] of TEN_DO) bo(thoat(t)); for (const t of TEN_MAU) bo(thoat(t)); for (const c of Object.values(CANH)) bo(c.tu); for (const t of Object.values(TEN_SAN)) bo(t);
+  bo(QUEN.split('|').sort((a, b) => b.length - a.length).join('|')); bo('\\d+'); return new Set(s.split(/[\s\d]+/).filter(Boolean)).size <= 1;
+}
+
 // Ải: "5 chặng ở núi lửa và sa mạc, cuối cùng có 2 trùm siêu khó"
 const TEN_SAN = { choica: 'chòi cá|ven sông|bờ sông', suoi: 'suối khoáng|suối', dem: 'biển đêm|ban đêm', bien: 'bãi biển|biển', vutru: 'vũ trụ|mặt trăng', sen: 'hồ sen|sen', tre: 'rừng tre|tre', samac: 'sa mạc', tuyet: 'núi tuyết|tuyết', lua: 'núi lửa|dung nham', laudai: 'lâu đài' };
 const dem = (s, tu) => { const m = s.match(new RegExp('(\\d+|' + Object.keys(SO).join('|') + ')\\s+(?:con |tên |người |ông )?(?:' + tu + ')(?![\\p{L}])', 'u')); return m ? SO[m[1]] || +m[1] : 0; };
@@ -66,7 +99,7 @@ export function hieuAi(cau, a, ids) {
   let s = ' ' + String(cau).normalize('NFC').toLowerCase().replace(/\s+/g, ' ') + ' '; const san = [];
   for (const [id, tu] of Object.entries(TEN_SAN)) for (const t of tu.split('|')) { const m = R(t).exec(s); if (m) { san.push([m.index, id]); s = s.replace(R(t), x => '_'.repeat(x.length)); break; } }
   san.sort((x, y) => x[0] - y[0]); const tr = R('trùm|khổng lồ').test(s) ? dem(s, 'trùm|khổng lồ') || 1 : 0;
-  const n = Math.min(MAX_CHANG, Math.max(dem(s, 'chặng|ải|màn|đối thủ|võ sĩ|trận'), tr, san.length)), muc = R('siêu khó|cực khó').test(s) ? 3 : R('khó').test(s) ? 2 : R('dễ').test(s) ? 0 : -1;
+  const n = Math.min(MAX_CHANG, Math.max(dem(s, 'chặng|ải|màn|đối thủ|võ sĩ|trận'), tr, san.length)), muc = R('khó dần').test(s) ? -1 : R('siêu khó|cực khó').test(s) ? 3 : R('khó').test(s) ? 2 : R('dễ').test(s) ? 0 : -1;
   if (!n && muc < 0) return null; if (!n || R('thành|đổi|hết').test(s) && !san.length && !tr && muc >= 0) return { ...a, chang: a.chang.map(c => ({ ...c, muc })) };
   const con = ids.slice(); let k = [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7); const bat = () => con.splice((k = (k * 16807 + 11) % 2147483647) % con.length, 1)[0];
   return { ...a, chang: Array.from({ length: n }, (_, i) => { const t = i >= n - tr; return { san: (san.length ? san[Math.floor(i * san.length / n)] : [0, SAN[i % SAN.length][0]])[1], doi: bat(), muc: muc >= 0 ? muc : Math.min(3, Math.floor(i * 4 / Math.max(4, n))), trum: t ? 1 : 0, loi: t ? 'Ta là trùm ở đây!' : '' }; }) };
@@ -77,16 +110,17 @@ export function hieuAi(cau, a, ids) {
 const BAT = true, MAY_CHU = window.TOCU_MAYCHU ?? 'https://to-cu.to-cu.workers.dev';
 const the = () => { try { return JSON.parse(localStorage.getItem('tocu-mc') || 'null')?.[HS.toi()?.id]?.the || ''; } catch { return ''; } };
 export const coAI = () => !!(window.TOCU_AI ?? BAT);
-const LOI = { 'chua-dang-nhap': 'Cần đăng nhập Tổ Cú mới nhờ AI được. Về sảnh, bấm Tài khoản để đặt mật khẩu nhé.', 'chua-moi': 'Tài khoản này chưa được mở phần AI. Nhờ người lớn trong nhà mở giúp nhé.', 'het-luot': 'Hôm nay bạn đã nhờ AI hết lượt. Mai lại nhờ tiếp, còn dựng tay thì cứ dựng thoải mái.', 'het-tien': 'AI của cả nhà hết lượt trong tháng này. Bạn dựng tay nhé.', 'chua-bat': 'AI chưa bật.', 'ai-tu-choi': 'AI không làm được câu này. Bạn thử nói kiểu khác nhé.' };
-// không được dùng AI (chưa đăng nhập, chưa mở, hết lượt) thì vẫn hiểu câu ngắn ngay trên máy
-const loiTay = k => Object.assign(new Error(LOI[k]), { tay: 1 });
-export async function aiHoacTay(ai, tay) {
-  let loi; if (coAI()) try { return await ai(); } catch (e) { if (!e.tay) throw e; loi = e; }
-  try { return tay(); } catch (e) { throw loi || e; }
+const LOI = { 'chua-dang-nhap': 'Bạn chưa đăng nhập nên mình dựng theo từ khoá thôi. Về sảnh, bấm Tài khoản để đăng nhập nhé.', 'chua-moi': 'Tài khoản này chưa mở phần AI nên mình dựng theo từ khoá thôi.', 'het-luot': 'Hôm nay hết lượt AI rồi, mai lại có nhé. Giờ mình dựng theo từ khoá thôi.', 'het-tien': 'Tháng này phần AI của cả nhà hết lượt rồi. Giờ mình dựng theo từ khoá thôi.', 'chua-bat': 'Phần AI chưa bật nên mình dựng theo từ khoá thôi.', 'ai-tu-choi': 'Đơn này mình không làm được. Bạn sửa lại ý khác nhé.' };
+const loiTay = k => Object.assign(new Error(LOI[k]), { tay: 1 }); // tay: không dùng được AI, Harry tự làm theo từ khoá trong đơn
+const goiMay = (o, t) => fetch(MAY_CHU + '/ai', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + the() }, body: JSON.stringify(o), signal: AbortSignal.timeout?.(t) });
+// xem trước còn bao nhiêu lượt, không tốn lượt: { con } hoặc { tay: lý do không dùng được AI } hoặc {} nếu chưa biết
+export async function xemLuot() {
+  if (!coAI()) return { tay: LOI['chua-bat'] }; if (!the()) return { tay: LOI['chua-dang-nhap'] };
+  try { const r = await goiMay({ viec: 'con' }, 15000), o = await r.json(); return r.ok ? (o.con > 0 ? { con: o.con } : { con: 0, tay: LOI['het-luot'] }) : o.loi !== 'ai-tu-choi' && LOI[o.loi] ? { tay: LOI[o.loi] } : {}; } catch { return {}; }
 }
 export async function hoiAI(cau, viec, du) {
-  const t = the(); if (!t) throw loiTay('chua-dang-nhap'); let r, o;
-  try { r = await fetch(MAY_CHU + '/ai', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + t }, body: JSON.stringify({ viec, cau: String(cau).slice(0, 400), du }), signal: AbortSignal.timeout?.(90000) }); o = await r.json(); } catch { throw new Error('Chưa nối được tới AI. Bạn thử lại nhé.'); }
-  if (!r.ok) throw ['ai-tu-choi', undefined].includes(o.loi) || !LOI[o.loi] ? new Error(LOI[o.loi] || 'AI đang bận. Bạn thử lại sau nhé.') : loiTay(o.loi); return o;
+  if (!the()) throw loiTay('chua-dang-nhap'); let r, o;
+  try { r = await goiMay({ viec, cau: String(cau).slice(0, 800), du }, 90000); o = await r.json(); } catch { throw new Error('Mạng chập chờn nên mình nghe không rõ. Đơn vẫn còn đây, bạn bấm Làm lại nhé.'); }
+  if (!r.ok) throw o.loi === 'ai-tu-choi' || !LOI[o.loi] ? new Error(LOI[o.loi] || 'Ôi, mình nghĩ mãi chưa ra. Đơn vẫn còn đây, bạn bấm Làm lại nhé.') : loiTay(o.loi); return o;
 }
 export const tomTat = b => ({ canh: b.canh, nhe: b.nhe, mon: b.do });

@@ -2,7 +2,8 @@
 // Kiểu game mới sau này (vượt chướng ngại, trốn tìm...) là thêm một mục vào KIEU và một màn dựng riêng.
 import { DO, LOAI, CANH, CHE, MUC, SAN, MAX_CHANG, GIOI_HAN, SUNG, dung, moi, aiMoi, sachAi } from './do.js';
 import * as K from './kho.js';
-import { lamViec, hieu, hieuAi, coAI, hoiAI, aiHoacTay, tomTat } from './lenh.js';
+import { lamViec, hieu, hieuAi, hieuNhanh, donGian, dapChao, hoiAI, xemLuot, tomTat } from './lenh.js';
+import { HOI } from './hoi.js';
 import { VO_SI, ten as tenVS, so as soVS } from './vosi.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
@@ -56,19 +57,66 @@ function taoMoi(k) {
 const oCanh = () => Object.entries(CANH).map(([k, c]) => `<button data-c="${k}"><span class="troi" style="--a:${c.troi};--b:${c.chan};--d:${c.dat}"></span>${c.ten}</button>`).join('');
 function sua(id) { const m = timMap(id); if (m) return moMap(m); const a = K.ai().find(x => x.id === id); if (a) return moAi(a); veNha(); bao('Không thấy game này. Có thể đã xoá rồi.'); }
 
-// ---- ô ra lệnh, dùng chung cho map và ải ----
-const oLenh = (vd, goi) => `<form class="lenh"><input name="cau" maxlength="300" autocomplete="off" enterkeyhint="go" aria-label="Ra lệnh" placeholder="${vd}"><button class="chinh">Làm</button></form><p class="tra" role="status"></p><div class="goiy">${goi.map(g => `<button type="button" data-goi="${g}">${g}</button>`).join('')}</div>${coAI() ? '' : '<p class="mo">Giờ Xưởng hiểu câu ngắn như các ví dụ trên. Câu dài, tả cả khung cảnh thì chờ bật AI.</p>'}`;
-function ganLenh(goc, f) {
-  const fm = goc.querySelector('.lenh'), tra = goc.querySelector('.tra');
-  fm.onsubmit = async e => { e.preventDefault(); const cau = fm.cau.value.trim(), n = fm.querySelector('button'); if (!cau || n.disabled) return; n.disabled = true; tra.textContent = coAI() ? 'Đang dựng, chờ chút nhé…' : ''; try { tra.textContent = await f(cau); fm.cau.value = ''; } catch (er) { tra.textContent = er.message; } n.disabled = false; };
-  goc.querySelectorAll('[data-goi]').forEach(b => { b.onclick = () => { fm.cau.value = b.dataset.goi; fm.requestSubmit(); }; });
+// ---- trò chuyện với Harry, dùng chung cho map và ải ----
+// Nói chuyện là miễn phí: câu đơn giản làm ngay, ý lớn thì Harry hỏi từng phần rồi gom vào một đơn sửa được. Bấm Làm mới nhờ AI, tốn 1 lượt.
+// c: { tin: [{ ai, noi, cu, moi }], goi, cho, don, buoc, hoi, con, tay }. cu và moi là bản trước và sau khi Harry sửa, để bỏ lại được. Chỉ giữ trong lúc mở trang.
+const BO_QUA = 'Harry chọn giúp', XONG = 'Xong rồi', HOI_DI = 'Lên kịch bản cùng Harry';
+const goiHoi = h => [...h.goi, h.cuoi ? XONG : BO_QUA];
+function moiChat(loai, noi, goi) { const c = { loai, tin: [{ ai: 1, noi }], goi, cho: 0, don: '', buoc: -1, ve() {} }; xemLuot().then(o => { Object.assign(c, o); c.ve(); }); return c; }
+function ghiDon(c, y) { y = y.trim().replace(/[.\s]+$/, ''); if (y) c.don = (c.don.trim() ? c.don.trim().replace(/([^.!?])$/, '$1.') + ' ' : '') + y + '.'; c.don = c.don.slice(0, 800); }
+function hoiTiep(c, buoc, dau = '') { // hỏi câu thứ buoc, hết câu thì mời xem đơn
+  const h = HOI[c.loai][buoc]; if (h) { c.buoc = buoc; return { noi: dau + h.hoi, goi: goiHoi(h) }; }
+  c.buoc = -1; return { noi: c.don.trim() ? 'Đơn xong rồi! Bạn xem lại, sửa thêm nếu muốn, rồi bấm Làm nhé.' : 'Đơn còn trống. Bạn kể mình nghe muốn dựng gì nhé?', goi: c.don.trim() ? [] : [HOI_DI] };
+}
+// nghe một câu, hoàn toàn trên máy. lamNgay(cau, ep): thử làm như câu đơn giản; trả null nếu không phải
+function nghe(c, cau, lamNgay) {
+  if (cau === HOI_DI) return hoiTiep(c, 0, 'Hay quá! ');
+  const dangHoi = c.buoc >= 0, h = HOI[c.loai][c.buoc], lenh = /^(?:harry ơi[, ]*)?(?:thêm|xoá|xóa|bỏ|đổi|thôi)(?![\p{L}])/iu.test(cau.normalize('NFC'));
+  if (dangHoi && (cau === BO_QUA || /^(?:không|ko|thôi|bỏ qua|xong|xong rồi|hết rồi|hết)[.!]*$/iu.test(cau.normalize('NFC')))) return hoiTiep(c, c.buoc + 1);
+  const r = lamNgay(cau, !dangHoi || lenh); if (r) return dangHoi ? { ...r, goi: goiHoi(h), noi: r.noi.replace(/ [^.!?]*\?$/, '') + ' Mình hỏi tiếp nhé. ' + h.hoi } : r;
+  const chao = dapChao(cau); if (chao) return { noi: chao };
+  if (dangHoi) {
+    if (h.che && Object.hasOwn(h.che, cau) && (b.che || '') !== h.che[cau]) { const cu = chup(); b.che = h.che[cau]; ghi(cu); setTimeout(veThe); }
+    ghiDon(c, h.dau + ': ' + cau.replace(new RegExp('^' + h.dau + '\\s+', 'i'), '')); if (h.cuoi) return hoiTiep(c, c.buoc + 1);
+    return hoiTiep(c, c.buoc + 1, ['Thích ghê! ', 'Ghi vào đơn rồi nè. ', 'Hay đó! '][c.buoc % 3]);
+  }
+  const moi = !c.don.trim(); ghiDon(c, cau); if (moi && cau.length < 60 && !(c.loai === 'ai' ? a.chang.length > 1 : b.do.length)) return hoiTiep(c, 0, 'Ý hay đó, mình ghi vào đơn rồi. ');
+  return { noi: moi ? 'Ý này mình phải nghĩ kỹ nên ghi vào đơn rồi. Bạn kể thêm nữa cũng được, đủ ý thì bấm Làm.' : 'Mình ghi thêm vào đơn rồi. Đủ ý thì bấm Làm nhé.', goi: [] };
+}
+function veChat(goc, c, lamNgay, lamDon, lai) {
+  goc.innerHTML = `<div class="chat"><div class="tin" role="log" aria-live="polite"></div><div class="goiy"></div><div class="don" hidden><label>Đơn dựng của bạn, sửa được<small></small></label><textarea maxlength="800" aria-label="Đơn dựng"></textarea><button type="button" class="chinh" data-lam>Làm<small></small></button><button type="button" data-xe>Xoá đơn</button></div><form class="lenh"><input name="cau" maxlength="300" autocomplete="off" enterkeyhint="send" aria-label="Nhắn cho Harry" placeholder="Nhắn Harry, miễn phí…"><button>Gửi</button></form></div>`;
+  const $q = s => goc.querySelector(s), tin = $q('.tin'), goi = $q('.goiy'), fm = $q('.lenh'), don = $q('.don'), ta = $q('.don textarea');
+  c.ve = () => {
+    if (!tin.isConnected) return; const cuoi = c.tin.length - 1;
+    tin.innerHTML = c.tin.map((t, i) => t.ai ? `<div class="h"><canvas data-v="cumun" aria-hidden="true"></canvas><p>${esc(t.noi)}${t.moi && i === cuoi ? '<button type="button" data-lai>Bỏ đi, như cũ</button>' : ''}</p></div>` : `<div class="t"><p>${esc(t.noi)}</p></div>`).join('') + (c.cho ? '<div class="h"><canvas data-v="cumun" aria-hidden="true"></canvas><p class="nghi" aria-label="Harry đang nghĩ"><i></i><i></i><i></i><span></span></p></div>' : '');
+    veMat(tin); goi.innerHTML = c.cho ? '' : c.goi.map(g => `<button type="button" data-goi="${esc(g)}">${esc(g)}</button>`).join(''); goi.hidden = !goi.innerHTML; goi.scrollLeft = 0;
+    don.hidden = !c.don && document.activeElement !== ta; goc.classList.toggle('codon', !don.hidden); if (ta.value !== c.don) { ta.value = c.don; ta.scrollTop = ta.scrollHeight; }
+    $q('.don label small').textContent = c.tay ? '' : c.con !== undefined ? `Hôm nay còn ${c.con} lượt AI` : ''; $q('[data-lam] small').textContent = c.tay ? 'miễn phí' : 'tốn 1 lượt AI';
+    fm.querySelector('button').disabled = $q('[data-lam]').disabled = ta.disabled = !!c.cho; tin.scrollTop = tin.scrollHeight;
+  };
+  const cat = () => { if (matchMedia('(pointer:coarse)').matches) document.activeElement?.blur(); }; // cất bàn phím để thấy map đổi
+  const chay = async (noi, f, lau) => {
+    c.tin.push({ noi }); c.cho = 1; c.goi = lau ? [] : c.goi; c.ve(); cat(); let t; const h = setTimeout(() => { const s = goc.querySelector('.nghi span'); if (s) s.textContent = 'Harry đang xếp đồ…'; }, 5000);
+    try { const [r] = await Promise.all([f(), lau || new Promise(k => setTimeout(k, 350))]); if (!r) return; t = { ai: 1, noi: r.noi, cu: r.cu, moi: r.moi }; if (r.goi) c.goi = r.goi.map(g => String(g).slice(0, 60)).filter(Boolean).slice(0, 6); } catch (e) { console.warn(e); t = { ai: 1, noi: e.message }; } finally { clearTimeout(h); c.cho = 0; }
+    c.tin.push(t); if (c.tin.length > 60) c.tin.splice(1, 2); c.ve();
+  };
+  const gui = cau => { if (cau && !c.cho) chay(cau, async () => nghe(c, cau, lamNgay)); };
+  fm.onsubmit = e => { e.preventDefault(); const cau = fm.cau.value.trim(); if (!cau || c.cho) return; fm.cau.value = ''; gui(cau); };
+  goi.onclick = e => { const g = e.target.closest('[data-goi]'); if (g) gui(g.dataset.goi); };
+  ta.oninput = () => { c.don = ta.value; }; ta.onblur = () => c.ve(); $q('[data-xe]').onclick = () => { if (!c.cho) { c.don = ''; c.buoc = -1; c.goi = [HOI_DI]; c.ve(); } };
+  $q('[data-lam]').onclick = () => { const d = c.don.trim(); if (!d || c.cho) return; c.buoc = -1; chay('Làm theo đơn nhé!', async () => {
+    let r, dau = ''; if (!c.tay) try { r = await lamDon(d, 1); if (r && Number.isFinite(r.con)) { c.con = r.con; if (!r.con) xemLuot().then(o => { Object.assign(c, o); c.ve(); }); } } catch (e) { if (!e.tay) { xemLuot().then(o => { Object.assign(c, o); c.ve(); }); throw e; } c.tay = e.message; }
+    if (c.tay && !r) { dau = c.daNoi ? '' : c.tay + ' '; c.daNoi = 1; r = await lamDon(d, 0); } if (!r) return null; if (r.xong) c.don = ''; return { ...r, goi: r.goi || [], noi: dau + r.noi }; }, 1); };
+  tin.onclick = e => { if (e.target.closest('[data-lai]') && !c.cho) { c.tin.push({ ai: 1, noi: lai() }); c.ve(); } };
+  c.ve();
 }
 
 // ---- dựng map ----
-let V3 = null, b = null, chon = -1, lui = [], tab = 'lenh', hLuu = 0, doi = 0;
-const the3 = () => [['lenh', 'Ra lệnh'], ...(ban(b) ? [['luat', 'Luật chơi']] : []), ...LOAI.filter(([k]) => k === 'dua' ? b.che === 'dua' : k !== 'nap' || ban(b)), ['troi', 'Bầu trời']];
+let V3 = null, b = null, chon = -1, lui = [], tab = 'lenh', hLuu = 0, doi = 0, chat = null, vua = [];
+const the3 = () => [['lenh', 'Harry'], ...(ban(b) ? [['luat', 'Luật chơi']] : []), ...LOAI.filter(([k]) => k === 'dua' ? b.che === 'dua' : k !== 'nap' || ban(b)), ['troi', 'Bầu trời']];
 async function moMap(x) {
-  b = structuredClone(x); chon = -1; lui = []; doi = 0; tab = 'lenh'; man('map'); $('mTen').value = b.ten; veThe();
+  b = structuredClone(x); chon = -1; lui = []; doi = 0; tab = 'lenh'; vua = []; man('map');
+  const s = ban(b); chat = moiChat(s ? 'sung' : 'map', b.do.length ? 'Chào bạn! Mình là Harry. Muốn thêm gì cứ nhắn câu ngắn, mình làm ngay. Ý lớn thì mình ghi vào đơn rồi làm một lượt.' : 'Chào bạn! Mình là Harry. Nhắn câu ngắn thì mình làm ngay, còn muốn dựng cả game thì mình cùng lên kịch bản nhé!', [HOI_DI, ...(s ? ['Sa mạc, 6 tường chắn và 4 ụ chắn', 'Thêm 2 lò xo và 2 bậc thang'] : ['Thêm 3 cây thông', 'Bãi biển có 5 cây dừa và 2 bục', 'Đổi sang đêm sao'])]); $('mTen').value = b.ten; veThe();
   try { V3 ??= await (await import('./ve.js')).khoi($('ve'), { cham: i => { chon = i; veMon(); }, keo: (i, x, z) => dat(i, { x, z }, 1), tha: () => veMon() }); } catch (e) { console.error(e); bao('Máy này chưa mở được hình 3D.'); return; }
   V3.ve(b, chon); V3.nhin(); if (tab !== 'lenh') veThe();
 }
@@ -83,14 +131,31 @@ function dat(i, o, keo) { // sửa một món; chỗ không hợp lệ thì gi�
   Object.assign(b, r.b); V3.ve(b, chon); return true;
 }
 addEventListener('pointerup', () => { keoTu = null; });
+const khoaDo = () => b.do.map(o => JSON.stringify(o)), dichDen = k => chon >= 0 ? [chon] : k.flatMap((s, i) => vua.includes(s) ? [i] : []); // món đang chọn, không thì các món vừa thay đổi
+function apHarry(viec, r, hetCo) { // áp việc rồi cho món mới hiện dần
+  const dem = khoaDo(), cu = chup(), bo = viec.length ? ap(viec) : 0, moi = chup(); let noi = r.noi || 'Xong rồi nè!';
+  if (moi !== cu) { const them = []; khoaDo().forEach((k, i) => { const j = dem.indexOf(k); if (j >= 0) dem.splice(j, 1); else them.push(i); }); vua = khoaDo().filter((_, i) => them.includes(i)); if (them.length) V3?.hien(them); }
+  else if (viec.length) noi = hetCo || 'Map đã sẵn như vậy rồi nè.';
+  return { noi: noi + (bo ? ` Có ${bo} món hết chỗ nên mình chưa đặt được.` : ''), goi: r.goi, con: r.con, ...(moi !== cu ? { cu, moi } : {}) };
+}
+function lamNgayMap(cau, lenh) {
+  const n = hieuNhanh(cau, b, dichDen(khoaDo()), 80); if (n?.lui) return { noi: luiMot() ? 'Mình bỏ rồi nè, trở lại như lúc nãy.' : 'Chưa có gì để bỏ cả.' };
+  if (n) return apHarry(n.viec, n, 'Hết cỡ mất rồi!'); if (!lenh) return null; const viec = hieu(cau, b); if (viec.length && donGian(cau, viec)) { const r = apHarry(viec, { noi: 'Xong rồi nè! Thêm gì nữa không?' }); return r; }
+  return !viec.length && donGian(cau) && /^(?:xoá|xóa|bỏ|dọn)(?![\p{L}])/iu.test(cau.normalize('NFC')) ? { noi: 'Mình tìm không thấy món đó trên map.' } : null;
+}
+// làm theo đơn: nhờ AI, hoặc tự làm theo từ khoá khi không dùng được AI. Trả null khi người chơi đã mở map khác trong lúc chờ
+async function lamDonMap(d, ai, c) {
+  const khoa = khoaDo(), dich = dichDen(khoa);
+  if (!ai) { const viec = hieu(d, b); return viec.length ? { ...apHarry(viec, { noi: 'Mình dựng xong những món nhận ra rồi nè!' }), xong: 1 } : { noi: 'Mình chưa nhận ra món nào trong đơn. Bạn viết tên món và số lượng nhé, ví dụ: 3 cây thông và 1 lâu đài.' }; }
+  const r = await hoiAI(d, ban(b) ? 'sung' : 'map', { ...tomTat(b), ...(ban(b) ? { luat: CHE[b.che || ''].ten } : {}), ...(chon >= 0 ? { chon } : {}), ...(dich.length && dich.length < 20 ? { vua: dich } : {}) }); if (c !== chat) return null;
+  // trong lúc chờ, người chơi có thể đã dời hay xoá món, nên tìm lại đúng món theo nội dung lúc gửi
+  const nay = khoaDo(), viec = (r.viec || []).flatMap(v => { if (v.viec !== 'sua' && v.viec !== 'xoa' || nay[v.so] === khoa[v.so]) return [v]; const so = khoa[v.so] ? nay.indexOf(khoa[v.so]) : -1; return so < 0 ? [] : [{ ...v, so }]; });
+  return { ...apHarry(viec, r), xong: viec.length > 0 };
+}
 function veThe() {
-  $('the').innerHTML = the3().map(([k, t]) => `<button data-t="${k}" aria-pressed="${k === tab}">${t}</button>`).join(''); const o = $('o'); o.scrollTop = 0; $('mLui').disabled = !lui.length;
+  $('o').classList.toggle('noi', tab === 'lenh'); $('the').innerHTML = the3().map(([k, t]) => `<button data-t="${k}" aria-pressed="${k === tab}">${t}</button>`).join(''); const o = $('o'); o.scrollTop = 0; $('mLui').disabled = !lui.length;
   if (tab === 'lenh') {
-    o.innerHTML = ban(b) ? oLenh('Ví dụ: sa mạc có 6 tường chắn', ['Sa mạc, 6 tường chắn và 4 ụ chắn', 'Đêm sao, 4 thùng hàng, 2 chòi cao', 'Thêm 2 lò xo và 2 bậc thang', 'Xoá hết cây']) : oLenh('Ví dụ: bãi biển có 5 cây dừa', ['Bãi biển có 5 cây dừa và 2 bục', 'Đêm sao, 1 lâu đài to, 4 cột đèn', 'Thêm 2 bẫy gai và 1 lò xo', 'Xoá hết cây']);
-    ganLenh(o, async cau => {
-      const truoc = b.do.length; const L = await aiHoacTay(async () => (await hoiAI(cau, ban(b) ? 'sung' : 'map', tomTat(b))).viec, () => { const l = hieu(cau, b); if (!l.length) throw new Error('Mình chưa hiểu câu này. Thử nói tên món và số lượng, ví dụ: thêm 3 cây thông.'); return l; });
-      const cu = chup(), bo = ap(L), n = b.do.length - truoc; return (chup() === cu ? 'Map đã sẵn như vậy rồi.' : n > 0 ? `Xong, thêm ${n} món.` : n < 0 ? `Xong, bớt ${-n} món.` : 'Xong.') + (bo ? ` Có ${bo} món hết chỗ nên chưa đặt được.` : '');
-    });
+    o.onclick = null; veChat(o, chat, lamNgayMap, (d, ai) => lamDonMap(d, ai, chat), () => luiMot() ? 'Mình trả lại như cũ rồi nè. Thử ý khác nhé?' : 'Chưa có gì để bỏ cả.');
   } else if (tab === 'luat') {
     const nho = { '': '', co: 'Cờ của mỗi đội cắm ở ô vàng và ô hồng, hai đầu sân. Xếp tường ở giữa để có đường vòng.', tron: 'Xếp thật nhiều chỗ nấp. Người trốn có 15 giây để chạy đi trốn.', dua: 'Xuất phát ở ô vàng. Mở thẻ Đường đua để đặt Cổng mốc và Vạch đích. Phải qua các mốc theo đúng thứ tự đã đặt. Chưa đặt vạch đích thì đích là ô hồng.' };
     const ve = () => { o.innerHTML = `<div class="che">${oChe()}</div><p>${nho[b.che || '']}</p>`; o.querySelectorAll('[data-e]').forEach(x => x.setAttribute('aria-pressed', x.dataset.e === (b.che || ''))); }; ve();
@@ -134,14 +199,27 @@ $('mon').onclick = e => {
 };
 $('the').onclick = e => { const t = e.target.closest('button')?.dataset.t; if (t) { tab = t; veThe(); } };
 $('mTen').oninput = () => { b.ten = $('mTen').value.trim() || 'Map mới'; doi = 1; clearTimeout(hLuu); hLuu = setTimeout(luu, 900); };
-$('mLui').onclick = () => { const c = lui.pop(); if (!c) return; [b.canh, b.nhe, b.do, b.che] = JSON.parse(c); if (!the3().some(([k]) => k === tab)) tab = 'luat'; chon = -1; doi = 1; luu(); V3.ve(b, chon); veMon(); $('mLui').disabled = !lui.length; if (tab === 'troi' || tab === 'luat') veThe(); };
+function luiMot() { const c = lui.pop(); if (!c) return false; [b.canh, b.nhe, b.do, b.che] = JSON.parse(c); if (!the3().some(([k]) => k === tab)) tab = 'luat'; chon = -1; doi = 1; luu(); V3?.ve(b, chon); veMon(); $('mLui').disabled = !lui.length; if (tab === 'troi' || tab === 'luat') veThe(); return true; }
+$('mLui').onclick = luiMot;
 const chot = () => { b.bia = V3?.bia() || b.bia || ''; doi = 1; return luu(); };
 $('mXong').onclick = () => { if (chot()) { veNha(); bao('Đã lưu.'); } }; $('mThu').onclick = () => { if (chot()) choi(ban(b) ? 'sung' : 'thu', b.id); };
 addEventListener('pagehide', () => { if (doi && !$('map').hidden) luu(); });
 
 // ---- xếp ải ----
-let a = null;
-function moAi(x) { a = structuredClone(x); man('ai'); veAi(); }
+let a = null, chatA = null;
+function moAi(x) { a = structuredClone(x); chatA = moiChat('ai', 'Chào bạn! Mình là Harry. Nhắn câu ngắn thì mình xếp ngay, còn muốn có cả câu chuyện thì mình cùng lên kịch bản nhé!', [HOI_DI, '5 chặng ở núi lửa và sa mạc, cuối cùng có 2 trùm', 'Đổi thành siêu khó']); man('ai'); veAi(); }
+const chupA = () => JSON.stringify(a.chang);
+function luiAi(c) { // bỏ lần sửa gần nhất của Harry, trừ khi người chơi đã tự sửa thêm sau đó
+  const t = c.tin.findLast(t => t.moi); if (!t) return 'Chưa có gì để bỏ cả.'; if (t.moi !== chupA()) return 'Bạn đã tự sửa thêm rồi nên mình không dám bỏ. Bạn đổi từng chặng ở dưới nhé.';
+  a.chang = JSON.parse(t.cu); delete t.moi; luuAi(); setTimeout(veAi); return 'Mình trả lại như cũ rồi nè. Thử ý khác nhé?';
+}
+function apAi(chang, r) { const cu = chupA(), s = chang?.length ? sachAi({ ...a, chang }) : null; if (s?.chang.length) { a = s; luuAi(); } const moi = chupA(); if (moi !== cu) setTimeout(veAi); return { noi: r.noi, goi: r.goi, con: r.con, xong: !!s, ...(moi !== cu ? { cu, moi } : {}) }; }
+const tayAi = (cau, noi) => { const k = hieuAi(cau, a, VO_SI.map(v => v[0])); return k && apAi(k.chang, { noi: `${noi} Ải có ${k.chang.length} chặng, bạn xem ở dưới nhé.` }); };
+function lamNgayAi(cau, lenh) { if (hieuNhanh(cau, { do: [] }, [])?.lui) return { noi: luiAi(chatA) }; return lenh && donGian(cau) ? tayAi(cau, 'Xong rồi nè!') : null; }
+async function lamDonAi(d, ai, c, M) {
+  if (!ai) return tayAi(d, 'Mình xếp theo những gì nhận ra rồi nè!') || { noi: 'Bạn viết số chặng và nơi đấu vào đơn nhé, ví dụ: 4 chặng ở sa mạc.' };
+  const r = await hoiAI(d, 'ai', { ai: { ten: a.ten, chang: a.chang }, map: M.map(m => [m.id, m.ten]) }); return c !== chatA ? null : apAi(r.chang, { ...r, noi: r.noi || 'Xong rồi nè, bạn xem ở dưới nhé.' });
+}
 function luuAi() { const k = K.catAi(a); if (!k) { bao(DAY); return false; } a.id = k; return true; }
 function biaAi() { // ảnh bìa: ba đối thủ cuối đứng cạnh nhau
   const C = document.createElement('canvas'); C.width = 200; C.height = 112; const g = C.getContext('2d'), L = a.chang.slice(-3), t = g.createLinearGradient(0, 0, 0, 112); t.addColorStop(0, '#2b6fd6'); t.addColorStop(1, '#16345f'); g.fillStyle = t; g.fillRect(0, 0, 200, 112); if (!nho.naturalWidth) return '';
@@ -151,12 +229,12 @@ export function nen(C) { for (const q of [.6, .45, .3, .2, .1]) { let u = C.toDa
 function veAi() {
   const M = K.mapDau(), cs = (id, L, v) => `<select data-o="${id}">${L}</select>`.replace(`value="${v}"`, `value="${v}" selected`), y = $('ai').scrollTop;
   $('ai').innerHTML = `<div class="dau"><button data-ve>Xong</button><input id="aTen" maxlength="30" autocomplete="off" aria-label="Tên ải" value="${esc(a.ten)}"><button class="chinh" data-thu>Chơi thử</button></div>
-  <div id="aLenh">${oLenh('Ví dụ: 5 chặng, cuối cùng có trùm', ['5 chặng ở núi lửa và sa mạc, cuối cùng có 2 trùm', '3 chặng dễ ở bãi biển', 'Đổi thành siêu khó'])}</div>
+  <div id="aLenh"></div>
   ${a.chang.map((c, i) => `<div class="chang" data-i="${i}"><h3><span>Chặng ${i + 1}</span><button data-len ${i ? '' : 'disabled'}>Lên</button><button data-xuong ${i < a.chang.length - 1 ? '' : 'disabled'}>Xuống</button><button class="do" data-xoa ${a.chang.length > 1 ? '' : 'disabled'}>Xoá</button></h3>
     <button class="mat" data-mat><canvas data-v="${esc(c.doi)}"></canvas>${esc(tenVS(c.doi))}<u>Đổi</u></button><div class="gr"><label>Đấu ở${cs('san', (M.length ? `<optgroup label="Map của mình">${M.map(m => `<option value="${esc(m.id)}">${esc(m.ten)}</option>`).join('')}</optgroup>` : '') + `<optgroup label="Sàn có sẵn">${SAN.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</optgroup>`, c.san)}</label><label>Mức khó${cs('muc', MUC.map((t, k) => `<option value="${k}">${t}</option>`).join(''), c.muc)}</label><label>Loại${cs('trum', '<option value="0">Đối thủ thường</option><option value="1">Trùm khổng lồ</option>', c.trum)}</label><label class="ca">Lời nói trước trận<input data-o="loi" maxlength="100" autocomplete="off" placeholder="Ví dụ: Muốn qua đây thì thắng ta đã!" value="${esc(c.loi)}"></label></div></div>`).join('')}
   <button data-them style="display:block;width:100%;min-height:56px;background:#fff" ${a.chang.length >= MAX_CHANG ? 'disabled' : ''}>Thêm chặng</button><p class="mo">Muốn đấu trên map của mình thì làm một game Đấu võ trước, map sẽ hiện trong ô Đấu ở.</p>`;
-  veMat($('ai')); $('ai').scrollTop = y;
-  ganLenh($('aLenh'), async cau => { let r = await aiHoacTay(async () => ({ ...a, chang: (await hoiAI(cau, 'ai', { ai: { ten: a.ten, chang: a.chang }, map: M.map(m => [m.id, m.ten]) })).chang }), () => { const k = hieuAi(cau, a, VO_SI.map(v => v[0])); if (!k) throw new Error('Mình chưa hiểu câu này. Thử nói số chặng và nơi đấu, ví dụ: 4 chặng ở sa mạc.'); return k; }); r = sachAi(r); if (!r.chang.length) throw new Error('Chưa xếp được. Bạn thử câu khác nhé.'); a = r; luuAi(); veAi(); const n = a.chang.length; setTimeout(() => { const t = $('aLenh').querySelector('.tra'); if (t) t.textContent = `Xong, ải có ${n} chặng.`; }, 0); return ''; });
+  veMat($('ai'));
+  veChat($('aLenh'), chatA, lamNgayAi, (d, ai) => lamDonAi(d, ai, chatA, M), () => luiAi(chatA)); $('ai').scrollTop = y;
 }
 $('ai').addEventListener('change', e => { const k = e.target.dataset.o, i = e.target.closest('.chang')?.dataset.i; if (e.target.id === 'aTen') a.ten = e.target.value.trim() || 'Ải mới'; else if (k) a.chang[i][k] = k === 'muc' || k === 'trum' ? +e.target.value : e.target.value; else return; luuAi(); });
 $('ai').addEventListener('click', e => {
