@@ -199,6 +199,16 @@ body.moved #stickHint{display:none!important}
 /* lời giới thiệu và nút mua luôn nằm trong tầm mắt khi cuộn */
 #info{position:sticky;bottom:-8px;z-index:2;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:5px 10px;box-shadow:0 0 0 6px var(--paper)}
 #buy{min-height:40px}
+/* nhiệm vụ hằng ngày */
+.lmore{position:absolute;top:calc(max(8px,env(safe-area-inset-top)) + 52px);right:max(10px,env(safe-area-inset-right));display:flex;gap:6px;pointer-events:auto}
+.lmore .chip{font-size:15px;white-space:nowrap}
+#questBox .panel{width:min(560px,100%)}
+.q{display:flex;align-items:center;gap:10px;text-align:left;border:3px solid var(--ink);border-radius:12px;background:#fff;padding:5px 10px;margin-top:6px}
+.q>div{flex:1;min-width:0}.q b{display:block;font-size:15px;line-height:1.25}.q small{font-size:13px}.q>span{font-weight:700;font-size:14px;text-align:right}
+.q .chip{white-space:nowrap;font-size:15px;color:var(--ink);flex:none}.q .chip:disabled{background:#ece7db}
+.q.got{background:#d9f7e8}.q.all{background:#fff0b8}.q.all.got{background:#d9f7e8}
+.qb{height:9px;border:2px solid var(--ink);border-radius:9px;background:#ece7db;overflow:hidden;margin:3px 0 1px}.qb i{display:block;height:100%;background:var(--teal)}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 62px);z-index:20;background:var(--sun);color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:3px 12px;font-weight:700;font-size:14px;line-height:1.3;text-align:center;max-width:min(300px,calc(100vw - 340px));pointer-events:none}
 </style>
 </head>
 <body>
@@ -253,6 +263,7 @@ Chạm 4 ô ở dưới để đổi vũ khí.</p>
   <div class="lbar"><div class="coins"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="#ffbe0b" stroke="#1d1a26" stroke-width="2"/><path d="M10 5v10M7 8h5a2 2 0 010 4H8" fill="none" stroke="#1d1a26" stroke-width="1.6"/></svg><b id="coinL">0</b> xu</div>
     <button class="chip" id="lShop">Cửa hàng</button><button class="chip" id="lInv">Kho đồ</button><button class="chip" id="lNet">Chơi online</button><button class="chip" id="lGo">Tập với rô-bốt</button></div>
   <div class="ltitle">Sàn đấu súng bọt</div>
+  <div class="lmore"><button class="chip" id="lQuest">Nhiệm vụ</button></div>
   <button id="near" class="big hide"></button>
 </div>
 <div id="pad"></div>
@@ -273,6 +284,14 @@ Chạm 4 ô ở dưới để đổi vũ khí.</p>
   <p class="sub" id="invSub"></p>
   <div id="invList"></div>
   <div class="row" style="margin-top:12px"><button class="big" id="invClose">Xong</button></div>
+</div></div>
+
+<div id="toast" class="hide" role="status"></div>
+<div class="over hide" id="questBox"><div class="panel">
+  <h2>Nhiệm vụ hôm nay</h2>
+  <p class="sub" id="qSub"></p>
+  <div id="qList"></div>
+  <div class="row" style="margin-top:10px"><button class="big" id="qClose">Xong</button></div>
 </div></div>
 
 <div class="over hide" id="pauseBox"><div class="panel">
@@ -389,6 +408,13 @@ const STARTER = ['rifle','pistol','sword','medkit'];
 const PAY = {roundWin:25, roundLose:5, matchWin:100, matchLose:20};
 const bank = {coins:0, owned:STARTER.slice()};
 function applyBank(o){ if(!o) return; if(Number.isInteger(o.coins) && o.coins>=0) bank.coins=Math.min(o.coins,999999); if(Array.isArray(o.owned)) bank.owned=[...new Set([...STARTER,...o.owned.filter(id=>id in PRICE)])]; }
+try {
+  if(!localStorage.getItem('sanDauSungLamLai')){
+    const old=localStorage.getItem('sanDauSungXu'); if(old) localStorage.setItem('sanDauSungXuCu',old);
+    localStorage.setItem('sanDauSungLamLai','1');
+    localStorage.removeItem('sanDauSungXu');
+  }
+} catch(e) {}
 try { applyBank(JSON.parse(localStorage.getItem('sanDauSungXu')||'null')); } catch(e) {}
 function saveBank(){ try { localStorage.setItem('sanDauSungXu', JSON.stringify(bank)); } catch(e) {} }
 const owns = id => bank.owned.includes(id);
@@ -665,7 +691,7 @@ function sign(text,w,h,bg,fg){
   g.fillStyle=fg; g.font='800 '+Math.round(c.height*0.55)+'px "Baloo 2", sans-serif'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(text,c.width/2,c.height/2+4);
   const t=new THREE.CanvasTexture(c); return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}));
 }
-const LOBBY={shop:{x:0,z:-4.4,r:2.4}, inv:{x:-9,z:-4.4,r:2.2}, go:{x:9,z:-4.4,r:1.8}};
+const LOBBY={shop:{x:0,z:-4.4,r:2.4}, inv:{x:-9,z:-4.4,r:2.2}, quest:{x:-5.3,z:-5.6,r:1.5}, go:{x:9,z:-4.4,r:1.8}};
 for(let n=1;n<=5;n++) LOBBY['m'+n]={x:-8+(n-1)*4, z:-0.8, r:1.2};
 function buildLobby(){
   setFloor(0xffe8c2,TX.checker,2);
@@ -679,6 +705,7 @@ function buildLobby(){
   // inventory chest
   box(-9,-5.8,2.4,1.4,1.1,0xffffff,0,{tex:TX.wood,tile:1.2}); box(-9,-5.8,2.5,1.5,0.3,0xffbe0b,1.1);
   deco(sign('KHO ĐỒ',3,0.8,'#06d6a0','#1d1a26'),-9,3,-7.95);
+  box(-5.3,-7.6,2.4,0.3,2,0xffbe0b,0.7); deco(sign('NHIỆM VỤ',2.3,0.7,'#ffffff','#1d1a26'),-5.3,1.9,-7.4); deco(sign('NHẬN XU',2.3,0.7,'#06d6a0','#1d1a26'),-5.3,1.15,-7.4);
   // portal to the arena
   const ring=new THREE.Mesh(new THREE.TorusGeometry(1.5,0.22,10,28),lam(0x06d6a0,{emissive:0x036b50})); deco(ring,9,1.9,-6.2);
   const disc=new THREE.Mesh(new THREE.CircleGeometry(1.35,28),new THREE.MeshBasicMaterial({color:0x7df9ff,transparent:true,opacity:0.55})); deco(disc,9,1.9,-6.18);
@@ -998,14 +1025,14 @@ function dealDamage(t,amt,head,owner,from){
   amt=Math.min(amt,t.hp); t.hp-=amt;
   if(!t.isP){
     t.flash=0.12; t.seeT=Math.max(t.seeT,0.25); t.lastSeen.copy(owner.pos); if(owner.alive) t.target=owner;
-    if(owner.isP){ stats.dmg+=amt; showHit(head); dmgNum(amt,head); sfx(head?'head':'hit'); }
+    if(owner.isP){ stats.dmg+=amt; quest('dmg',amt); if(head) quest('head'); showHit(head); dmgNum(amt,head); sfx(head?'head':'hit'); }
   } else {
     sfx('hurt'); $('hurt').classList.add('on'); hurtT=0.18;
     const a=Math.atan2(owner.pos.x-P.pos.x,owner.pos.z-P.pos.z); const rel=a-(P.yaw+Math.PI);
     $('dir').style.transform=`rotate(${-rel}rad)`; $('dir').classList.add('on'); dirT=0.5;
   }
   if(t.hp<=0){
-    t.hp=0; t.alive=false;
+    t.hp=0; t.alive=false; if(owner.isP && !t.isP) quest('kill');
     burst(tmpV2.copy(t.pos).setY(t.pos.y+1), t.isP?0x06d6a0:t.team?0xff7b00:0x22b8cf, 25);
     if(!t.isP) t.model.visible=false;
     if(NET){ netDied(owner,head); return amt; }
@@ -1035,6 +1062,61 @@ function spawn(){
   P.dashT=0; P.dashCd=0;
   clearShots(); viewId=''; setView(); if(view) view.visible=true; setScope(false); buildSlots(true);
 }
+// ================= nhiệm vụ hằng ngày =================
+// Mỗi ngày 4 nhiệm vụ, chọn theo ngày trên máy. Làm xong bấm nhận xu; quên nhận thì sang ngày mới tự cộng.
+const QUEST={
+  dmg:  {t:'Gây 1.500 sát thương', n:1500, xu:1500},
+  kill: {t:'Hạ 12 đối thủ', n:12, xu:1500},
+  head: {t:'Bắn trúng đầu 15 lần', n:15, xu:1500},
+  skill:{t:'Dùng chiêu 12 lần', n:12, xu:1000},
+  round:{t:'Thắng 6 hiệp đấu', n:6, xu:1500},
+  match:{t:'Thắng 1 trận đấu', n:1, xu:2000},
+  play: {t:'Chơi hết 2 trận đấu', n:2, xu:1000},
+  wave: {t:'Qua 8 đợt làn sóng', n:8, xu:1500},
+};
+const QUEST_ALL=4000;
+let QD=null, qSaveT=0;
+const dayKey=()=>{ const d=new Date(); return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate(); };
+try{ const o=JSON.parse(localStorage.getItem('sanDauSungNhiemVu')||'null');
+  if(o && Number.isInteger(o.d) && Array.isArray(o.ids) && o.ids.length===4 && o.ids.every(i=>i in QUEST) && [o.p,o.c].every(a=>Array.isArray(a) && a.length===4) && o.p.every(Number.isFinite)) QD={d:o.d,ids:o.ids,p:o.p,c:o.c.map(Boolean),all:!!o.all};
+}catch(_){}
+function questSave(){ clearTimeout(qSaveT); qSaveT=0; try{ localStorage.setItem('sanDauSungNhiemVu',JSON.stringify(QD)); }catch(_){} }
+const questDone=i=>QD.p[i]>=QUEST[QD.ids[i]].n;
+function questPay(i){ if(QD.c[i] || !questDone(i)) return 0; QD.c[i]=true; return QUEST[QD.ids[i]].xu; }
+function questPayAll(){ if(QD.all || !QD.c.every(Boolean)) return 0; QD.all=true; return QUEST_ALL; }
+function addCoins(n){ if(n>0){ bank.coins=Math.min(999999,bank.coins+n); saveBank(); } }
+function questDay(){
+  const d=dayKey(); if(QD && QD.d===d) return;
+  if(QD){ let n=0; for(let i=0;i<4;i++) n+=questPay(i); addCoins(n+questPayAll()); }
+  const ids=Object.keys(QUEST); let s=d; const rnd=()=>{ s=(s*1103515245+12345)%2147483648; return s/2147483648; };
+  for(let i=0;i<9;i++) rnd();
+  for(let i=ids.length-1;i>0;i--){ const j=Math.floor(rnd()*(i+1)); [ids[i],ids[j]]=[ids[j],ids[i]]; }
+  QD={d,ids:ids.slice(0,4),p:[0,0,0,0],c:[false,false,false,false],all:false}; questSave();
+}
+function quest(kind,n=1){
+  questDay(); const i=QD.ids.indexOf(kind); if(i<0 || questDone(i)) return;
+  QD.p[i]=Math.min(QUEST[kind].n,QD.p[i]+n);
+  if(questDone(i)){ questSave(); questToast(`Xong 1 nhiệm vụ! Về sảnh nhận ${soXu(QUEST[kind].xu)} xu`); }
+  else if(!qSaveT) qSaveT=setTimeout(questSave,1500);
+}
+addEventListener('pagehide',()=>{ if(qSaveT) questSave(); });
+let toastT=0;
+function questToast(t){ const e=$('toast'); e.textContent=t; e.classList.remove('hide'); clearTimeout(toastT); toastT=setTimeout(()=>e.classList.add('hide'),3200); sfx('pick'); }
+function questBadge(){ questDay(); const k=QD.ids.filter((_,i)=>questDone(i)&&!QD.c[i]).length; $('lQuest').textContent=k?`Nhiệm vụ: nhận ${k} quà`:`Nhiệm vụ ${QD.c.filter(Boolean).length}/4`; $('lQuest').setAttribute('aria-pressed',k>0); }
+function paintQuest(){
+  questDay();
+  const left=QD.c.filter(x=>!x).length, h=new Date(), mins=(23-h.getHours())*60+60-h.getMinutes();
+  $('qSub').textContent=`Còn ${mins>=60?Math.floor(mins/60)+' giờ':mins+' phút'} nữa là có nhiệm vụ mới. Đang có ${soXu(bank.coins)} xu.`;
+  $('qList').innerHTML=QD.ids.map((id,i)=>{ const q=QUEST[id], p=Math.floor(QD.p[i]), ok=questDone(i);
+    return `<div class="q${QD.c[i]?' got':''}"><div><b>${q.t}</b><div class="qb"><i style="width:${p/q.n*100}%"></i></div><small>${soXu(p)}/${soXu(q.n)}</small></div>${QD.c[i]?'<span>Đã nhận</span>':`<button class="chip" data-q="${i}" ${ok?'aria-pressed="true"':'disabled'}>${ok?'Nhận ':''}${soXu(q.xu)} xu</button>`}</div>`; }).join('')
+    +`<div class="q all${QD.all?' got':''}"><div><b>Xong cả 4 nhiệm vụ</b><small>${left?`Còn ${left} nhiệm vụ`:'Giỏi quá!'}</small></div><span>${QD.all?'Đã thưởng thêm':'Thưởng thêm'} ${soXu(QUEST_ALL)} xu</span></div>`;
+  questBadge();
+}
+function openQuest(){ initAudio(); if(document.pointerLockElement) document.exitPointerLock(); state='shop'; paintQuest(); $('questBox').classList.remove('hide'); sfx('pick'); }
+$('qList').addEventListener('click',e=>{ const b=e.target.closest('[data-q]'); if(!b) return; const n=questPay(+b.dataset.q); if(!n) return; addCoins(n+questPayAll()); questSave(); sfx('win'); paintQuest(); paintMenu(); });
+$('qClose').addEventListener('click',()=>{ $('questBox').classList.add('hide'); closeShop(); });
+$('lQuest').addEventListener('click',openQuest);
+
 function startMatch(){
   buildMap(pref.m);
   mode=pref.n||1;
@@ -1054,7 +1136,7 @@ function endRound(winner,why){
   if(state!=='fight') return;
   state='roundEnd'; endT=2.6; firing=false; setScope(false);
   const who = mode===1 ? ['Đô thắng hiệp!','Rô-bốt thắng hiệp'] : ['Đội Đô thắng hiệp!','Đội cam thắng hiệp'];
-  if(winner==='p'){ sP++; earn(PAY.roundWin); sfx('win'); banner(`${who[0]}<small>${why} · +${PAY.roundWin} xu</small>`,2.6); }
+  if(winner==='p'){ sP++; quest('round'); earn(PAY.roundWin); sfx('win'); banner(`${who[0]}<small>${why} · +${PAY.roundWin} xu</small>`,2.6); }
   else if(winner==='b'){ sB++; earn(PAY.roundLose); sfx('lose'); banner(`${who[1]}<small>${why} · +${PAY.roundLose} xu</small>`,2.6); }
   else banner(`Hoà hiệp<small>${why}</small>`,2.6);
 }
@@ -1063,7 +1145,7 @@ function afterRound(){
     state='over'; document.body.classList.remove('play');
     if(document.pointerLockElement) document.exitPointerLock();
     $('endT').textContent = sP>sB ? (mode===1?'Đô thắng trận!':'Đội Đô thắng trận!') : (mode===1?'Rô-bốt thắng trận':'Đội cam thắng trận');
-    const bonus = sP>sB?PAY.matchWin:PAY.matchLose; earn(bonus);
+    const bonus = sP>sB?PAY.matchWin:PAY.matchLose; earn(bonus); quest('play'); if(sP>sB) quest('match');
     $('endS').textContent = `Tỉ số ${sP} : ${sB} · ${mode}v${mode} · ${MAPS[pref.m].name}`;
     $('endC').textContent = `Trận này được ${matchCoins} xu, đang có ${soXu(bank.coins)} xu`;
     $('stAcc').textContent = (stats.acts? Math.min(100,Math.round(stats.hits/stats.acts*100)):0)+'%';
@@ -1084,7 +1166,7 @@ function enterLobby(){
   setupTeams(1);
   P.load=pref.load.slice(); resetKit(P); P.alive=true; viewId=''; setView(); if(view) view.visible=true; setScope(false);
   P.pos.set(0,0,5); P.vel.set(0,0,0); P.yaw=0; P.pitch=-0.12; P.hp=P.maxHp;
-  B.load=['rifle','pistol','sword','medkit']; B.cur=0; B.gunId=''; setBotGun(B); B.shieldMesh.visible=false; B.model.visible=true; B.mat.emissive.setHex(0);
+  questBadge(); B.load=['rifle','pistol','sword','medkit']; B.cur=0; B.gunId=''; setBotGun(B); B.shieldMesh.visible=false; B.model.visible=true; B.mat.emissive.setHex(0);
   firing=false; clearShots(); paintMenu(); nearKey=''; waitT=0;
 }
 function openShop(){ initAudio(); if(document.pointerLockElement) document.exitPointerLock(); state='shop'; $('menu').classList.remove('hide'); paintMenu(); sfx('pick'); }
@@ -1106,7 +1188,7 @@ function lobbyTick(dt){
   waitT=0;
   if(k===nearKey) return; nearKey=k;
   n.classList.toggle('hide',!k);
-  n.textContent = (k==='shop'?'Mở cửa hàng' : k==='inv'?'Mở kho đồ' : k==='go'?`Tập với rô-bốt ${pref.n||1}v${pref.n||1}` : '') + (TOUCH||!k?'':' (Enter)');
+  n.textContent = (k==='shop'?'Mở cửa hàng' : k==='inv'?'Mở kho đồ' : k==='quest'?'Xem nhiệm vụ' : k==='go'?`Tập với rô-bốt ${pref.n||1}v${pref.n||1}` : '') + (TOUCH||!k?'':' (Enter)');
 }
 function setScope(on){
   const w=P.load.length?curW(P):null;
@@ -1284,7 +1366,7 @@ function useSkill(f){
     default: gunSkill(f,id,w,s);
   }
   f.skillCd[i] = w.type==='melee'?9:SKILL_CD;
-  sfx('go', isP?1:0.4); if(NET && isP) netEmit('k',id);
+  sfx('go', isP?1:0.4); if(isP) quest('skill'); if(NET && isP) netEmit('k',id);
   if(isP){ banner(`<small>Chiêu ${SKILL[id].name}!</small>`,0.9); if(w.type!=='melee' && w.type!=='heal') P.kick=1; }
   return true;
 }
@@ -1618,7 +1700,7 @@ $('lShop').addEventListener('click',openShop);
 $('lInv').addEventListener('click',()=>{ initAudio(); state='shop'; paintInv(); $('invBox').classList.remove('hide'); sfx('pick'); });
 $('lGo').addEventListener('click',()=>$('go').click());
 $('shopClose').addEventListener('click',closeShop);
-$('near').addEventListener('click',()=>{ if(nearKey==='shop') openShop(); else if(nearKey==='inv') $('lInv').click(); else if(nearKey==='go') $('go').click(); else if(nearKey[0]==='m') openOnline(+nearKey.slice(1)); });
+$('near').addEventListener('click',()=>{ if(nearKey==='shop') openShop(); else if(nearKey==='inv') $('lInv').click(); else if(nearKey==='quest') openQuest(); else if(nearKey==='go') $('go').click(); else if(nearKey[0]==='m') openOnline(+nearKey.slice(1)); });
 $('lNet').addEventListener('click',()=>{ initAudio(); openOnline(pref.n); });
 $('again').addEventListener('click',()=>{ initAudio(); if(NET) netAgain(); else startMatch(); });
 $('toMenu').addEventListener('click',toMenu);
@@ -1993,14 +2075,14 @@ function netRoundEnd(M){
   state='roundEnd'; endT=9; firing=false; setScope(false);
   const win=M.w===NET.team, why=M.why==='time'?'Hết giờ, bên nhiều máu hơn thắng':win?'Hạ hết bên kia':'Bên kia hạ hết bên mình';
   if(M.w===2) return banner(`Hoà hiệp<small>${M.why==='time'?'Hết giờ, hai bên bằng máu':'Hai bên cùng gục'}</small>`,2.6);
-  const pay=win?PAY.roundWin:PAY.roundLose; earn(pay); sfx(win?'win':'lose');
+  const pay=win?PAY.roundWin:PAY.roundLose; earn(pay); if(win) quest('round'); sfx(win?'win':'lose');
   banner(`${mode===1?(win?'Bạn thắng hiệp!':esc($('foeName').textContent)+' thắng hiệp'):(win?'Đội mình thắng hiệp!':'Đội kia thắng hiệp')}<small>${why} · +${pay} xu</small>`,2.6);
 }
 const netAgainText=M=>`Trận này được ${matchCoins} xu. ${M.ro.length<M.n*2?`Phòng còn ${M.ro.length}/${M.n*2} người.`:`${M.ok.length}/${M.n*2} người muốn đấu lại.`}`;
 function netOver(M){
   const win=M.w===NET.team; state='over'; firing=false; document.body.classList.remove('play'); $('pauseBox').classList.add('hide');
   if(document.pointerLockElement) document.exitPointerLock();
-  earn(win?PAY.matchWin:PAY.matchLose); sfx(win?'win':'lose');
+  earn(win?PAY.matchWin:PAY.matchLose); quest('play'); if(win) quest('match'); sfx(win?'win':'lose');
   $('endT').textContent = mode===1?(win?'Bạn thắng trận!':$('foeName').textContent+' thắng trận'):(win?'Đội mình thắng trận!':'Đội kia thắng trận');
   $('endS').textContent=`Tỉ số ${M.sc[NET.team]} : ${M.sc[1-NET.team]} · ${mode}v${mode} · ${MAPS[M.map].name}`+(M.why==='left'?' · Bên kia đã rời trận':'');
   $('endC').textContent=netAgainText(M);
@@ -2051,7 +2133,7 @@ function playEvent(f,kind,a){
     P.vel.x+=num(a[3],-25,25); P.vel.z+=num(a[5],-25,25); if(a[4]>0){ P.vel.y=Math.max(P.vel.y,num(a[4],0,12)); P.ground=false; }
     NET.taking=true; try{ dealDamage(P,num(a[1],0,400),!!a[2],f,f.pos); } finally { NET.taking=false; }
   } else if(kind==='x'){                            // f vừa bị hạ
-    const k=a[0]===NET.me?'Bạn':nameOfId(a[0]); banner(`<small>${esc(k)} hạ ${esc(f.name)}${a[1]?' bằng phát trúng đầu':''}</small>`,1.4);
+    const k=a[0]===NET.me?'Bạn':nameOfId(a[0]); if(a[0]===NET.me) quest('kill'); banner(`<small>${esc(k)} hạ ${esc(f.name)}${a[1]?' bằng phát trúng đầu':''}</small>`,1.4);
   } else if(kind==='h'){                            // tia đạn
     if(!W[f.load[f.cur]] || !f.gun) return; f.model.updateMatrixWorld(true); f.gun.userData.tip.getWorldPosition(muzzle); const c=W[f.load[f.cur]].color;
     for(let i=0;i+2<a.length && i<9;i+=3) if(fin(a[i],a[i+1],a[i+2])) tracer(muzzle,evV.set(a[i],a[i+1],a[i+2]),c);
@@ -2079,7 +2161,7 @@ function netDamage(t,amt,head,owner,from){          // trả về null thì game
   q.a+=amt; q.h=q.h||head; q.x+=t.vel.x; q.y=Math.max(q.y,t.vel.y); q.z+=t.vel.z; t.vel.set(0,0,0);
   let shown=amt; if(t.omniT>0) shown*=0.2; else if(t.shieldT>0 && from && facingDot(t,from)>0.25) shown*=0.15;
   if(shown<amt) sfx('block',0.6);
-  t.flash=0.12; stats.dmg+=shown; showHit(head); dmgNum(shown,head); sfx(head?'head':'hit'); return shown;
+  t.flash=0.12; stats.dmg+=shown; quest('dmg',shown); if(head) quest('head'); showHit(head); dmgNum(shown,head); sfx(head?'head':'hit'); return shown;
 }
 function netDied(owner,head){
   netEmit('x',owner.id,head?1:0); firing=false; setScope(false); if(view) view.visible=false;
