@@ -1,0 +1,59 @@
+// Khung 3D của Xưởng: chạm để chọn, kéo món để dời, kéo chỗ trống để xoay, hai ngón để phóng to. Chỉ vẽ lại khi có thay đổi.
+import * as T from '../nv/three.module.min.js';
+import { DO, CANH } from './do.js';
+import { hinhMon, bo, veTroi, vanDat } from './dung.js';
+import { nen } from './xuong.js';
+
+export async function khoi(cv, { cham, keo, tha }) {
+  const R = new T.WebGLRenderer({ canvas: cv, antialias: true, preserveDrawingBuffer: false }); R.shadowMap.enabled = true; R.shadowMap.type = T.PCFShadowMap; R.toneMapping = T.ACESFilmicToneMapping; R.toneMappingExposure = 1.12;
+  const S = new T.Scene(), cam = new T.PerspectiveCamera(40, 1, .1, 220), hemi = new T.HemisphereLight('#fff', '#888', 1.5), sun = new T.DirectionalLight('#fff', 2.8), giup = new T.Group();
+  sun.position.set(7, 13, 9); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 45 }); sun.shadow.normalBias = .04; S.add(hemi, sun, giup);
+  const C = document.createElement('canvas'); C.width = 1024; C.height = 512; const tt = new T.CanvasTexture(C); tt.colorSpace = T.SRGBColorSpace;
+  S.add(new T.Mesh(new T.SphereGeometry(90, 32, 16), new T.MeshBasicMaterial({ map: tt, side: T.BackSide, fog: false, depthWrite: false, toneMapped: false })));
+  const dat = new T.Mesh(new T.CircleGeometry(95, 48), new T.MeshStandardMaterial({ roughness: 1 })), san = new T.Mesh(new T.BoxGeometry(7.6, .05, 2.3), new T.MeshStandardMaterial({ roughness: 1 })); dat.rotation.x = -Math.PI / 2; dat.receiveShadow = san.receiveShadow = true; S.add(dat, san);
+  // hai vòng tròn: chỗ hai võ sĩ đứng đầu hiệp
+  for (const [x, c] of [[-1.47, '#ffd23f'], [1.47, '#ff6fb0']]) { const v = new T.Mesh(new T.RingGeometry(.3, .4, 32), new T.MeshBasicMaterial({ color: c, toneMapped: false })); v.rotation.x = -Math.PI / 2; v.position.set(x, .04, 0); giup.add(v); }
+  const vien = new T.Mesh(new T.RingGeometry(.94, 1, 48), new T.MeshBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true, toneMapped: false })); vien.rotation.x = -Math.PI / 2; vien.renderOrder = 9; giup.add(vien); vien.visible = false;
+
+  let canh = '', H = [], b = null, chon = -1, ban = true, g = { y: .35, p: .42, d: 15.5, x: 0, z: -1.2 };
+  const dau = o => JSON.stringify([o.d, o.t, o.r, o.m, o.s]);
+  function ve(m, c) {
+    b = m; chon = c;
+    if (canh !== m.canh) { canh = m.canh; const k = CANH[canh]; veTroi(C.getContext('2d'), 1024, 512, canh); tt.needsUpdate = true; dat.material.map?.dispose(); dat.material.map = vanDat(canh); dat.material.map.repeat.set(26, 26); dat.material.needsUpdate = true; san.material.color.set(k.dat).lerp(new T.Color('#ffffff'), .35); S.fog = new T.Fog(k.chan, 34, 105); sun.color.set(k.nang[0]); sun.intensity = k.nang[1]; hemi.color.set(k.sao ? '#8f9ae0' : k.chan); hemi.groundColor.set(k.dat); hemi.intensity = k.sao ? 1.2 : 1; }
+    m.do.forEach((o, i) => { const s = dau(o); if (H[i]?.s !== s) { if (H[i]) bo(H[i].g); const h = hinhMon(o); S.add(h); H[i] = { s, g: h }; } H[i].g.position.set(o.x, o.y, o.z); H[i].g.userData.i = i; }); for (const h of H.splice(m.do.length)) bo(h.g);
+    const o = m.do[chon]; vien.visible = !!o; if (o) { const r = o.s ? Math.max(o.s[0], o.s[2]) / 2 + .2 : DO[o.d].r * o.t + .15; vien.scale.setScalar(r); vien.position.set(o.x, .06, o.z); } ban = true;
+  }
+  const dai = () => { const w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return 0; const d = Math.min(devicePixelRatio || 1, 2); if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) { R.setPixelRatio(d); R.setSize(w, h, false); ban = true; } cam.aspect = w / h; return 1; };
+  function may() { const k = g.d * Math.max(1, 1.25 / cam.aspect) ** .8; cam.position.set(g.x + Math.sin(g.y) * Math.cos(g.p) * k, .6 + Math.sin(g.p) * k, g.z + Math.cos(g.y) * Math.cos(g.p) * k); cam.lookAt(g.x, .8, g.z); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+  (function lap() { requestAnimationFrame(lap); if (!b || !dai() || !ban) return; ban = false; may(); R.render(S, cam); })();
+
+  // ---- chạm và kéo ----
+  const tia = new T.Raycaster(), p2 = new T.Vector2(), mp = new T.Plane(new T.Vector3(0, 1, 0), 0), v = new T.Vector3(), P = new Map(); let k = null;
+  const ngam = e => { const r = cv.getBoundingClientRect(); p2.set((e.clientX - r.left) / r.width * 2 - 1, 1 - (e.clientY - r.top) / r.height * 2); tia.setFromCamera(p2, cam); };
+  const tren = cao => { mp.constant = -cao; return tia.ray.intersectPlane(mp, v) ? [v.x, v.z] : null; };
+  const trung = () => { const L = tia.intersectObjects(H.map(h => h.g), true)[0]; let o = L?.object; while (o && o.userData.i === undefined) o = o.parent; return o ? [o.userData.i, L.point.y] : null; };
+  const hai = () => { const [a, c] = [...P.values()]; return { d: Math.hypot(a.x - c.x, a.y - c.y), x: (a.x + c.x) / 2, y: (a.y + c.y) / 2 }; };
+  cv.addEventListener('pointerdown', e => {
+    cv.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (P.size === 2) { k = { hai: hai(), g: { ...g } }; return; } if (P.size > 2) return;
+    ngam(e); const t = trung(); k = { x: e.clientX, y: e.clientY, g: { ...g }, di: 0, i: -1 }; if (t) { const [i, cao] = t, q = tren(cao), o = b.do[i]; k.i = i; k.cao = cao; k.lech = q ? [o.x - q[0], o.z - q[1]] : [0, 0]; }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!P.has(e.pointerId)) return; P.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (!k) return;
+    if (k.hai) { if (P.size < 2) return; const h = hai(), s = k.g.d / 500; g.d = Math.max(5, Math.min(30, k.g.d * k.hai.d / Math.max(20, h.d))); const dx = (k.hai.x - h.x) * s, dz = (k.hai.y - h.y) * s * 1.4; g.x = Math.max(-9, Math.min(9, k.g.x + dx * Math.cos(g.y) + dz * Math.sin(g.y))); g.z = Math.max(-9, Math.min(9, k.g.z - dx * Math.sin(g.y) + dz * Math.cos(g.y))); ban = true; return; }
+    const dx = e.clientX - k.x, dy = e.clientY - k.y; if (!k.di && Math.hypot(dx, dy) < 7) return;
+    if (k.i >= 0) { if (!k.di) { k.di = 1; cham(k.i); chon = k.i; } ngam(e); const q = tren(k.cao); if (q) keo(k.i, q[0] + k.lech[0], q[1] + k.lech[1]); } else { k.di = 1; g.y = k.g.y - dx * .008; g.p = Math.max(.08, Math.min(1.45, k.g.p + dy * .006)); ban = true; }
+  });
+  const het = e => { if (!P.delete(e.pointerId)) return; if (k && !k.hai && e.type === 'pointerup') { if (!k.di) { cham(k.i); ve(b, k.i); } else if (k.i >= 0) tha(); } k = null; };
+  cv.addEventListener('pointerup', het); cv.addEventListener('pointercancel', het); cv.addEventListener('wheel', e => { e.preventDefault(); g.d = Math.max(5, Math.min(30, g.d * (1 + Math.sign(e.deltaY) * .1))); ban = true; }, { passive: false }); cv.addEventListener('contextmenu', e => e.preventDefault());
+
+  // ---- ảnh từng món cho bảng chọn, vẽ một lần ----
+  const A = {};
+  { const r = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }), s = new T.Scene(), c = new T.PerspectiveCamera(28, 1, .1, 60), h = new T.HemisphereLight('#ffffff', '#9db3a4', 2), l = new T.DirectionalLight('#fff3d2', 2.6); r.setSize(120, 120); l.position.set(3, 6, 5); s.add(h, l);
+    for (const d in DO) { const x = hinhMon({ d, x: 0, y: 0, z: 0, t: 1, r: 0, s: DO[d].s }); s.add(x); const q = new T.Box3().setFromObject(x), m = q.getCenter(new T.Vector3()), u = q.getSize(new T.Vector3()).length() / 2 / Math.sin(.24); c.position.set(m.x + u * .45, m.y + u * .38, m.z + u * .8); c.lookAt(m); r.render(s, c); A[d] = r.domElement.toDataURL(); bo(x); }
+    r.dispose(); r.forceContextLoss(); }
+  return { ve, anh: d => A[d], nhin() { g = { y: .35, p: .42, d: 15.5, x: 0, z: -1.2 }; ban = true; },
+    bia() { // chụp ảnh bìa ở một góc cố định
+      const cu = g, w = cv.width, h = cv.height, C2 = document.createElement('canvas'); C2.width = 200; C2.height = 112; g = { y: .3, p: .2, d: 11.5, x: 0, z: -1 }; giup.visible = false; cam.aspect = w / h; may(); R.render(S, cam); giup.visible = true; g = cu; ban = true;
+      const s = Math.min(w / 200, h / 112); C2.getContext('2d').drawImage(cv, (w - 200 * s) / 2, (h - 112 * s) / 2, 200 * s, 112 * s, 0, 0, 200, 112); return nen(C2); },
+    diem: (x, y, z) => { may(); const r = cv.getBoundingClientRect(); v.set(x, y, z).project(cam); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; } };
+}

@@ -58,18 +58,18 @@ function netPeers(){
   if(!NET)return;if(NET.ffa)return peersF();const role=netHost()?'g':'h',all=NET.room.peers().filter(p=>!p.sameTab&&p.presence.c===NET.code&&p.presence.r===role);
   let o=all.find(p=>p.peer===NET.opp?.peer)||(NET.opp&&NET.m?null:all[0]);const had=NET.opp?.peer,now=Date.now();
   if(!o){if(NET.opp&&!NET.gone)NET.gone=now;return}
-  NET.gone=0;const q=o.presence;if(netGuest()&&q.t){NET.ffa=1;NET.coop=q.t===2;S.mode='ffa';selectUI();return peersF()}const pick=cleanPick(q.pick);
+  NET.gone=0;const q=o.presence;window.TV?.mang(q);if(netGuest()&&q.t){NET.ffa=1;NET.coop=q.t===2;S.mode='ffa';selectUI();return peersF()}const pick=cleanPick(q.pick);
   if(netGuest()){const me=NET.room.peers().find(p=>p.sameTab)?.peer;if(q.w&&me&&q.w!==me){netLeave();return netMsg('Phòng đã đủ người','Tạo phòng khác để chơi nhé.')}}
   const changed=had!==o.peer||JSON.stringify(pick)!==JSON.stringify(NET.pick);NET.opp={peer:o.peer};NET.pick=pick;
   if(netHost()){if(had!==o.peer)send({w:o.peer});const i=q.i;
     if(NET.m&&i&&i.id===NET.m.id&&Array.isArray(i.h)&&Number.isInteger(i.n)){i.h.forEach((b,j)=>{const n=i.n-i.h.length+1+j;if(n>NET.got&&Number.isInteger(b)){NET.got=n;NET.q.push([n,b&16383])}})}}
-  else{const m=q.m;if(m&&m.id!==NET.m?.id&&cleanPick(m.a)&&cleanPick(m.b)&&STAGES[m.st])netStart(m);
+  else{const m=q.m;if(m&&m.id!==NET.m?.id&&cleanPick(m.a)&&cleanPick(m.b)&&STAGES[window.TV?.st(m)??m.st])netStart(m);
     const g=q.g;if(NET.m&&g&&g.id===NET.m.id&&g.n>NET.F){NET.F=g.n;NET.snap=g;NET.at=now}}
   if(netHost()&&q.i)NET.at=now;
   if(changed&&screen==='select'&&S.mode==='net')oppSlot()}
 function netStart(m){Object.assign(NET,{m,F:0,n:0,ack:0,got:0,q:[],gHeld:0,held:0,edge:0,hist:[],snap:null,ev:[],evN:0,seen:0,lastPh:'intro1',at:Date.now()});
-  const a=cleanPick(m.a),b=cleanPick(m.b);ME=(netHost()?a:b).L;S.mi=0;audio();show('fight');pads();start(a.i,b.i,{stage:m.st,L:[a.L,b.L]});G.f[0].nm=a.nm;G.f[1].nm=b.nm;hud(true)}
-function netGo(){if(!netHost()||!NET.pick)return;const m={id:(NET.m?.id||0)+1,a:myPick(),b:NET.pick,st:S.stage};netStart(m);send({m,g:null})}
+  const a=cleanPick(m.a),b=cleanPick(m.b);ME=(netHost()?a:b).L;S.mi=0;audio();show('fight');pads();start(a.i,b.i,{stage:window.TV?.st(m)??m.st,L:[a.L,b.L]});G.f[0].nm=a.nm;G.f[1].nm=b.nm;hud(true)}
+function netGo(){if(!netHost()||!NET.pick||window.TV?.cho())return;const m={id:(NET.m?.id||0)+1,a:myPick(),b:NET.pick,st:S.stage,...window.TV?.kem()};netStart(m);send({m,g:null})}
 setInterval(()=>{if(!NET)return;const now=Date.now();
   // đánh trùm xong, chủ phòng đi rồi: cứ để yên bảng thưởng, không báo gì
   if(NET.coop&&NET.gone&&now-NET.gone>4000&&screen==='fight'&&G.phase==='end'){netLeave();const w=document.querySelector('#dlg .waith');if(w)w.textContent='Chủ phòng đã rời đi.';return}if(NET.gone&&now-NET.gone>4000){const m=NET.m;NET.opp=NET.pick=null;NET.gone=0;

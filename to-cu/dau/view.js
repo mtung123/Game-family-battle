@@ -93,7 +93,7 @@ function swipe(f,x,y,h,b){const m=MV[f.mv],q=(f.t-m.s+1)/(m.a+5),a={ph:[1,.62,1.
 // Khán giả ở màn kết: dựng dần từ lúc biết trận sắp xong để không khựng hình
 const fans=new Map();
 // ---------- Sàn chòi cá: cái chòi, đội quân người cá, vòng báo và vết bẩn ----------
-function drawHut(){const h=world.hut,D=DK();if(!h||!D)return;const back=hutBack();h.scale.set((D.x1-D.x0)/420,D.h/112,1);h.position.z=back?-2.5:0;h.roof.visible=back||cam.position.y<3.5&&Math.cos(C.yaw)>.2;
+function drawHut(){world.tv?.();const h=world.hut,D=DK();if(!h||!D)return;const back=hutBack();h.scale.set((D.x1-D.x0)/420,D.h/112,1);h.position.z=back?-2.5:0;h.roof.visible=back||cam.position.y<3.5&&Math.cos(C.yaw)>.2;
   const F=G.fi;if(!F)return;const t=F.t,ez=q=>{q=clamp01(q);return q*q*(3-2*q)},r=ez((t-18)/42)*(1-ez((t-(FISHT-56))/46)),L=drops(),ZF=-3.95,Y0=.42;
   for(let i=0;i<FISHES;i++){const X=wx(fishX(i));if(r<=.01){for(let k=0;k<6;k++){const u=(t*.035+k*.17+i*.3)%1;dot(dots,X+Math.sin(k*2.3)*.3,-.4+u*.12,ZF+Math.cos(k*1.7)*.2,.03+k%3*.02,'#ffffff')}continue}
     const n=L.find(d=>d.i===i&&d.t0>=t-7),q=n?n.t0-t:99,arm=q<20&&q>0?1-q/20*.5:q<=0?.1+(q+7)/7*.2:.45+Math.sin(t*.1+i)*.06,y=lerp(-2.1,Y0,r)+Math.sin(t*.09+i)*.03,face=F.k===0?-.35:F.k===1?.35:Math.sin(i*2)*.2,b=put('fm'+i,'fishman',X,y,ZF,1.18);b.rotation.y=face;

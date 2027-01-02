@@ -1,0 +1,5 @@
+// Danh sách võ sĩ của trò đánh nhau, đúng thứ tự trong dau/chars.js và trong ảnh dau/faces.webp (6 ô một hàng, mỗi ô 256).
+export const VO_SI = [['vosiset', 'Võ Sĩ Sét'], ['hoahong', 'Quý Cô Hồng'], ['keongot', 'Công Chúa Kẹo'], ['nhocsong', 'Nhóc Sóng'], ['cumun', 'Cú Mun'], ['daydo', 'Tiên Sen'], ['vayhoa', 'Bé Ú Òa'], ['bongtrang', 'Chàng Cúc'], ['aovang', 'Số Mười'], ['somila', 'Bác Loa'], ['ngoncai', 'Anh Like'], ['khankem', 'Nàng Sen'], ['khoacman', 'Cô Cầu Vồng'], ['polonau', 'Ông Khí Công'], ['aodo', 'Thầy Giáo'], ['kinhram', 'Kính Ngầu'], ['sominang', 'Chị Chữ V'], ['mayman', 'Nàng Ba Lê'], ['kinhcuoi', 'Vua Bóng Rổ'], ['nhockhoan', 'Nhóc Khoan'], ['cungthu', 'Cung Thủ'], ['balixi', 'Bà Lì Xì'], ['baothuc', 'Cô Báo Thức'], ['nhocroo', 'Nhóc Kangaroo']];
+let rieng = {}; try { rieng = JSON.parse(localStorage.getItem('tocu-dau-ten') || 'null')?.nv || {}; } catch { /* dùng tên mẫu */ }
+export const ten = id => String(rieng[id] || VO_SI.find(v => v[0] === id)?.[1] || '').slice(0, 14);
+export const so = id => Math.max(0, VO_SI.findIndex(v => v[0] === id));

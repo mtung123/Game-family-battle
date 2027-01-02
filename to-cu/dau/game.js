@@ -124,7 +124,7 @@ function fighter(i,side,cpu,L){const f=gear({i,L,mvs:L?.[0],c:{...dress(CHARS[i]
 function reset(f){f.c.h=CHARS[f.i].h;Object.assign(f,{b:0,fd:0,grown:0,turn:0,pn:0,kn:0,wn:0,arm:0,et:0,ex:0,wk:f.cpu?Math.random()*4|0:S.mode==='net'?f.wk||0:S.wk[f.side]||0,x:f.side?620:340,y:0,vx:0,vy:0,face:f.side?-1:1,hp:100,gh:100,mt:f.mt||40,guard:100,st:'idle',t:0,mv:null,inv:0,combo:0,flash:0,rot:0,aiT:20,in:newIn(),expr:'calm',pose:POSE.idle})}
 function start(a,b,opt){ZOOM.v=1;VIEW.reset();G={f:[fighter(a,0,opt.cpu0,opt.L?.[0]),fighter(b,1,opt.cpu1,opt.L?.[1])],stage:opt.stage,demo:opt.demo,D:opt.D||DIFF[1],round:0,proj:[],pop:[],dust:[],shake:0,stop:0,slow:0,cam:null};G.f.forEach((f,p)=>f.nm=opt.demo?nameOf(f.i):nameAt(p));
   // võ sĩ canh ải 20 là trùm cuối: khó bị hất ngã, gần thua thì hóa khổng lồ
-  if(!opt.demo&&S.mode==='level'&&S.lv===20)G.f[1].c.boss=1;window.View?.start(!!opt.demo);round()}
+  if(!opt.demo&&(opt.trum||S.mode==='level'&&S.lv===20))G.f[1].c.boss=1;window.View?.start(!!opt.demo);round()}
 function round(){G.round++;G.f.forEach(reset);G.f.forEach(perch);G.fi=null;G.proj=[];G.phase=G.demo?'fight':'intro';G.pt=0;G.time=(G.f[1].c.boss?99:60)*60;hud(true);if(!G.demo){say('Hiệp '+G.round);sfx('bell')}}
 let sayT;function say(t,ms=1000){const s=$('say');clearTimeout(sayT);s.textContent=G&&G.demo?'':t;s.classList.remove('pop');void s.offsetWidth;s.classList.add('pop');if(ms)sayT=setTimeout(()=>s.textContent='',ms)}
 const MV={
@@ -509,7 +509,7 @@ function dimPads(){if(!touch)return;const o=boxOf(cv);for(const e of document.qu
 
 // ---------- Màn hình ----------
 function show(s){chestRun++;screen=s;app.dataset.screen=s;layout();$('dlg').hidden=true;paused=false;$('say').textContent='';ptr.clear();sticks.clear();heldLR.clear()}
-function demo(){const a=Math.random()*N|0;let b;do b=Math.random()*N|0;while(b===a);start(a,b,{D:DIFF[1],cpu0:1,cpu1:1,demo:1,stage:Math.random()*STAGES.length|0})}
+function demo(){const a=Math.random()*N|0;let b;do b=Math.random()*N|0;while(b===a);start(a,b,{D:DIFF[1],cpu0:1,cpu1:1,demo:1,stage:Math.random()*STAGES.filter(s=>!s.tv).length|0})}
 function title(){netLeave();show('title');demo();showCoins()}
 // Ảnh chân dung chụp sẵn từ mô hình 3D: 6 ô một hàng, trên là ô mặt 256x256, dưới là ô toàn thân 260x320
 const PIC=new Image(),PICS=[];PIC.onload=()=>PICS.splice(0).forEach(f=>f());PIC.src='faces.webp';
@@ -526,7 +526,7 @@ function selectUI(){
     const cl=(map?n+1===S.lv:S.sel[0]===i&&!(free&&!net&&S.act&&S.sel[1]===i))?'p0':(!map&&free&&!net&&!ffa&&S.sel[1]===i)?'p1':'';return`<button class="tile ${lock?'lock':''} ${cl} ${map&&n===19?'boss':''}" data-${map?'l':'i'}="${map?n+1:i}" aria-label="${esc(nameOf(i))}${lock?', chưa mở':''}"><canvas></canvas><b>${esc(nameOf(i))}</b>${tag?`<span>${tag}</span>`:''}</button>`}).join('')+(free?'<button class="tile rnd" data-i="-1" aria-label="Ngẫu nhiên"><i>?</i><b>Ngẫu nhiên</b></button>':'');
   document.querySelectorAll('#roster canvas').forEach((c,n)=>face(c,list[n]));
   $('ostage').hidden=lv||netGuest()||!!NET?.coop;$('bgo').disabled=false;$('odiff').hidden=S.mode!=='cpu'&&!(ffa&&!netGuest()&&!NET?.coop);
-  $('ostage').innerHTML=[HUTI,...STAGES.keys()].filter((i,k)=>!k||i!==HUTI).map(i=>`<button data-v="${i}" aria-pressed="${S.stage===i}">${STAGES[i].n}</button>`).join('');{const o=$('ostage'),b=o.querySelector('[aria-pressed=true]');if(b)o.scrollLeft=b.offsetLeft-o.offsetLeft-o.clientWidth/3}
+  $('ostage').innerHTML=[...STAGES.keys()].filter(i=>!STAGES[i].an&&(!STAGES[i].tv||!ffa)).sort((a,b)=>!!STAGES[b].tv-!!STAGES[a].tv||(b===HUTI)-(a===HUTI)).map(i=>`<button data-v="${i}" aria-pressed="${S.stage===i}">${STAGES[i].n}</button>`).join('');{const o=$('ostage'),b=o.querySelector('[aria-pressed=true]');if(b)o.scrollLeft=b.offsetLeft-o.offsetLeft-o.clientWidth/3}
   $('odiff').innerHTML=DIFF.map((s,i)=>`<button data-v="${i}" aria-pressed="${S.diff===i}">${s.n}</button>`).join('');
   $('bgo').innerHTML=lv?`Vào ải ${S.lv} ${coin('+'+(S.lv>P.lv?prize(S.lv):again(S.lv)))}`:'Vào trận';if(net){netFoot();send({pick:myPick()})}if(ffa){footF();send({pick:myPick()});if(NET&&netHost())peersF()}}
 function shopUI(){showCoins();

@@ -1,0 +1,52 @@
+// Dựng hình cho món đồ và bầu trời. Xưởng và trò đánh nhau dùng chung nên map trong Xưởng trông đúng như lúc đấu.
+import * as T from '../nv/three.module.min.js';
+import { khoiCua, CANH } from './do.js';
+
+const GOC = {}, PHANG = { cau: 1, chop: 1 };
+function goc(h) {
+  if (GOC[h]) return GOC[h]; let g;
+  if (h === 'tru') g = new T.CylinderGeometry(.5, .5, 1, 16).translate(0, .5, 0);
+  else if (h === 'cau') g = new T.IcosahedronGeometry(.5, 2).translate(0, .5, 0);
+  else if (h === 'chop') g = new T.ConeGeometry(.5, 1, 8).translate(0, .5, 0);
+  else if (h === 'doc') { const s = new T.Shape(); s.moveTo(-.5, 0); s.lineTo(.5, 0); s.lineTo(.5, 1); s.closePath(); g = new T.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).translate(0, 0, -.5); }
+  else g = new T.BoxGeometry(1, 1, 1).translate(0, .5, 0);
+  if (g.index) g = g.toNonIndexed(); if (PHANG[h]) g.computeVertexNormals(); return GOC[h] = g;
+}
+const M = new T.Matrix4(), N = new T.Matrix3(), q = new T.Quaternion(), Y = new T.Vector3(0, 1, 0), v = new T.Vector3(), c = new T.Color();
+function gop(L) {
+  const n = L.reduce((a, k) => a + goc(k.h).attributes.position.count, 0), P = new Float32Array(n * 3), R = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0;
+  for (const k of L) {
+    const g = goc(k.h), a = g.attributes.position, b = g.attributes.normal; M.compose(new T.Vector3(...k.p), q.setFromAxisAngle(Y, k.x * Math.PI / 180), new T.Vector3(...k.s)); N.getNormalMatrix(M); c.set(k.m);
+    for (let i = 0; i < a.count; i++, o += 3) { v.fromBufferAttribute(a, i).applyMatrix4(M).toArray(P, o); v.fromBufferAttribute(b, i).applyMatrix3(N).normalize().toArray(R, o); c.toArray(C, o); }
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(P, 3)); g.setAttribute('normal', new T.BufferAttribute(R, 3)); g.setAttribute('color', new T.BufferAttribute(C, 3)); g.computeBoundingSphere(); return g;
+}
+// Mỗi món là một nhóm đặt ở chỗ của nó: một lưới cho phần thường, một lưới cho phần phát sáng
+export function hinhMon(o) {
+  const L = khoiCua({ ...o, x: 0, y: 0, z: 0 }), g = new T.Group(); g.position.set(o.x, o.y, o.z);
+  for (const s of [0, 1]) {
+    const K = L.filter(k => !!k.sang === !!s); if (!K.length) continue;
+    const m = new T.Mesh(gop(K), s ? new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false }) : new T.MeshStandardMaterial({ vertexColors: true, roughness: .85 })); m.castShadow = !s; m.receiveShadow = !s; g.add(m);
+  }
+  return g;
+}
+export const bo = g => { g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); g.removeFromParent(); };
+
+const ngau = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+// vẽ bầu trời lên khung ngang gấp đôi dọc; đường chân trời nằm giữa
+export function veTroi(g, W, H, id) {
+  const k = CANH[id] || CANH.dongco, R = ngau(77), t = g.createLinearGradient(0, 0, 0, H), z = W / 2048;
+  t.addColorStop(0, k.troi); t.addColorStop(.5, k.chan); t.addColorStop(1, k.chan); g.fillStyle = t; g.fillRect(0, 0, W, H);
+  const mx = W * .68, my = H * .2, r = (k.sao ? 46 : 60) * z, s = g.createRadialGradient(mx, my, r * .3, mx, my, r * 5); s.addColorStop(0, k.sao ? '#fff8dccc' : '#fff6c8ee'); s.addColorStop(1, '#fff6c800'); g.fillStyle = s; g.fillRect(mx - r * 5, 0, r * 10, my + r * 5); g.fillStyle = '#fffbe6'; g.beginPath(); g.arc(mx, my, r, 0, 7); g.fill();
+  if (k.sao) for (let i = 0; i < 420; i++) { g.globalAlpha = .4 + R() * .6; g.fillStyle = '#fff'; g.beginPath(); g.arc(R() * W, R() * H * .48, (1 + R() * 2.2) * z, 0, 7); g.fill(); } g.globalAlpha = 1;
+  if (k.may) for (let i = 0; i < 12; i++) { const x = (i * .083 + R() * .04) * W, y = H * (.2 + R() * .2), d = (34 + R() * 34) * z; g.fillStyle = '#ffffffd0'; g.beginPath(); for (const [a, b, e] of [[-1.3, .2, .7], [-.5, -.2, .95], [.5, -.3, 1.05], [1.4, .2, .75]]) { g.moveTo(x + a * d + e * d, y + b * d); g.arc(x + a * d, y + b * d, e * d, 0, 7); } g.fill(); }
+  // hai dải đồi xa, hoà dần vào màu chân trời
+  const pha = (a, b, u) => '#' + new T.Color(a).lerp(new T.Color(b), u).getHexString();
+  for (const [u, cao, n, lech] of [[.6, 40, 3, 0], [.3, 22, 5, 2]]) { g.fillStyle = pha(k.dat, k.chan, u); g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 16 * z) { const a = x / W * Math.PI * 2; g.lineTo(x, H * .505 - (1.1 + Math.sin(a * n + lech) + .5 * Math.sin(a * n * 2 + 1)) * cao * z * .7); } g.lineTo(W, H); g.fill(); }
+}
+// mặt đất có vân lốm đốm cho khỏi phẳng lì
+export function vanDat(id) {
+  const k = CANH[id] || CANH.dongco, C = document.createElement('canvas'), R = ngau(5); C.width = C.height = 256; const g = C.getContext('2d'); g.fillStyle = k.dat; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 900; i++) { g.fillStyle = i % 2 ? '#ffffff16' : '#00000012'; g.beginPath(); g.ellipse(R() * 256, R() * 256, 2 + R() * 7, 1 + R() * 3, 0, 0, 7); g.fill(); }
+  const t = new T.CanvasTexture(C); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(14, 14); t.anisotropy = 4; return t;
+}

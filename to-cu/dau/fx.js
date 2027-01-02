@@ -166,30 +166,31 @@ function weaponKey(pl,k){const me=G.ffa?meF():S.mode==='net'?G.f[netGuest()?1:0]
 function openPick(pl,shut,ms=2200){const el=document.querySelectorAll('#pads .grp')[pl];if(!el)return;clearTimeout(pickT[pl]);el.classList.toggle('pick',!shut);el.querySelectorAll('.wp').forEach((b,i)=>b.classList.toggle('on',i===S.wk[pl]));if(!shut)pickT[pl]=setTimeout(()=>el.classList.remove('pick'),ms)}
 // ---------- Sàn chòi cá ven sông ----------
 // Mặt chòi là một bậc cao h. f.b là độ cao của sàn mà võ sĩ đang đứng (0 hoặc h), f.y vẫn tính từ sàn đó lên nên mọi luật cũ giữ nguyên.
-const DK=()=>{const s=STAGES[G.stage];return(G.ffa?s.dkf:s.dk)||null},tot=f=>f.y+(f.b||0);
+// sàn tự dựng có tới ba bục (dks): DK(f) là bục gần võ sĩ f nhất
+const DK=f=>{const s=STAGES[G.stage],L=!G.ffa&&s.dks;if(!L)return(G.ffa?s.dkf:s.dk)||null;if(!f||L.length<2)return L[0]||null;const d=D=>Math.max(D.x0-f.x,f.x-D.x1,0);return L.reduce((a,b)=>d(b)<d(a)?b:a)},tot=f=>f.y+(f.b||0);
 const hutBack=()=>G.phase==='show'||cheering()||!!G.ffa&&G.phase==='end';
 let YR=0; // chữ nổi và bụi tính theo sàn của người đang xử lý
 // xử lý một võ sĩ: tạm đổi chiều cao của những người khác sang so với sàn của người đó
 function onFloor(f,fn){if(!DK())return fn();const b=f.b||0,L=[];for(const e of G.f)if(e!==f){e.rd=(e.b||0)-b;e.y+=e.rd;L.push(e)}YR=b;try{return fn()}finally{YR=0;for(const e of L){e.y-=e.rd;e.rd=0}}}
 const inDeck=(D,f,m)=>f.x>D.x0-m&&f.x<D.x1+m&&(!G.ffa||f.z<D.z+m);
-const floorAt=(x,z)=>{const D=DK();return D&&!hutBack()&&inDeck(D,{x,z:z||0},0)?D.h:0};
-function perch(f){const D=DK();f.b=D&&inDeck(D,f,0)?D.h:0;f.fd=0}
-const bounds=f=>{const D=DK();return D&&f.b?[D.x0+4,D.x1-4]:[wall()+6,W-wall()-6]};
+const floorAt=(x,z)=>{const D=DK({x});return D&&!hutBack()&&inDeck(D,{x,z:z||0},0)?D.h:0};
+function perch(f){const D=DK(f);f.b=D&&inDeck(D,f,0)?D.h:0;f.fd=0}
+const bounds=f=>{const D=DK(f);return D&&f.b?[D.x0+4,D.x1-4]:[wall()+6,W-wall()-6]};
 const KNOCK=['hurt','down','fly','bub','frozen','dizzy'];
-function deck(f){const D=DK();if(!D||hutBack()){f.b=f.fd=0;return}
+function deck(f){const D=DK(f),tv=STAGES[G.stage].tv;if(tv)tv.san(f);if(!D||hutBack()){f.b=f.fd=0;return}
   if(f.st==='held'){const a=G.f.find(e=>e.st==='throw'&&foe(e)===f);if(a)f.b=a.b;return}
   if(f.st==='climb')return;
   if(f.b){if(inDeck(D,f,0))return;
     // tự đi, tự ra đòn thì dừng ở mép; bị đánh văng hay tự nhảy ra mới rơi
     if(f.y<=0&&(!KNOCK.includes(f.st)||f.st==='down'&&f.lie>3)){f.x=Math.max(D.x0+1,Math.min(D.x1-1,f.x));if(G.ffa)f.z=Math.min(f.z,D.z-1);return}
     f.y+=f.b;f.b=0;if(f.st!=='sp')f.fd=1}
-  const m=12;
+  const m=12;if(tv&&f.fd&&!inDeck(D,f,m))f.fd=0; // sàn tự dựng: nhảy từ bục này sang bục kia được
   if(inDeck(D,f,m)){if(!f.fd&&f.y>=D.h-34){f.b=D.h;f.y=Math.max(.1,f.y-D.h);f.x=Math.max(D.x0+2,Math.min(D.x1-2,f.x));if(G.ffa)f.z=Math.min(f.z,D.z-2);return}
     const l=f.x-(D.x0-m),r=D.x1+m-f.x,z=G.ffa?D.z+m-f.z:1e9,k=z<=l&&z<=r?3:l<r?1:2,go=k===1?f.vx>.5:k===2?f.vx<-.5:f.vz<-.3;
     if(k===3)f.z=D.z+m;else f.x=k===1?D.x0-m:D.x1+m;
     if(go&&f.y<=0&&f.st==='idle'&&G.phase==='fight'){set(f,'climb');f.done=k;f.vx=f.vy=0;f.vz=0;sfx('jump')}else if(k===3)f.vz=0}
-  if(f.fd&&f.y<=0){f.fd=0;fell(f)}}
-function climbing(f){const D=DK();f.vx=f.vy=0;if(G.ffa)f.vz=0;if(!D){f.y=0;set(f,'idle');return}if(f.done<3)f.face=f.done===1?1:-1;f.y=Math.min(D.h,f.t*4.6);if(f.t%8===4)sfx('swing');
+  if(f.fd&&f.y<=0){f.fd=0;if(!tv)fell(f)}}
+function climbing(f){const D=DK(f);f.vx=f.vy=0;if(G.ffa)f.vz=0;if(!D){f.y=0;set(f,'idle');return}if(f.done<3)f.face=f.done===1?1:-1;f.y=Math.min(D.h,f.t*4.6);if(f.t%8===4)sfx('swing');
   if(f.y>=D.h){f.b=D.h;f.y=0;if(f.done===3)f.z=D.z-12;else f.x=f.done===1?D.x0+18:D.x1-18;set(f,'idle')}}
 const FALLHP=8,POOPHP=5;
 const lose=(f,n)=>{const v=Math.min(n*(f.c.boss?BOSSD:1),Math.max(0,f.hp-1));f.hp-=v;return Math.round(v)};
@@ -204,7 +205,7 @@ function drops(){const F=G.fi;if(!F)return[];if(DC[0]===F.s&&DC[2]===F.k)return 
 function dropAt(d,t,k){const u=(t-d.t0)/FLY,X=fishX(d.i),H=floorAt(d.x,d.z);if(u<0||u>1)return null;
   if(k===2)return u<.42?{x:X,y:190+Math.sin(u/.42*Math.PI/2)*560,z:-34,r:u*20}:{x:d.x,y:H+Math.pow(1-(u-.42)/.58,.8)*620,z:d.z,r:u*20};
   return{x:lerp(X,d.x,u),y:lerp(190,H,u)+Math.sin(u*Math.PI)*190,z:lerp(-34,d.z,u),r:u*14}}
-function fishRun(){const D=DK();if(!D)return;let F=G.fi;
+function fishRun(){const D=DK();if(!D||STAGES[G.stage].tv)return;let F=G.fi;
   if(!F){if(G.phase==='fight'&&!quiet&&!netGuest()&&G.round<3&&G.pt===520)G.fi={t:0,k:Math.random()*3|0,s:1+(Math.random()*9000|0)};return}
   F.t++;const t=F.t;if(t>FISHT){G.fi=null;return}
   if(quiet||G.phase!=='fight')return;ZR=0;

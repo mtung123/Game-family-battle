@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8">
+<title>Xưởng Tổ Cú</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="same-origin">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&display=swap">
+<link rel="stylesheet" href="xuong.css">
+</head><body>
+<main id="nha"></main>
+<section id="map" hidden>
+  <div id="khungve"><canvas id="ve" aria-label="Map đang dựng"></canvas>
+    <header><button id="mXong">Xong</button><input id="mTen" maxlength="30" autocomplete="off" aria-label="Tên game"><button id="mLui">Lùi lại</button><button id="mThu" class="chinh">Chơi thử</button></header>
+    <div id="mon" hidden></div>
+  </div>
+  <div id="ban"><nav id="the"></nav><div id="o"></div></div>
+</section>
+<main id="ai" hidden></main>
+<div id="bang" hidden></div>
+<div id="bao" role="status" aria-live="polite"></div>
+<script type="module" src="xuong.js"></script>
+</body></html>
