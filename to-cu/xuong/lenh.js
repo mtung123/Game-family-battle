@@ -130,7 +130,7 @@ const goiMay = (o, t) => fetch(MAY_CHU + '/ai', { method: 'POST', headers: { 'co
 // xem trước còn bao nhiêu lượt, không tốn lượt: { con } hoặc { tay: lý do không dùng được AI } hoặc {} nếu chưa biết
 export async function xemLuot() {
   if (!coAI()) return { tay: LOI['chua-bat'] }; if (!the()) return { tay: LOI['chua-dang-nhap'] };
-  try { const r = await goiMay({ viec: 'con' }, 15000), o = await r.json(); return r.ok ? (o.con > 0 ? { con: o.con, choi: o.choi } : { con: 0, tay: LOI['het-luot'] }) : o.loi !== 'ai-tu-choi' && LOI[o.loi] ? { tay: LOI[o.loi] } : {}; } catch { return {}; }
+  try { const r = await goiMay({ viec: 'con' }, 15000), o = await r.json(); return r.ok ? (o.con > 0 ? { con: o.con, choi: o.choi, tiem: o.tiem } : { con: 0, tay: LOI['het-luot'] }) : o.loi !== 'ai-tu-choi' && LOI[o.loi] ? { tay: LOI[o.loi] } : {}; } catch { return {}; }
 }
 export async function hoiAI(cau, viec, du) {
   if (!the()) throw loiTay('chua-dang-nhap'); let r, o;

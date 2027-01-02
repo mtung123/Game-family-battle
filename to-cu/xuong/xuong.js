@@ -9,11 +9,13 @@ import * as G from './mon-ghep.js';
 import { moKhoDo, luuMon, monTheoTen } from './kho-do.js';
 import { lamViec, hieu, hieuAi, hieuNhanh, donGian, dapChao, hoiAI, xemLuot, tomTat } from './lenh.js';
 import { CAY, GIAI, kieuLa } from './hoi.js';
+import { MAU as TIEM, moiTiem } from '../tiem/du-lieu.js';
+import { taoSua } from '../tiem/sua.js';
 import { VO_SI, ten as tenVS, so as soVS } from './vosi.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 let hBao; const bao = s => { $('bao').textContent = s; $('bao').classList.add('on'); clearTimeout(hBao); hBao = setTimeout(() => $('bao').classList.remove('on'), 2800); };
-const man = k => { for (const i of ['nha', 'map', 'ai']) $(i).hidden = i !== k; };
+const man = k => { for (const i of ['nha', 'map', 'ai', 'tiem']) $(i).hidden = i !== k; };
 const mo = h => { $('bang').innerHTML = `<div role="dialog" aria-modal="true">${h}</div>`; $('bang').hidden = false; }, dong = () => { $('bang').hidden = true; };
 $('bang').addEventListener('click', e => { if (e.target.id === 'bang' || e.target.closest('[data-dong]')) dong(); });
 const nho = new Image(); nho.src = '../dau/faces.webp';
@@ -23,31 +25,31 @@ const ban = x => x.kieu === 'sung', la = x => x.kieu === 'choi'; // la: kiểu c
 // ?tu=sung: vào từ sảnh game bắn súng, nên chỉ bày phần bắn súng và có nút về lại game đó
 const TU_SUNG = new URLSearchParams(location.search).get('tu') === 'sung', VE_SUNG = '../../ban-sung/';
 const oChe = () => Object.entries(CHE).map(([k, c]) => `<button data-e="${k}"><b>${c.ten}</b><small>${c.ta}</small></button>`).join('');
-const choi = (kieu, id) => { try { sessionStorage.setItem('tocu-tu-xuong', id); sessionStorage.setItem('tocu-xuong-q', TU_SUNG ? '?tu=sung' : ''); } catch { /* bỏ qua */ } location.href = kieu === 'sung' ? `../../ban-sung/#map-${id}` : kieu === 'choi' ? `../choi/#map-${id}` : `../dau/#${kieu}-${id}`; };
+const choi = (kieu, id) => { try { sessionStorage.setItem('tocu-tu-xuong', id); sessionStorage.setItem('tocu-xuong-q', TU_SUNG ? '?tu=sung' : ''); } catch { /* bỏ qua */ } location.href = kieu === 'sung' ? `../../ban-sung/#map-${id}` : kieu === 'choi' ? `../choi/#map-${id}` : kieu === 'tiem' ? `../tiem/#map-${id}` : `../dau/#${kieu}-${id}`; };
 const DAY = 'Kho đã đủ 30 game. Xoá bớt một game cũ rồi lưu lại nhé.';
 
 // ---- màn đầu ----
-const KIEU = [['map', 'Đấu võ', 'Dựng võ đài của mình, đấu với máy, hai người hoặc qua mạng', '#d92b34'], ['sung', 'Bắn súng', 'Dựng sân đấu súng, chơi với rô-bốt hoặc cả nhóm qua mạng', '#0b8a6a'], ['ai', 'Vượt ải', 'Xếp các chặng, chọn đối thủ và trùm cuối', '#2b6fd6'], ...Object.entries(THE).map(([k, g]) => ['choi-' + k, g.ten, g.ta, g.mau])];
+const KIEU = [['map', 'Đấu võ', 'Dựng võ đài của mình, đấu với máy, hai người hoặc qua mạng', '#d92b34'], ['sung', 'Bắn súng', 'Dựng sân đấu súng, chơi với rô-bốt hoặc cả nhóm qua mạng', '#0b8a6a'], ['ai', 'Vượt ải', 'Xếp các chặng, chọn đối thủ và trùm cuối', '#2b6fd6'], ['tiem', 'Mở tiệm', 'Tiệm bánh, trà sữa, kem, spa thú cưng… tự nghĩ món, đón khách từng ngày', '#a61e4d'], ...Object.entries(THE).map(([k, g]) => ['choi-' + k, g.ten, g.ta, g.mau])];
 function veNha() {
-  man('nha'); history.replaceState(null, '', location.pathname + location.search); const M = [...K.mapSung(), ...(TU_SUNG ? [] : [...K.mapChoi(), ...K.mapDau()])], A = TU_SUNG ? [] : K.ai();
-  const the = (x, k) => { const c = CANH[x.canh] || { troi: '#2b6fd6', dat: '#16345f' }; return `<div class="the1"><div class="bia" style="--a:${c.troi};--b:${c.dat}${x.bia ? `;background-image:url(${x.bia})` : ''}"></div><b>${esc(x.ten)}</b><em>${k === 'ai' ? `Vượt ải, ${x.chang.length} chặng` : la(x) ? THE[x.the].ten + (x.tu ? `, làm lại từ game của ${esc(x.tu)}` : '') : ban(x) ? (x.che ? CHE[x.che].ten : 'Bắn súng') : 'Đấu võ'}</em><div class="n"><button class="chinh" data-choi="${k}-${x.id}">Chơi</button><button data-sua="${x.id}">Sửa</button><button data-gui="${x.id}">Gửi bạn</button><button data-bo="${x.id}">Xoá</button></div></div>`; };
+  man('nha'); history.replaceState(null, '', location.pathname + location.search); const M = [...K.mapSung(), ...(TU_SUNG ? [] : [...K.mapTiem(), ...K.mapChoi(), ...K.mapDau()])], A = TU_SUNG ? [] : K.ai();
+  const the = (x, k) => { const c = CANH[x.canh] || { troi: '#2b6fd6', dat: '#16345f' }; return `<div class="the1"><div class="bia" style="--a:${c.troi};--b:${c.dat}${x.bia ? `;background-image:url(${x.bia})` : ''}"></div><b>${esc(x.ten)}</b><em>${k === 'ai' ? `Vượt ải, ${x.chang.length} chặng` : x.kieu === 'tiem' ? `${TIEM[x.loai].ten}, ${x.mon.length} món${x.tu ? `, làm lại từ tiệm của ${esc(x.tu)}` : ''}` : la(x) ? THE[x.the].ten + (x.tu ? `, làm lại từ game của ${esc(x.tu)}` : '') : ban(x) ? (x.che ? CHE[x.che].ten : 'Bắn súng') : 'Đấu võ'}</em><div class="n"><button class="chinh" data-choi="${k}-${x.id}">Chơi</button><button data-sua="${x.id}">Sửa</button><button data-gui="${x.id}">Gửi bạn</button><button data-bo="${x.id}">Xoá</button></div></div>`; };
   $('nha').innerHTML = `${TU_SUNG ? '<div class="hang trai" style="margin-bottom:12px"><button class="chinh" data-vesung>Về Chiến Trường Súng</button></div>' : ''}<h1>${TU_SUNG ? 'Xưởng: tự xây map bắn súng' : 'Tạo game mới'}</h1>${TU_SUNG ? '' : '<button class="cung" data-cung><canvas data-v="cumun" aria-hidden="true"></canvas><span>Làm game cùng Harry<small>Chưa biết làm game gì? Trả lời vài câu, Harry dựng cho xem ngay</small></span></button><p class="mo">Hoặc chọn sẵn một kiểu:</p>'}<div class="moi">${KIEU.filter(([k]) => !TU_SUNG || k === 'sung').map(([k, t, m, c]) => `<button data-moi="${k}" style="--c:${c}">${t}<small>${m}</small></button>`).join('')}</div><p class="mo">${TU_SUNG ? 'Mỗi map chọn một luật: bắn theo đội, đoạt cờ, trốn tìm hoặc đua về đích. Xây xong, chọn map đó khi tập hoặc khi tạo phòng online.' : 'Map bắn súng có thêm luật đoạt cờ.'}</p>
-  <h2>${TU_SUNG ? 'Map của mình' : 'Game của mình'}</h2>${A.length + M.length ? `<div class="kho">${A.map(x => the(x, 'ai')).join('')}${M.map(x => the(x, la(x) ? 'choi' : ban(x) ? 'sung' : 'map')).join('')}</div>` : '<p>Chưa có game nào. Bấm một kiểu ở trên để làm game đầu tiên nhé.</p>'}
+  <h2>${TU_SUNG ? 'Map của mình' : 'Game của mình'}</h2>${A.length + M.length ? `<div class="kho">${A.map(x => the(x, 'ai')).join('')}${M.map(x => the(x, x.kieu === 'tiem' ? 'tiem' : la(x) ? 'choi' : ban(x) ? 'sung' : 'map')).join('')}</div>` : '<p>Chưa có game nào. Bấm một kiểu ở trên để làm game đầu tiên nhé.</p>'}
   <div class="hang trai" style="margin-top:16px"><button data-nhan>Nhập mã bạn gửi</button>${parent === window && !TU_SUNG ? '<button data-sanh>Về Tổ Cú</button>' : ''}</div>`;
   veMat($('nha'));
 }
 function hoiDoiKieu(c) { // kiểu game gắn với bộ đồ và luật riêng, nên đổi kiểu là làm một game mới
-  const k = kieuCua(c), co = c.loai === 'ai' ? c.hp.x.length : b.do.length; mo(`<h2>${k.ten}</h2><p>${k.ta}</p><p>${co ? 'Muốn kiểu khác thì mình làm một game mới. Game này vẫn được giữ trong Game của mình.' : 'Chưa dựng gì nên đổi kiểu thoải mái.'}</p><button class="chinh" data-doikieu>Chọn kiểu khác</button><button class="phu" data-dong>Giữ kiểu này</button>`);
-  $('bang').querySelector('[data-doikieu]').onclick = () => { if (c.loai !== 'ai' && doi && b.do.length) { if (!luu()) return; } clearTimeout(hLuu); if (!co) doi = 0; locKieu(); };
+  const k = kieuCua(c), co = c.loai === 'ai' ? c.hp.x.length : c.loai === 'tiem' ? SUA().co() : b.do.length; mo(`<h2>${k.ten}</h2><p>${k.ta}</p><p>${co ? 'Muốn kiểu khác thì mình làm một game mới. Game này vẫn được giữ trong Game của mình.' : 'Chưa dựng gì nên đổi kiểu thoải mái.'}</p><button class="chinh" data-doikieu>Chọn kiểu khác</button><button class="phu" data-dong>Giữ kiểu này</button>`);
+  $('bang').querySelector('[data-doikieu]').onclick = () => { if (c.loai === 'tiem' ? !SUA().cat() : c.loai !== 'ai' && doi && b.do.length && !luu()) return; clearTimeout(hLuu); if (!co) doi = 0; locKieu(); };
 }
 // ---- trắc nghiệm lọc ra kiểu game, miễn phí ----
 function locKieu(nut = CAY, truoc = []) {
   const ve = (noi, L) => { mo(`<div class="loc"><div class="h"><canvas data-v="cumun" aria-hidden="true"></canvas><p>${esc(noi)}</p></div><div class="chon">${L.map((o, i) => `<button data-i="${i}"${o.sap ? ' class="sap"' : ''}>${esc(o.ten)}${o.sap ? '<small>sắp có</small>' : ''}</button>`).join('')}</div>${truoc.length ? '<button class="phu" data-lui>Chọn kiểu khác</button>' : ''}<button class="phu" data-dong>Thôi</button></div>`); veMat($('bang')); $('bang').querySelector('[data-lui]')?.addEventListener('click', () => locKieu(truoc.at(-1), truoc.slice(0, -1))); $('bang').querySelector('.chon').onclick = e => { const i = e.target.closest('button')?.dataset.i; if (i !== undefined) chon1(L[i]); }; };
   const chon1 = o => {
     if (o.tiep) return locKieu(o.tiep, [...truoc, nut]);
-    if (!o.chot && !o.sap) { truoc = [...truoc, nut]; const k = kieuLa(o.loai, o.the || o.che); return ve(`Vậy mình sắp làm game ${k.ten}. ${k.ta} Đúng ý bạn chưa?`, [{ ...o, chot: 1, ten: 'Đúng rồi, làm thôi!' }]); }
-    if (o.sap) { truoc = [...truoc, nut]; const k = kieuLa(o.gan.loai, o.gan.the || o.gan.che); return ve(`Kiểu ${chuThuong(o.ten)} thì Tổ Cú chưa có. Bây giờ mình chỉ làm được kiểu gần giống là ${k.ten}. ${k.ta} Bạn muốn làm thử không?`, [{ ...o.gan, chot: 1, ten: 'Ừ, làm ' + k.ten }]); }
-    if (K.tatCa().length >= 30) return bao(DAY); dong(); if (o.loai === 'ai') moAi(aiMoi(), 1); else moMap(Object.assign(moi(o.loai, o.the), o.che !== undefined ? { che: o.che } : {}), 1);
+    if (!o.chot && !o.sap) { truoc = [...truoc, nut]; const k = kieuLa(o.loai, o.the || o.che || o.tiem); return ve(`Vậy mình sắp làm game ${k.ten}. ${k.ta} Đúng ý bạn chưa?`, [{ ...o, chot: 1, ten: 'Đúng rồi, làm thôi!' }]); }
+    if (o.sap) { truoc = [...truoc, nut]; const k = kieuLa(o.gan.loai, o.gan.the || o.gan.che || o.gan.tiem); return ve(`Kiểu ${chuThuong(o.ten)} thì Tổ Cú chưa có. Bây giờ mình chỉ làm được kiểu gần giống là ${k.ten}. ${k.ta} Bạn muốn làm thử không?`, [{ ...o.gan, chot: 1, ten: 'Ừ, làm ' + k.ten }]); }
+    if (K.tatCa().length >= 30) return bao(DAY); dong(); if (o.loai === 'ai') moAi(aiMoi(), 1); else if (o.loai === 'tiem') SUA().mo(moiTiem(o.tiem), 1); else moMap(Object.assign(moi(o.loai, o.the), o.che !== undefined ? { che: o.che } : {}), 1);
   };
   ve(nut.hoi, nut.chon);
 }
@@ -57,7 +59,7 @@ $('nha').onclick = e => {
   else if (d.bo) { if (t.dataset.chac) { K.bo(d.bo); veNha(); } else { t.dataset.chac = 1; t.textContent = 'Xoá thật?'; } }
   else if (d.gui) gui(d.gui); else if ('nhan' in d) nhan(); else if ('vesung' in d) location.href = VE_SUNG; else if ('sanh' in d) location.href = '../';
 };
-const timMap = id => [...K.mapDau(), ...K.mapSung(), ...K.mapChoi()].find(x => x.id === id);
+const timMap = id => [...K.mapDau(), ...K.mapSung(), ...K.mapChoi(), ...K.mapTiem()].find(x => x.id === id);
 function gui(id) {
   const m = timMap(id), a = K.ai().find(x => x.id === id), ma = m ? K.maMap(m) : K.maAi(a);
   mo(`<h2>Gửi ${esc((m || a).ten)}</h2><p>Chép mã này gửi cho bạn. Bạn mở Xưởng, bấm Nhập mã bạn gửi rồi dán vào.</p><textarea id="oMa" readonly>${ma}</textarea><button class="chinh" id="oChep">Chép mã</button><button class="phu" data-dong>Đóng</button>`);
@@ -71,6 +73,7 @@ function taoMoi(k) {
   if (K.tatCa().length >= 30) return bao(DAY);
   if (k === 'ai') { mo('<h2>Ải mới</h2><label for="oTen">Tên ải</label><input id="oTen" maxlength="30" autocomplete="off" placeholder="Ví dụ: Giải cứu kẹo"><button class="chinh" id="oDi">Bắt đầu xếp chặng</button><button class="phu" data-dong>Thôi</button>'); $('oDi').onclick = () => { const a = aiMoi(); a.ten = $('oTen').value.trim() || a.ten; dong(); moAi(a); }; return; }
   if (k.startsWith('choi-')) return taoChoi(k.slice(5));
+  if (k === 'tiem') return locKieu(CAY.chon.find(o => o.tiep?.chon.some(p => p.ten === 'Mở tiệm')).tiep.chon[0].tiep, [CAY]);
   let canh = 'dongco', nhe = 0, che = ''; const nut = () => $('bang').querySelectorAll('[data-c],[data-n],[data-e]').forEach(b => b.setAttribute('aria-pressed', b.dataset.e !== undefined ? b.dataset.e === che : b.dataset.c ? b.dataset.c === canh : +b.dataset.n === nhe));
   mo(`<h2>${k === 'sung' ? 'Sân bắn súng mới' : 'Võ đài mới'}</h2><label for="oTen">Tên game</label><input id="oTen" maxlength="30" autocomplete="off" placeholder="Ví dụ: ${k === 'sung' ? 'Pháo đài cát' : 'Đảo khủng long'}">${k === 'sung' ? `<label>Luật chơi</label><div class="che">${oChe()}</div>` : ''}<label>Ở đâu?</label><div class="luoi">${oCanh()}</div><label>Luật nhảy</label><div class="hang"><button data-n="0">Nhảy thường</button><button data-n="1">Nhảy cao như trên mặt trăng</button></div><button class="chinh" id="oDi">Bắt đầu dựng</button><button class="phu" data-dong>Thôi</button>`);
   nut(); $('bang').firstElementChild.onclick = e => { const d = e.target.closest('button')?.dataset; if (d?.c) canh = d.c; else if (d?.n) nhe = +d.n; else if (d?.e !== undefined) che = d.e; else return; nut(); };
@@ -85,7 +88,7 @@ function taoChoi(the) {
 }
 const hatMoi = () => Math.floor(Math.random() * 1e6);
 const oCanh = () => Object.entries(CANH).map(([k, c]) => `<button data-c="${k}"><span class="troi" style="--a:${c.troi};--b:${c.chan};--d:${c.dat}"></span>${c.ten}</button>`).join('');
-function sua(id) { const m = timMap(id); if (m) return moMap(m); const a = K.ai().find(x => x.id === id); if (a) return moAi(a); veNha(); bao('Không thấy game này. Có thể đã xoá rồi.'); }
+function sua(id) { const m = timMap(id); if (m) return m.kieu === 'tiem' ? SUA().mo(m) : moMap(m); const a = K.ai().find(x => x.id === id); if (a) return moAi(a); veNha(); bao('Không thấy game này. Có thể đã xoá rồi.'); }
 
 // ---- trò chuyện với Harry, dùng chung cho map và ải ----
 // Nói chuyện là miễn phí: câu đơn giản làm ngay, ý lớn thì Harry hỏi trắc nghiệm rồi gom vào một đơn sửa được. Bấm Làm mới nhờ AI, tốn 1 lượt.
@@ -96,7 +99,7 @@ const KHOA_HP = 'tocu-xuong-hp', docHp = () => { try { return JSON.parse(localSt
 function luuHp(c) { const id = c.layId(); if (!id) return; const co = new Set(K.tatCa().map(m => m.id)), h = docHp(); h[id] = c.hp; for (const k in h) if (!co.has(k)) delete h[k]; try { localStorage.setItem(KHOA_HP, JSON.stringify(h)); } catch { /* bỏ qua */ } }
 const BO_QUA = 'Harry chọn giúp', HOI_DI = 'Lên kịch bản cùng Harry', LAM = 'Làm phần ', chuThuong = s => s[0].toLowerCase() + s.slice(1);
 function moiChat(loai, noi, goi, id, layId) { const h = docHp()[id], c = { loai, tin: [{ ai: 1, noi }], goi, cho: 0, phan: '', don: '', kho: {}, buoc: -1, layId, hp: { x: Array.isArray(h?.x) ? h.x : [], n: h?.n || 0 }, ve() {} }; xemLuot().then(o => { Object.assign(c, o); c.ve(); }); return c; }
-const kieuCua = c => kieuLa(c.loai, c.loai === 'sung' ? b.che : ''), mienPhi = (c, phan) => laThe(c.loai) && phan === 'nen'; // nền của các kiểu ở choi/ dựng ngay trên máy
+const kieuCua = c => c.kieu?.() || kieuLa(c.loai, c.loai === 'sung' ? b.che : ''), mienPhi = (c, phan) => (laThe(c.loai) || c.loai === 'tiem') && phan === 'nen'; // nền của các kiểu ở choi/ dựng ngay trên máy
 const phanCua = (c, id = c.phan) => GIAI[c.loai].find(g => g.id === id), conLai = c => GIAI[c.loai].filter(g => !c.hp.x.includes(g.id));
 const goiPhan = c => conLai(c).slice(0, 2).map(g => g.id === 'nen' ? HOI_DI : LAM + chuThuong(g.ten));
 function ghiDon(c, y) { y = y.trim().replace(/[.\s]+$/, ''); if (y) c.don = (c.don.trim() ? c.don.trim().replace(/([^.!?])$/, '$1.') + ' ' : '') + y + '.'; c.don = c.don.slice(0, 800); }
@@ -324,6 +327,10 @@ $('mXong').onclick = () => { if (chot()) { veNha(); bao('Đã lưu.'); } }; $('m
 };
 addEventListener('pagehide', () => { if (doi && !$('map').hidden) luu(); });
 
+// ---- mở tiệm: phần sửa nằm ở ../tiem/sua.js ----
+let sTiem = null;
+function SUA() { return sTiem ??= taoSua({ bao, man, mo, dong, nen, choi, veNha, moiChat, veChat, goiPhan, moPhan, hoiAI, xemLuot, DAY }); }
+
 // ---- xếp ải ----
 let a = null, chatA = null;
 function moAi(x, hoi) { a = structuredClone(x); chatA = moiChat('ai', 'Chào bạn! Mình là Harry. Nhắn câu ngắn thì mình xếp ngay, còn muốn có cả câu chuyện thì mình cùng lên kịch bản nhé!', [], a.id, () => { luuAi(); return a.id; }); chatA.goi = [...goiPhan(chatA).slice(0, 1), '5 chặng ở núi lửa và sa mạc, cuối cùng có 2 trùm', 'Đổi thành siêu khó'];
@@ -370,5 +377,5 @@ $('ai').addEventListener('click', e => {
 });
 
 const lk = /^#mon-(TCM1\.[\w-]+)$/.exec(location.hash); if (lk) { veNha(); import('./kho-do.js').then(k => k.nhanMon(lk[1], KD)); }
-else { const m = /^#sua-([a-z0-9]{1,40})$/i.exec(location.hash); if (m) sua(m[1]); else { const t = location.hash === '#tao-sung'; veNha(); if (t) taoMoi('sung'); } }
-window.xuong = { get b() { return b; }, get V3() { return V3; } }; // để kiểm tra
+else { const m = /^#sua-([a-z0-9]{1,40})$/i.exec(location.hash); if (m) sua(m[1]); else { const t = /^#tao-(sung|tiem)$/.exec(location.hash)?.[1]; veNha(); if (t) taoMoi(t); } }
+window.xuong = { get b() { return b; }, get tiem() { return sTiem?.t; }, get V3() { return V3; } }; // để kiểm tra

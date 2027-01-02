@@ -38,11 +38,18 @@ export const KIEU = [
     map: [['vuot', 'Vượt chướng ngại', '#e8590c'], ['dua', 'Chạy đua', '#0b7fab'], ['duoi', 'Đuổi bắt', '#c2255c'], ['tron', 'Trốn tìm', '#5f3dc4'], ['mecung', 'Mê cung', '#2b8a3e'], ['song', 'Sinh tồn', '#9c36b5']].map(([id, ten, mau]) => ({ id, ten, mau })),
     chuanBi(map) { try { if (map) sessionStorage.setItem('tocu-choi-mau', map); } catch { /* bỏ qua */ } }, xu: () => { const o = doc('tocu-choi'); return [[n(o.sao), 1], [n(o.thang), 15]]; },
   }] },
+  { id: 'mo-tiem', ten: 'Mở tiệm', mau: '#a61e4d', tro: [{
+    // Tiệm tự làm trong Xưởng và vài tiệm mẫu, chạy ở tiem/. Khác với Tiệm bánh bốn mùa ở trên.
+    id: 'tiem', ten: 'Phố tiệm nhỏ', url: GOC + 'to-cu/tiem/', moi: () => '', online: 'Mỗi người mở một tiệm, xem ai bán được nhiều hơn.',
+    ta: 'Trà sữa, kem, pizza, tiệm hoa, spa thú cưng… Làm món theo phiếu, đón khách từng ngày và nâng cấp tiệm.',
+    map: [['banh', 'Tiệm bánh', '#c2255c'], ['trasua', 'Tiệm trà sữa', '#8a4b1f'], ['kem', 'Tiệm kem', '#0b8a6a'], ['pizza', 'Tiệm pizza', '#e8590c'], ['quan', 'Quán phở, bánh mì', '#a61e4d'], ['hoa', 'Tiệm hoa', '#9c36b5'], ['thucung', 'Spa thú cưng', '#0b7fab']].map(([id, ten, mau]) => ({ id, ten, mau })),
+    chuanBi(map) { try { if (map) sessionStorage.setItem('tocu-tiem-mau', map); } catch { /* bỏ qua */ } }, xu: () => { const o = doc('tocu-tiem'); return [[n(o.sao), 1], [n(o.ngay), 12]]; },
+  }] },
 ];
-// Xưởng: nơi người chơi tự tạo game. Game tự tạo nằm trong h.map, có kieu 'dau' (map đấu), 'sung' (map bắn súng), 'choi' (chạy ở choi/, kiểu cụ thể ở luat.the) hoặc 'ai-dau' (ải).
+// Xưởng: nơi người chơi tự tạo game. Game tự tạo nằm trong h.map, có kieu 'dau' (map đấu), 'sung' (map bắn súng), 'choi' (chạy ở choi/, kiểu cụ thể ở luat.the), 'tiem' (tiệm, chạy ở tiem/, dữ liệu ở luat.tiem) hoặc 'ai-dau' (ải).
 export const XUONG = GOC + 'to-cu/xuong/';
-export const moGame = m => m.kieu === 'dau' || m.kieu === 'sung' || m.kieu === 'choi' ? '#map-' + m.id : m.kieu === 'ai-dau' ? '#ai-' + m.id : '';
-export const troCua = m => m.kieu === 'choi' ? 'choi' : m.kieu === 'sung' ? 'ban-sung' : 'danh-nhau'; // trò chạy game tự tạo này
+export const moGame = m => m.kieu === 'dau' || m.kieu === 'sung' || m.kieu === 'choi' || m.kieu === 'tiem' ? '#map-' + m.id : m.kieu === 'ai-dau' ? '#ai-' + m.id : '';
+export const troCua = m => m.kieu === 'choi' || m.kieu === 'tiem' ? m.kieu : m.kieu === 'sung' ? 'ban-sung' : 'danh-nhau'; // trò chạy game tự tạo này
 export const TRO = Object.fromEntries(KIEU.flatMap(k => k.tro.map(t => [t.id, { ...t, kieu: k }])));
 // link trò kín: chỉ nhận đúng nhà mtung123.github.io, lưu trên máy này
 export function linkKin(v) {
