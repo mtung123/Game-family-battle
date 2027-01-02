@@ -883,7 +883,12 @@ const SECRET={x0:-2.7,x1:6.3}; let sDoor=null, sShake=0, sOrbs=[], sLeaf=[], sLo
 // chìa khoá: tự tay hạ đủ 100 rô-bốt ở phần Tập với rô-bốt thì chìa hiện trong cửa hàng, giá 1 xu. Game cố ý không nhắc gì về cách lấy.
 const KEY_NEED=100; let keyN=0, keyHave=false, keyUsed=false; try{ const o=JSON.parse(localStorage.getItem('sanDauSungChiaKhoa')||'null'); if(o&&Number.isInteger(o.n)){ keyN=Math.min(KEY_NEED,Math.max(0,o.n)); keyHave=!!o.b&&keyN>=KEY_NEED; keyUsed=!!o.u&&keyHave; } }catch(_){}
 function keySave(){ try{ localStorage.setItem('sanDauSungChiaKhoa',JSON.stringify({n:keyN,b:keyHave,u:keyUsed})); }catch(_){} }
-function keyKill(){ if(NET || WV || keyN>=KEY_NEED) return; keyN++; keySave(); if(keyN>=KEY_NEED){ sfx('win'); questToast('Một chiếc chìa khoá đã xuất hiện trong cửa hàng',6000); } }
+// hạ ai ở chế độ nào cũng tính; báo một lần lúc đủ và một lần khi về sảnh
+let keyTell=false;
+function keySay(){ questToast('Một chiếc chìa khoá đã xuất hiện trong cửa hàng',6000); }
+function keyKill(){ if(keyN>=KEY_NEED) return; keyN++; keySave(); if(keyN>=KEY_NEED){ keyTell=true; sfx('win'); keySay(); } }
+function keyCatchUp(n){ if(keyN>=KEY_NEED || n<=keyN) return; keyN=Math.min(KEY_NEED,n); keySave(); if(keyN>=KEY_NEED) keyTell=true; }
+function keyLobby(){ if(!keyTell) return; keyTell=false; if(!keyHave) setTimeout(keySay,900); }
 function keyPaint(){ const e=$('keyRow'); e.classList.toggle('hide',keyN<KEY_NEED||keyUsed); $('keyBuy').classList.toggle('hide',keyHave); $('keyTxt').textContent=keyHave?'Bạn đang giữ chiếc chìa khoá này.':bank.coins<1?'Giá 1 xu. Bạn chưa có xu nào.':'Giá 1 xu'; }
 function keyBuy(){ if(keyHave || keyN<KEY_NEED || bank.coins<1) return; bank.coins-=1; saveBank(); keyHave=true; keySave(); sfx('win'); paintMenu(); }
 function ghost(x,z,w,d,h){ const m=box(x,z,w,d,h,0,0,{edge:false}); m.visible=false; return m; }   // chặn đi, không vẽ
@@ -1289,7 +1294,7 @@ function dealDamage(t,amt,head,owner,from){
     $('dir').style.transform=`rotate(${-rel}rad)`; $('dir').classList.add('on'); dirT=0.5;
   }
   if(t.hp<=0){
-    t.hp=0; t.alive=false; if(owner.isP && !t.isP){ quest('kill'); stat('b'); keyKill(); }
+    t.hp=0; t.alive=false; if(owner.isP && !t.isP){ quest('kill'); stat('b'); }
     burst(tmpV2.copy(t.pos).setY(t.pos.y+1), t.isP?0x06d6a0:t.team?0xff7b00:0x22b8cf, 25);
     if(!t.isP) t.model.visible=false;
     if(NET && !myMob(t)){ netDied(owner,head); return amt; } if(FF){ ffDied(t,owner); return amt; }
@@ -1631,7 +1636,7 @@ function enterLobby(){
   P.load=pref.load.slice(); resetKit(P); P.alive=true; viewId=''; setView(); if(view) view.visible=true; setScope(false);
   P.pos.set(0,0,5); P.vel.set(0,0,0); P.yaw=0; P.pitch=-0.12; P.hp=P.maxHp;
   xmasHat(true); questBadge(); paintView(); B.load=['rifle','pistol','sword','medkit']; B.cur=0; B.gunId=''; setBotGun(B); B.shieldMesh.visible=false; B.model.visible=true; B.mat.emissive.setHex(0);
-  firing=false; clearShots(); paintMenu(); nearKey=''; waitT=0;
+  firing=false; clearShots(); paintMenu(); nearKey=''; waitT=0; keyLobby();
 }
 function openShop(){ initAudio(); if(document.pointerLockElement) document.exitPointerLock(); state='shop'; $('menu').classList.remove('hide'); paintMenu(); sfx('pick'); }
 function closeShop(){ $('menu').classList.add('hide'); $('invBox').classList.add('hide'); state='lobby'; last=performance.now(); }
@@ -2886,7 +2891,7 @@ function netPause(on){ NET.box=on; firing=false; $('pauseBox').classList.toggle(
 const ST={p:0,b:0,d:0,n:0,w:0,c:0,m:0}; let stT=0;
 try{ const o=JSON.parse(localStorage.getItem('sanDauSungChiSo')||'null'); if(o) for(const k in ST) if(Number.isFinite(o[k])&&o[k]>=0) ST[k]=o[k]; }catch(_){}
 function statSave(){ clearTimeout(stT); stT=0; try{ localStorage.setItem('sanDauSungChiSo',JSON.stringify(ST)); }catch(_){} }
-function stat(k,n=1){ ST[k]+=n; if(!stT) stT=setTimeout(statSave,1500); }
+function stat(k,n=1){ ST[k]+=n; if(k==='p'||k==='b') keyKill(); if(!stT) stT=setTimeout(statSave,1500); }
 function statEnd(win){ ST.n++; if(win){ ST.w++; ST.c++; ST.m=Math.max(ST.m,ST.c); } else ST.c=0; statSave(); if(win && ST.c>1) setTimeout(()=>questToast(`Chuỗi ${ST.c} trận thắng!`),700); }
 addEventListener('pagehide',()=>{ if(stT) statSave(); });
 const midMatch=()=>!WV && ['fight','countdown','roundEnd','paused'].includes(state);     // bỏ ngang cũng tính là thua
@@ -2903,7 +2908,7 @@ $('sOk').addEventListener('click',saveName); $('sName').addEventListener('input'
 $('sName').addEventListener('keydown',e=>{ e.stopPropagation(); if(e.key==='Enter') saveName(); });
 $('sClose').addEventListener('click',()=>{ if($('sName').value.trim()!==myName) setName($('sName').value); $('statBox').classList.add('hide'); closeShop(); });
 
-paintName();
+paintName(); keyCatchUp(ST.p+ST.b);
 function netHash(){ const m=/^#phong-(\d{4})$/.exec(location.hash); if(m && ONWEB && !NET){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(_){} openOnline(0,'Bạn được mời vào phòng '+m[1]+'. Ghi tên rồi bấm Vào phòng.',m[1]); } }
 addEventListener('hashchange',netHash);
 
