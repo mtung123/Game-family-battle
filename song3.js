@@ -94,7 +94,7 @@ function play(g,w,hh,dpr){const A=ADV.A,L=A.L,f=G.f[0],land=w>hh,asp=w/hh,B=A.bo
   const vw0=land?Math.max(bossOn?960:wet?860:820,(bossOn?590:500)*asp):bossOn?720:620,vw=(A.vw=mixN(A.vw||vw0,vw0,.06))/ZOOM.v;
   const dz=land?70:34,look=bossOn&&B.st!=='dau'&&!land?f.x+cl((B.x-f.x)*.5,-vw*.3,vw*.3):f.x+f.face*(land?60:70);if(!paused){const d=look-A.cam;if(Math.abs(d)>dz)A.cam+=(d-Math.sign(d)*dz)*.11}
   const mg=land?240:50;let lo=(wet?5010:-mg-60)+vw/2,hi=(wet?L.len+mg:4960)-vw/2;if(A.lock){const[a,b]=A.lock;if(b-a+mg*2<=vw)lo=hi=(a+b)/2;else{lo=a-mg+vw/2;hi=b+mg-vw/2}}const want=Math.max(lo,Math.min(hi,A.cam));A.cx??=want;if(Math.abs(want-A.cx)>1400)A.cx=want;A.cx+=cl(want-A.cx,-44,44)*.35;if(!A.lock&&Math.abs(want-A.cx)<22)A.cx=want;
-  const below=(land?102:150)/Math.sqrt(ZOOM.v),vhh=vw/asp;let cyT;if(sw&&wet)cyT=Math.max(0,Math.min(Math.max(0,700-vhh+below),below-vhh/2+tot(f)+75));else cyT=bossOn?0:(f.y>170?tot(f)-60:Math.max(0,f.b))*(land?.9:.86);A.cy=mixN(A.cy??cyT,cyT,paused?0:.07);
+  const below=(land?102:150)/Math.sqrt(ZOOM.v),vhh=vw/asp;let cyT;if(sw&&wet)cyT=Math.max(0,Math.min(Math.max(0,(land?850:700)-vhh+below),below-vhh/2+tot(f)+(land?125:75)));else cyT=bossOn?0:(f.y>170?tot(f)-60:Math.max(0,f.b))*(land?.9:.86);A.cy=mixN(A.cy??cyT,cyT,paused?0:sw?.11:.07);
   C.to=null;C.yaw=cl(C.yaw,-.75,.75);C.pit=cl(C.pit,-.14,.6);if(Math.abs(f.vx)>1)C.px*=.92,C.py*=.92;C.px=cl(C.px,-5,5);C.py=cl(C.py,-.6,1.6);C.pz=0;
   A.p3=mixN(A.p3??0,sw?1:0,.05);tod(wet?Math.max(5000,A.cx):0);camera(w,hh,A.cx+C.px*U,vw,below,A.cy+C.py*U,C.yaw,mixN(land?.19:.24,land?.1:.06,A.p3)+C.pit);
   // ---------- cảnh động ----------
