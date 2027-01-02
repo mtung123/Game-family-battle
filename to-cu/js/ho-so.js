@@ -1,6 +1,7 @@
 // Hồ sơ người chơi lưu trên máy (localStorage). Có máy chủ thì may-chu.js chép qua lại giữa các máy.
 import { sach, DO } from '../nv/doi.js';
 import { kiemMap } from './map.js';
+import { sachMonGhep, MON_GHEP } from '../xuong/mon.js';
 const KHOA = 'tocu1';
 export const TRAN_NGAY = 600; // xu nhiều nhất mỗi trò mỗi ngày
 let nho = null; // dùng khi máy không cho lưu
@@ -13,7 +14,7 @@ export function sachHo(h) {
   if (!h || typeof h !== 'object' || !tenSach(h.ten)) return null;
   const nv = sach(h.nv), tui = [...new Set((Array.isArray(h.tui) ? h.tui : []).filter(k => typeof k === 'string' && Object.hasOwn(DO, k)))];
   const map = []; for (const m of Array.isArray(h.map) ? h.map.slice(0, 30) : []) try { map.push(kiemMap(m)); } catch { /* map hỏng thì bỏ */ }
-  return { id: /^[a-z0-9]{6,14}$/.test(h.id) ? h.id : rid(), ten: tenSach(h.ten), nv, xu: so(h.xu), tui, to: /^[A-Z0-9]{8}$/.test(h.to) ? h.to : '', map, gan: (Array.isArray(h.gan) ? h.gan : []).filter(x => typeof x === 'string' && /^[\w:-]{1,50}$/.test(x)).slice(0, 8),
+  return { id: /^[a-z0-9]{6,14}$/.test(h.id) ? h.id : rid(), ten: tenSach(h.ten), nv, xu: so(h.xu), tui, to: /^[A-Z0-9]{8}$/.test(h.to) ? h.to : '', map, mon: (Array.isArray(h.mon) ? h.mon : []).slice(0, MON_GHEP.kho).map(sachMonGhep).filter(Boolean), gan: (Array.isArray(h.gan) ? h.gan : []).filter(x => typeof x === 'string' && /^[\w:-]{1,50}$/.test(x)).slice(0, 8),
     nhan: h.nhan && typeof h.nhan.ngay === 'string' && h.nhan.tro && typeof h.nhan.tro === 'object' ? { ngay: h.nhan.ngay, tro: Object.fromEntries(Object.entries(h.nhan.tro).slice(0, 30).map(([k, v]) => [k, so(v)])) } : { ngay: '', tro: {} } };
 }
 function docKho() {

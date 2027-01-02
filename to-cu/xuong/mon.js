@@ -112,6 +112,8 @@ export function khoiCua(o) {
 }
 
 // ---- map bắn súng: sân chữ nhật, hai đội ở hai đầu ----
+// số nhóm của món ghép (mon-ghep.js): các món cùng g được chọn và dời cùng nhau
+export const giuNhom = (o, r) => { if (Number.isInteger(o.g) && o.g > 0 && o.g < 100) r.g = o.g; return r; };
 const so = (v, a, b, d) => Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d, tr = v => Math.round(v * 100) / 100;
 export const SUNG = { x: 24, z: 16, do: 80, dau: 20, rx: 2.4, rz: 6.6 }; // nửa chiều dài, nửa chiều rộng, số món, và chỗ hai đội đứng đầu hiệp (tâm, nửa cỡ)
 // món này dùng được cho kiểu map đó không. Kiểu 'choi' dùng được mọi món
@@ -146,7 +148,7 @@ export function sachMonSung(o) {
     const ung = [[s < 0 ? R - a0 : L - a1, z], [x, -SUNG.rz - b1], [x, SUNG.rz - b0]].filter(([u, v], i) => !i || Math.abs(Z(v) - v) < .001).sort((p, q) => Math.hypot(p[0] - x, p[1] - z) - Math.hypot(q[0] - x, q[1] - z));
     [x, z] = ung[0]; break;
   }
-  r.x = tr(x); r.z = tr(z); return r;
+  r.x = tr(x); r.z = tr(z); return giuNhom(o, r);
 }
 export function sachDsSung(L) { const M = (Array.isArray(L) ? L : []).slice(0, 400).map(sachMonSung).filter(Boolean), ds = M.slice(0, SUNG.do); return { ds, bo: (Array.isArray(L) ? L.length : 0) - ds.length }; }
 
@@ -161,7 +163,14 @@ export function sachMonChoi(o) {
   if (/^#[0-9a-f]{6}$/i.test(o.m)) r.m = o.m.toLowerCase();
   if (g.s) { r.s = g.s.map((d, i) => tr(so(o.s?.[i], d < .2 && i === 1 ? .04 : .2, i === 1 ? g.loai === 'vatlieu' ? 16 : 8 : 40, d))); if (g.smin) r.s = r.s.map((v, i) => Math.max(v, g.smin[i])); r.t = 1; }
   if (g.q) r.q = tr(so(o.q, 0, g.qmax || 10, g.q)); if (g.day) { const n = Number.isInteger(o.k) && o.k >= 0 && o.k <= 9 ? o.k : g.kmac; if (n || g.kmac) r.k = n; } if (g.nhip) r.v = tr(so(o.v, 1, 12, g.nhip));
-  return r;
+  return giuNhom(o, r);
+}
+// Món tự ghép (mon-ghep.js): vài món gom lại, toạ độ tính từ tâm đáy. Đặt ở đây vì hồ sơ người chơi cũng cần làm sạch nó
+export const MON_GHEP = { do: 40, kho: 40, x: 12 };
+export function sachMonGhep(m) {
+  if (!m || typeof m !== 'object' || !Array.isArray(m.do)) return null; const chu = (v, n) => String(v ?? '').normalize('NFC').replace(/[\u0000-\u001f\u007f<>&"\u200b-\u200f\u2028-\u202e]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
+  const L = m.do.slice(0, MON_GHEP.do).filter(o => o && !DO[o.d]?.mot).map(sachMonChoi).filter(Boolean); for (const o of L) { delete o.g; o.x = Math.max(-MON_GHEP.x, Math.min(MON_GHEP.x, o.x)); o.z = Math.max(-MON_GHEP.x, Math.min(MON_GHEP.x, o.z)); }
+  return L.length ? { id: /^[a-z0-9]{6,20}$/.test(m.id) ? m.id : 'g' + Math.random().toString(36).slice(2, 12), ten: chu(m.ten, 24) || 'Món tự ghép', tac: chu(m.tac, 14), do: L } : null;
 }
 // Xuất phát, cúp và vạch đích chỉ giữ cái đặt sau cùng. Hết chỗ thì bớt từ cuối, nhưng không bớt các món đó.
 export function sachDsChoi(L) {

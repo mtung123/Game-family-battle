@@ -1,8 +1,10 @@
 // Xưởng: tạo game mới, dựng map 3D bằng tay hoặc bằng câu lệnh, xếp ải nhiều chặng.
 // Kiểu game mới sau này (vượt chướng ngại, trốn tìm...) là thêm một mục vào KIEU và một màn dựng riêng.
-import { DO, LOAI, CANH, CHE, MUC, SAN, MAX_CHANG, GIOI_HAN, SUNG, CHOI, LOAI_CHOI, dung, moi, aiMoi, sachAi } from './do.js';
+import { DO, LOAI, CANH, CHE, MUC, SAN, MAX_CHANG, GIOI_HAN, SUNG, CHOI, LOAI_CHOI, NHAN, dung, moi, aiMoi, sachAi, sachMon } from './do.js';
 import { THE, laThe, dungNen, docDon, datCho, soat, noiDuong } from './the.js';
 import * as K from './kho.js';
+import * as G from './mon-ghep.js';
+import { moKhoDo, luuMon, monTheoTen } from './kho-do.js';
 import { lamViec, hieu, hieuAi, hieuNhanh, donGian, dapChao, hoiAI, xemLuot, tomTat } from './lenh.js';
 import { CAY, GIAI, kieuLa } from './hoi.js';
 import { VO_SI, ten as tenVS, so as soVS } from './vosi.js';
@@ -147,26 +149,46 @@ function veChat(goc, c, lamNgay, lamDon, lai) {
 }
 
 // ---- dựng map ----
-let V3 = null, b = null, chon = -1, lui = [], tab = 'lenh', hLuu = 0, doi = 0, chat = null, vua = [];
-const the3 = () => la(b) ? [['lenh', 'Harry'], ['luatchoi', 'Luật chơi'], ...LOAI_CHOI, ...LOAI.filter(([k]) => k !== 'dua' || b.the === 'dua'), ['troi', 'Bầu trời']] : [['lenh', 'Harry'], ...(ban(b) ? [['luat', 'Luật chơi']] : []), ...LOAI.filter(([k]) => k === 'dua' ? b.che === 'dua' : k !== 'nap' || ban(b)), ['troi', 'Bầu trời']];
+let V3 = null, b = null, chon = -1, lui = [], tab = 'lenh', hLuu = 0, doi = 0, chat = null, vua = [], ghep = null; // ghep: tập số thứ tự các món đang chọn để ghép, null là không ghép
+const chonDs = () => ghep ? [...ghep] : chon >= 0 ? G.nhom(b, chon) : [], veLai = () => V3?.ve(b, chon, chonDs(), ghep ? 1 : 0);
+const the3 = () => la(b) ? [['lenh', 'Harry'], ['luatchoi', 'Luật chơi'], ['vatlieu', 'Khối xây'], ...LOAI_CHOI, ['khodo', 'Đồ tự ghép'], ...LOAI.filter(([k]) => k !== 'vatlieu' && (k !== 'dua' || b.the === 'dua')), ['troi', 'Bầu trời']] : [['lenh', 'Harry'], ...(ban(b) ? [['luat', 'Luật chơi']] : []), ...LOAI.filter(([k]) => k === 'dua' ? b.che === 'dua' : k !== 'nap' || ban(b)), ['khodo', 'Đồ tự ghép'], ['troi', 'Bầu trời']];
 async function moMap(x, hoi, vuaDung) {
-  b = structuredClone(x); chon = -1; lui = []; doi = 0; tab = 'lenh'; vua = []; man('map');
+  b = structuredClone(x); chon = -1; lui = []; doi = 0; tab = 'lenh'; vua = []; ghep = null; man('map');
   const s = ban(b), kieu = la(b) ? b.the : s ? 'sung' : 'map', layId = () => { luu(); return b.id; }; chat = moiChat(kieu, vuaDung ? 'Nền xong rồi nè, chơi được luôn! Bạn bấm Chơi thử xem. Muốn thêm gì thì nhắn mình, hoặc kéo từng món để sửa.' : b.do.length ? 'Chào bạn! Mình là Harry. Muốn thêm gì cứ nhắn câu ngắn, mình làm ngay. Hoặc chọn một phần ở trên để mình cùng làm tiếp.' : `Chào bạn! Mình là Harry. Mình đang làm game ${kieuLa(kieu, b.che).ten}. Nhắn câu ngắn thì mình làm ngay, còn muốn dựng cả game thì mình cùng lên kịch bản nhé!`, [], b.id, layId);
   if (vuaDung) { chat.hp.x.push('nen'); doi = 1; luuHp(chat); }
   chat.goi = [...goiPhan(chat).slice(0, b.do.length ? 2 : 1), ...(la(b) ? b.do.length ? ['Thêm 3 ngôi sao', 'Đổi sang đêm sao'] : [] : s ? ['Sa mạc, 6 tường chắn và 4 ụ chắn', 'Thêm 2 lò xo và 2 bậc thang'] : ['Thêm 3 cây thông', 'Đổi sang đêm sao'])]; if (hoi) { const q = moPhan(chat, 'nen'); chat.tin[0].noi = 'Mình là Harry, mình cùng làm nhé! ' + q.noi.replace('Hay quá! ', ''); chat.goi = q.goi; }
   $('mTen').value = b.ten; veThe();
-  try { V3 ??= await (await import('./ve.js')).khoi($('ve'), { cham: i => { chon = i; veMon(); }, keo: (i, x, z) => dat(i, { x, z }, 1), tha: () => veMon() }); } catch (e) { console.error(e); bao('Máy này chưa mở được hình 3D.'); return; }
-  V3.ve(b, chon); V3.nhin(); if (tab !== 'lenh') veThe();
+  try { V3 ??= await (await import('./ve.js')).khoi($('ve'), {
+      cham(i, keo) { if (ghep) { if (i < 0 || keo) return; const L = G.nhom(b, i); for (const j of L) ghep.has(i) && j !== i ? ghep.delete(j) : ghep.has(j) ? ghep.delete(j) : ghep.add(j); veLai(); return veMon(); } chon = i; veLai(); veMon(); },
+      keo(i, x, z) { if (ghep) return; const o = b.do[i], L = G.nhom(b, i); if (L.length > 1) return datNhom({ x: x - o.x, z: z - o.z }, 1); if (DO[o.d].loai === 'vatlieu') [x, z] = luoi(o, x, z); dat(i, { x, z }, 1); },
+      tha: () => veMon(),
+      co(i, truc, dai) { const o = b.do[i], s = o.s.slice(); s[truc] = Math.round(dai * 4) / 4; const m = sachMon({ ...o, s }, b.kieu), d = m ? (m.s[truc] - o.s[truc]) / 2 : 0; if (!d) return; const a = o.r * Math.PI / 180, c = Math.cos(a), n = Math.sin(a), [u, w] = truc === 0 ? [d * c, -d * n] : truc === 2 ? [d * n, d * c] : [0, 0]; dat(i, { s: m.s, x: o.x + u, z: o.z + w }, 1); },
+    }); } catch (e) { console.error(e); bao('Máy này chưa mở được hình 3D.'); return; }
+  veLai(); V3.nhin(); if (tab !== 'lenh') veThe();
 }
 const chup = () => JSON.stringify([b.canh, b.nhe, b.do, b.che || '', b.tham]);
 function ghi(cu) { lui.push(cu); if (lui.length > 60) lui.shift(); doi = 1; $('mLui').disabled = false; clearTimeout(hLuu); hLuu = setTimeout(luu, 900); }
 function luu() { clearTimeout(hLuu); if (!doi && b.id) return true; const id = K.catMap(b); if (!id) { bao(DAY); return false; } b.id = id; doi = 0; return true; }
 // áp một danh sách việc; nếu có món không đặt được thì báo
-function ap(L, giu) { const cu = chup(), r = lamViec(b, L); Object.assign(b, r.b); if (chup() !== cu) ghi(cu); if (!giu) chon = -1; V3?.ve(b, chon); veMon(); return r.bo; }
+function ap(L, giu) { const cu = chup(), r = lamViec(b, L); Object.assign(b, r.b); if (chup() !== cu) ghi(cu); if (!giu) chon = -1; ghep = null; veLai(); veMon(); return r.bo; }
+// khối xây bắt vào lưới nửa mét theo mép khối, nên xếp cạnh nhau là khít
+function luoi(o, x, z) { if (o.r % 90) return [x, z]; const d = o.r % 180 ? 1 : 0, f = (v, w) => Math.round((v - w / 2) * 2) / 2 + w / 2; return [f(x, o.s[d ? 2 : 0]), f(z, o.s[d ? 0 : 2])]; }
+function datNhom(q, keo) { // dời, xoay, phóng cả nhóm đang chọn; có món vướng thì cả nhóm đứng yên
+  const I = G.nhom(b, chon), L = G.bien(I.map(i => b.do[i]), q); if (!G.vua(L, b.kieu)) return false; const cu = chup(), r = lamViec(b, L.map((o, j) => ({ viec: 'sua', so: I[j], ...o }))); if (r.bo || r.b.do.length !== b.do.length) return false;
+  if (!keo || !keoTu) { ghi(cu); if (keo) keoTu = 1; } else { doi = 1; clearTimeout(hLuu); hLuu = setTimeout(luu, 900); } Object.assign(b, r.b); veLai(); return true;
+}
+// thêm một món tự ghép vào gần chỗ đang nhìn
+function themGhep(m) {
+  if (!G.hop(m, b)) return bao('Món này có đồ không dùng được ở kiểu game này.'); const day = la(b) ? CHOI.do : GIOI_HAN.do; if (b.do.length + m.do.length > day) return bao(`Món này có ${m.do.length} phần, map chỉ còn chỗ cho ${day - b.do.length} phần.`);
+  const R = G.rong(m), [nx, nz] = V3.giua(), T = []; if (la(b) && THE[b.the].luat(b.tham).san === 'vuc') { const B = b.do.filter(o => o.d === 'be').sort((p, q) => Math.hypot(p.x - nx, p.z - nz) - Math.hypot(q.x - nx, q.z - nz))[0]; if (B) T.push({ x: B.x, z: B.z + B.s[2] / 2 + R + 1.2, y: B.y }, { x: B.x, z: B.z - B.s[2] / 2 - R - 1.2, y: B.y }); }
+  for (let i = 0; i < 90; i++) { const a = i * 2.4, q = Math.sqrt(i) * 1.6; T.push({ x: (la(b) || ban(b) ? nx : 0) + Math.cos(a) * q, z: (la(b) || ban(b) ? nz : -4 - R) + Math.sin(a) * q * (ban(b) || la(b) ? 1 : .6), y: 0 }); }
+  const trong = p => b.do.every(o => DO[o.d].loai === 'duong' && o.d === 'duong' || Math.hypot(o.x - p.x, o.z - p.z) > R + (o.s ? Math.max(o.s[0], o.s[2]) / 2 : DO[o.d].r * o.t) * .9 || o.y > p.y + 6), hop = T.map(p => G.rai(m, b, { ...p, x: Math.round(p.x * 2) / 2, z: Math.round(p.z * 2) / 2 })).filter(L => G.vua(L, b.kieu)), p = hop.find(L => trong(G.tam(L))) || hop[0];
+  if (!p) return bao('Chưa tìm được chỗ đủ rộng cho món này.'); const n = b.do.length; if (ap(p.map(o => ({ viec: 'them', ...o })), 1)) bao('Map hết chỗ, có phần chưa đặt được.'); chon = Math.min(n, b.do.length - 1); veLai(); veMon(); return true;
+}
 let keoTu = null;
 function dat(i, o, keo) { // sửa một món; chỗ không hợp lệ thì giữ nguyên
   const cu = chup(), r = lamViec(b, [{ viec: 'sua', so: i, ...o }, ...(la(b) ? keoTheo(i, o) : [])]); if (r.bo || r.b.do.length !== b.do.length) return false; if (!keo || !keoTu) { ghi(cu); if (keo) keoTu = 1; } else { doi = 1; clearTimeout(hLuu); hLuu = setTimeout(luu, 900); }
-  Object.assign(b, r.b); V3.ve(b, chon); return true;
+  Object.assign(b, r.b); veLai(); return true;
 }
 // dời một cái bệ thì mọi món đang đứng trên bệ đi theo
 function keoTheo(i, o) {
@@ -182,6 +204,7 @@ function apHarry(viec, r, hetCo) { // áp việc rồi cho món mới hiện d�
   return { noi: noi + (bo ? ` Có ${bo} món hết chỗ nên mình chưa đặt được.` : ''), goi: r.goi, con: r.con, ...(moi !== cu ? { cu, moi } : {}) };
 }
 function lamNgayMap(cau, lenh) {
+  const mg = monTheoTen(cau); if (mg) return themGhep(mg) ? { noi: `Mình đặt ${mg.ten} vào rồi nè! Bạn kéo nó tới chỗ mình thích nhé.` } : { noi: 'Mình chưa đặt được món này vào map.' };
   const n = hieuNhanh(cau, b, dichDen(khoaDo()), 80); if (n?.lui) return { noi: luiMot() ? 'Mình bỏ rồi nè, trở lại như lúc nãy.' : 'Chưa có gì để bỏ cả.' };
   if (n) return apHarry(n.viec, n, 'Hết cỡ mất rồi!'); if (!lenh) return null; const viec = hieu(cau, b); if (viec.length && donGian(cau, viec)) { const r = apHarry(viec, { noi: 'Xong rồi nè! Thêm gì nữa không?' }); return r; }
   return !viec.length && donGian(cau) && /^(?:xoá|xóa|bỏ|dọn)(?![\p{L}])/iu.test(cau.normalize('NFC')) ? { noi: 'Mình tìm không thấy món đó trên map.' } : null;
@@ -214,39 +237,57 @@ function veThe() {
   } else if (tab === 'luatchoi') {
     const T = THE[b.the]; o.innerHTML = `<p class="mo">${T.ta}.</p>` + Object.entries(T.tham).map(([k, g]) => `<label>${g.ten}</label><div class="hang">${g.chon.map(([v, t]) => `<button data-ma="${k}" data-gt="${v}">${t}</button>`).join('')}</div>`).join(''); const nut = () => o.querySelectorAll('[data-ma]').forEach(x => x.setAttribute('aria-pressed', x.dataset.gt === String(b.tham[x.dataset.ma]))); nut();
     o.onclick = e => { const d = e.target.closest('button')?.dataset; if (tab !== 'luatchoi' || !d?.ma) return; ap([{ viec: 'luat', ma: d.ma, gt: d.gt }], 1); nut(); };
+  } else if (tab === 'khodo') {
+    o.onclick = null; moKhoDo(o, KD);
   } else if (tab === 'troi') {
     o.innerHTML = `<div class="luoi">${oCanh()}</div><label>Luật nhảy</label><div class="hang"><button data-n="0">Nhảy thường</button><button data-n="1">Nhảy cao như trên mặt trăng</button></div>`; const nut = () => o.querySelectorAll('[data-c],[data-n]').forEach(x => x.setAttribute('aria-pressed', x.dataset.c ? x.dataset.c === b.canh : +x.dataset.n === b.nhe)); nut();
     o.onclick = e => { const d = e.target.closest('button')?.dataset; if (tab !== 'troi' || !d) return; if (d.c) ap([{ viec: 'canh', canh: d.c }], 1); else if (d.n) ap([{ viec: 'nhe', bat: +d.n }], 1); nut(); };
   } else {
-    const L = Object.entries(DO).filter(([d, g]) => g.loai === tab && dung(d, b.kieu, b.che || '')); o.innerHTML = `${la(b) ? (GOI_CHOI[tab] ? `<p class="mo">${GOI_CHOI[tab]}</p>` : '') : ban(b) ? (tab === 'dua' ? '<p class="mo">Mốc đặt trước thì chạy qua trước. Chỉ tính một vạch đích, là vạch đặt sau cùng.</p>' : tab === 'nap' ? '<p class="mo">Ô vàng và ô hồng là chỗ hai đội đứng đầu hiệp, phải để trống.</p>' : '') : tab === 'san' ? '<p class="mo">Đồ trên sàn nằm giữa đường đấu: bục để đứng, lò xo bật lên cao, gai làm đau.</p>' : ''}<div class="luoi">${L.map(([d, g]) => `<button data-d="${d}"><img alt="" src="${V3?.anh(d) || ''}">${g.ten}</button>`).join('')}</div>`;
+    const L = Object.entries(DO).filter(([d, g]) => g.loai === tab && dung(d, b.kieu, b.che || '')); V3?.veAnh(L.map(([d]) => d)); o.innerHTML = `${la(b) || tab === 'vatlieu' ? (GOI_CHOI[tab] ? `<p class="mo">${GOI_CHOI[tab]}</p>` : '') : ban(b) ? (tab === 'dua' ? '<p class="mo">Mốc đặt trước thì chạy qua trước. Chỉ tính một vạch đích, là vạch đặt sau cùng.</p>' : tab === 'nap' ? '<p class="mo">Ô vàng và ô hồng là chỗ hai đội đứng đầu hiệp, phải để trống.</p>' : '') : tab === 'san' ? '<p class="mo">Đồ trên sàn nằm giữa đường đấu: bục để đứng, lò xo bật lên cao, gai làm đau.</p>' : ''}<div class="luoi">${L.map(([d, g]) => `<button data-d="${d}"><img alt="" src="${V3?.anh(d) || ''}">${g.ten}</button>`).join('')}</div>`;
     o.onclick = e => { const d = e.target.closest('button')?.dataset.d; if (d) themMon(d); };
   }
 }
-const GOI_CHOI = { duong: 'Kéo để dời, món đứng trên bệ sẽ đi theo. Bệ trôi chạy qua lại theo hướng mũi tên.', bay: 'Chạm vào bẫy là về cờ gần nhất, hoặc đứng hình một lát.', luat: 'Mỗi map một chỗ xuất phát và một cúp đích. Cờ để lưu chỗ hồi sinh.', dua: 'Phải chạy qua các cổng mốc theo đúng thứ tự đã đặt, rồi mới về vạch đích.' };
+// cho kho-do.js mượn mấy thứ của trang này
+const KD = { mo, dong, bao, esc, $, them: themGhep, anh: L => V3?.chupMon(L) || [], con: () => !$('map').hidden && tab === 'khodo', veThe: () => { if (tab === 'khodo') { const y = $('the').scrollLeft; veThe(); $('the').scrollLeft = y; } } };
+const GOI_CHOI = { vatlieu: 'Kéo ba nút tròn quanh khối để to nhỏ theo từng chiều. Khối băng thì trơn, khối nước bơi được.', maymoc: 'Món cùng màu dây thì nối với nhau: bấm nút đỏ là cửa đỏ mở. Món chưa nối với nút nào thì tự chạy.', duong: 'Kéo để dời, món đứng trên bệ sẽ đi theo. Bệ trôi chạy qua lại theo hướng mũi tên.', bay: 'Chạm vào bẫy là về cờ gần nhất, hoặc đứng hình một lát.', luat: 'Mỗi map một chỗ xuất phát và một cúp đích. Cờ để lưu chỗ hồi sinh.', dua: 'Phải chạy qua các cổng mốc theo đúng thứ tự đã đặt, rồi mới về vạch đích.' };
 function themMon(d) {
   const g = DO[d], n = b.do.length, day = la(b) ? CHOI.do : GIOI_HAN.do; if (n >= day) return bao(`Map đã đủ ${day} món. Xoá bớt rồi thêm nhé.`);
+  const ke = b.do[chon]; if (g.loai === 'vatlieu' && ke && DO[ke.d].loai === 'vatlieu' && G.nhom(b, chon).length < 2) { // khối mới nằm khít cạnh khối đang chọn
+    const a = ke.r * Math.PI / 180, w = ke.s[0] / 2 + g.s[0] / 2, k = Math.abs(ke.x + Math.cos(a) * w) > (ban(b) ? SUNG.x : la(b) ? CHOI.x : 14) - 1 ? -1 : 1; if (!ap([{ viec: 'them', d, y: ke.y, r: ke.r, x: ke.x + Math.cos(a) * w * k, z: ke.z - Math.sin(a) * w * k }], 1)) { chon = n; veLai(); veMon(); return; } }
   if (la(b)) { // đặt gần chỗ đang nhìn: bệ mới nằm cạnh bệ gần nhất, món khác nằm trên bệ gần nhất
     const [nx, nz] = V3.giua(), xa = q => Math.hypot(q.x - nx, q.z - nz); let p = null; for (let i = 0; i < 14; i++) { const q = datCho(b, d); if (!p || xa(q) < xa(p)) p = q; }
-    ap([{ viec: 'them', d, ...p }]); chon = b.do.findLastIndex(o => o.d === d); V3.ve(b, chon); veMon(); return;
+    ap([{ viec: 'them', d, ...p }]); chon = b.do.findLastIndex(o => o.d === d); if (d === 'cong') { const K = b.do.filter(o => o.d === 'cong'), k = [1, 2, 3, 4, 5, 6, 7, 8, 9].find(k => K.filter((o, i) => i < K.length - 1 && o.k === k).length < 2) || 1; dat(chon, { k }); if (K.filter(o => o.k === k).length < 2) bao('Đặt thêm một cổng nữa cùng màu để đi qua lại nhé.'); } veLai(); veMon(); return;
   }
   if (ban(b)) { // đặt gần chỗ đang nhìn, chỗ trống đầu tiên
     const [nx, nz] = V3.giua(), ca = g.s ? Math.max(g.s[0], g.s[2]) / 2 : g.r, trong = (x, z) => !b.do.some(o => Math.hypot(o.x - x, o.z - z) < ca + (o.s ? Math.max(o.s[0], o.s[2]) / 2 : DO[o.d].r * o.t) * .9); let p = [nx, nz];
     for (let i = 0; i < 60; i++) { const a = i * 2.4, q = Math.sqrt(i) * 1.5, x = nx + Math.cos(a) * q, z = nz + Math.sin(a) * q; if (Math.abs(x) < SUNG.x - ca && Math.abs(z) < SUNG.z - ca && !(Math.abs(x) + ca > SUNG.dau - SUNG.rx && Math.abs(z) - ca < SUNG.rz) && trong(x, z)) { p = [x, z]; break; } }
     if (g.che === 'dua') { const k = b.do.filter(o => o.d === 'moc').length; p = d === 'dich' ? [14, 0] : [-13 + k * 5 % 25, k % 2 ? 5 : -5]; } // rải dọc đường chạy, quay mặt về phía người chạy tới
-    ap([{ viec: 'them', d, x: p[0], z: p[1], ...(g.che === 'dua' ? { r: 90 } : {}) }]); chon = b.do.length - 1; V3.ve(b, chon); veMon(); return;
+    ap([{ viec: 'them', d, x: p[0], z: p[1], ...(g.che === 'dua' ? { r: 90 } : {}) }]); chon = b.do.length - 1; veLai(); veMon(); return;
   }
   const chodat = d === 'buc' ? [0, -2.4, 2.4, -1.2, 1.2] : g.san ? [0, -3, 3, .9] : [[0, -4], [-4, -4], [4, -4], [-7, -5], [7, -5], [-2, -6.5], [2, -6.5], [-5.5, 0], [5.5, 0], [-9, -2], [9, -2], [0, -9]];
-  for (const c of chodat) { const [x, z] = g.san ? [c, 0] : c; if (!g.san && b.do.some(o => !DO[o.d].san && Math.hypot(o.x - x, o.z - z) < (DO[o.d].r * o.t + g.r) * .8)) continue; const cu = b.do.length; if (!lamViec(b, [{ viec: 'them', d, x, z }]).bo) { ap([{ viec: 'them', d, x, z }]); chon = cu; V3.ve(b, chon); veMon(); return; } }
+  for (const c of chodat) { const [x, z] = g.san ? [c, 0] : c; if (!g.san && b.do.some(o => !DO[o.d].san && Math.hypot(o.x - x, o.z - z) < (DO[o.d].r * o.t + g.r) * .8)) continue; const cu = b.do.length; if (!lamViec(b, [{ viec: 'them', d, x, z }]).bo) { ap([{ viec: 'them', d, x, z }]); chon = cu; veLai(); veMon(); return; } }
   if (g.san) return bao(d === 'buc' ? 'Sàn hết chỗ cho bục rồi.' : 'Sàn hết chỗ rồi. Xoá bớt bục hoặc gai nhé.');
-  const a = n * 2.4; ap([{ viec: 'them', d, x: Math.cos(a) * 9, z: -Math.abs(Math.sin(a)) * 9 - 2 }]); chon = b.do.length - 1; V3.ve(b, chon); veMon();
+  const a = n * 2.4; ap([{ viec: 'them', d, x: Math.cos(a) * 9, z: -Math.abs(Math.sin(a)) * 9 - 2 }]); chon = b.do.length - 1; veLai(); veMon();
 }
 const BANGMAU = ['#e8344a', '#fb8500', '#ffd23f', '#3fae62', '#2b86f5', '#8d4fe0', '#ff6fb0', '#ffffff', '#8a5a36', '#2b2833'];
 function veMon(mau) {
+  if (ghep) { $('mon').hidden = false; $('mon').innerHTML = `<span>${ghep.size ? `Đang chọn ${ghep.size} món` : 'Chạm vào từng món để chọn'}</span><button class="chinh" data-k="ghepxong" ${ghep.size > 1 ? '' : 'disabled'}>Ghép lại</button><button data-k="ghepthoi">Thôi</button>`; return; }
   const o = b?.do[chon]; $('mon').hidden = !o; if (!o) return; const g = DO[o.d], nut = (k, t, c = '') => `<button data-k="${k}" class="${c}">${t}</button>`;
-  $('mon').innerHTML = mau ? `<i>${BANGMAU.map(c => `<button data-m="${c}" style="--c:${c}" aria-label="Màu ${c}"></button>`).join('')}</i>` + nut('xong', 'Xong') : (o.d === 'loxo' && !la(b) || o.d === 'gai' && !la(b) ? '' : (ban(b) || la(b)) && o.s ? nut('dai', 'Dài ra') + nut('ngan', 'Ngắn lại') + nut('cao', 'Cao lên') + nut('thap', 'Thấp xuống') + nut('day', 'Dày lên') + nut('mong', 'Mỏng đi') : nut('to', 'To ra') + nut('nho', 'Nhỏ lại')) + (o.d === 'buc' && !ban(b) && !la(b) ? nut('cao', 'Cao lên') + nut('thap', 'Thấp xuống') : '') + (la(b) && o.q !== undefined ? nut('xaq', 'Trôi xa hơn') + nut('ganq', 'Trôi ngắn lại') : '') + (la(b) && o.v ? nut('nhanh', 'Nhanh hơn') + nut('cham', 'Chậm lại') : '') + (g.san && !la(b) && !(ban(b) && o.d === 'buc') ? '' : nut('xoay', 'Xoay') + nut('len', 'Nâng lên') + nut('xuong', 'Hạ xuống')) + nut('mau', 'Màu') + nut('them', 'Thêm cái nữa') + nut('xoa', 'Xoá', 'do');
+  if (mau === 'day') { $('mon').innerHTML = `<i>${NHAN.map(([c, t], i) => `<button data-nhan="${i + 1}" style="--c:${c}" aria-pressed="${o.k === i + 1}" aria-label="Dây ${t}"></button>`).join('')}</i>` + `<button data-nhan="0" aria-pressed="${!o.k}">Không nối</button>` + nut('xong', 'Xong'); return; }
+  if (G.nhom(b, chon).length > 1) { $('mon').innerHTML = nut('luumon', 'Lưu thành món', 'chinh') + nut('xoay', 'Xoay') + nut('to', 'To ra') + nut('nho', 'Nhỏ lại') + nut('len', 'Nâng lên') + nut('xuong', 'Hạ xuống') + nut('them', 'Thêm cái nữa') + nut('tach', 'Tách rời') + nut('xoa', 'Xoá', 'do'); return; }
+  const day = g.day && la(b) ? `<button data-k="day">Dây nối <b class="cham" style="--c:${NHAN[o.k - 1]?.[0] || '#fff'}"></b></button>` : '', xay = g.loai === 'vatlieu' ? nut('chong', 'Chồng lên') : '';
+  $('mon').innerHTML = mau ? `<i>${BANGMAU.map(c => `<button data-m="${c}" style="--c:${c}" aria-label="Màu ${c}"></button>`).join('')}</i>` + nut('xong', 'Xong') : day + xay + (o.d === 'loxo' && !la(b) || o.d === 'gai' && !la(b) ? '' : (ban(b) || la(b)) && o.s ? nut('dai', 'Dài ra') + nut('ngan', 'Ngắn lại') + nut('cao', 'Cao lên') + nut('thap', 'Thấp xuống') + nut('day', 'Dày lên') + nut('mong', 'Mỏng đi') : nut('to', 'To ra') + nut('nho', 'Nhỏ lại')) + (o.d === 'buc' && !ban(b) && !la(b) ? nut('cao', 'Cao lên') + nut('thap', 'Thấp xuống') : '') + (la(b) && o.q !== undefined ? nut('xaq', 'Trôi xa hơn') + nut('ganq', 'Trôi ngắn lại') : '') + (la(b) && o.v ? nut('nhanh', 'Nhanh hơn') + nut('cham', 'Chậm lại') : '') + (g.san && !la(b) && !(ban(b) && o.d === 'buc') ? '' : nut('xoay', 'Xoay') + nut('len', 'Nâng lên') + nut('xuong', 'Hạ xuống')) + nut('mau', 'Màu') + nut('them', 'Thêm cái nữa') + nut('ghep', 'Ghép với món khác') + nut('xoa', 'Xoá', 'do');
 }
 $('mon').onclick = e => {
-  const d = e.target.closest('button')?.dataset, o = b.do[chon]; if (!d || !o) return; if (d.m) { dat(chon, { m: d.m }); return; }
+  const d = e.target.closest('button')?.dataset, o = b.do[chon]; if (!d || !o && !ghep) return; if (d.m) { dat(chon, { m: d.m }); return; } if (d.nhan) { dat(chon, { k: +d.nhan }); veMon('day'); return; }
+  if (d.k === 'ghepthoi') { ghep = null; veLai(); return veMon(); }
+  if (d.k === 'ghepxong') { const g = G.soMoi(b), I = [...ghep].filter(i => b.do[i]); ghep = null; if (!g) return bao('Map có nhiều nhóm quá rồi.'); ap(I.map(so => ({ viec: 'sua', so, g })), 1); chon = I[0]; veLai(); veMon(); return bao('Ghép xong! Giờ kéo là cả nhóm đi cùng. Bấm Lưu thành món để dùng lại.'); }
+  if (d.k === 'ghep') { ghep = new Set([chon]); veLai(); return veMon(); } if (d.k === 'day') return veMon('day');
+  if (G.nhom(b, chon).length > 1) { const I = G.nhom(b, chon), M = I.map(i => b.do[i]), het = ok => { if (!ok) bao('Hết chỗ hoặc hết cỡ rồi.'); };
+    switch (d.k) {
+      case 'xoay': het(datNhom({ xoay: ban(b) ? 90 : la(b) ? 45 : 30 })); break; case 'to': het(datNhom({ phong: 1.25 })); break; case 'nho': het(datNhom({ phong: .8 })); break; case 'len': het(datNhom({ y: .5 })); break; case 'xuong': { const t = G.tam(M).y; het(t > 0 && datNhom({ y: -Math.min(.5, t) })); break; }
+      case 'tach': ap(I.map(so => ({ viec: 'sua', so, g: 0 })), 1); veLai(); veMon(); bao('Đã tách ra từng món.'); break; case 'xoa': ap(I.map(so => ({ viec: 'xoa', so }))); break; case 'them': { const m = G.gom(M, 'Món'); if (m) themGhep(m); break; } case 'luumon': luuMon(M, KD); break;
+    } return; }
   const z = v => (o.s ? { s: o.d === 'buc' ? [o.s[0] * v, o.s[1], o.s[2]] : o.s.map(x => x * v) } : { t: o.t * v }), cs = (i, v) => ({ s: o.s.map((x, j) => j === i ? x + v : x) }), thu = q => { const cu = chup(); if (!dat(chon, q) || chup() === cu) bao('Hết cỡ rồi.'); };
   switch (d.k) {
     case 'to': thu(z(1.25)); break; case 'nho': thu(z(.8)); break; case 'dai': thu(cs(0, .6)); break; case 'ngan': thu(cs(0, -.6)); break; case 'day': thu(cs(2, .4)); break; case 'mong': thu(cs(2, -.4)); break;
@@ -254,19 +295,20 @@ $('mon').onclick = e => {
     case 'cao': thu(ban(b) || la(b) ? cs(1, .3) : { s: [o.s[0], o.s[1] + .2, 1.6] }); break; case 'thap': thu(ban(b) || la(b) ? cs(1, -.3) : { s: [o.s[0], o.s[1] - .2, 1.6] }); break;
     case 'xoay': dat(chon, { r: (o.r + (ban(b) ? 90 : la(b) ? 45 : 30)) % 360 }); break; case 'len': thu({ y: o.y + .4 }); break; case 'xuong': thu({ y: o.y - .4 }); break; case 'mau': veMon(1); break; case 'xong': veMon(); break;
     case 'xoa': ap([{ viec: 'xoa', so: chon }]); break;
-    case 'them': if (la(b)) { const n = b.do.length, a = o.r * Math.PI / 180, w = o.s ? o.s[0] + (DO[o.d].loai === 'duong' ? 1.5 : .3) : DO[o.d].r * 2 * o.t + .2, k = Math.abs(o.x + Math.cos(a) * w) > CHOI.x || Math.abs(o.z - Math.sin(a) * w) > CHOI.z ? -1 : 1; if (DO[o.d].mot) { bao('Mỗi map chỉ có một cái này.'); break; } if (ap([{ viec: 'them', ...o, x: o.x + Math.cos(a) * w * k, z: o.z - Math.sin(a) * w * k }], 1)) bao(`Map đã đủ ${CHOI.do} món.`); else { chon = n; V3.ve(b, chon); veMon(); } break; }
-      if (ban(b)) { const n = b.do.length, w = (o.s ? (o.r % 180 ? o.s[2] : o.s[0]) : DO[o.d].r * 2 * o.t) + .3, bo = ap([{ viec: 'them', ...o, x: o.x + w * (o.x + w * 1.5 > SUNG.dau - SUNG.rx ? -1 : 1) }], 1); if (bo) bao('Map đã đủ 80 món.'); else { chon = n; V3.ve(b, chon); veMon(); } break; } else { const n = b.do.length, bo = ap([{ viec: 'them', ...o, x: o.x + (DO[o.d].san ? 1.2 : DO[o.d].r * o.t * 1.6 * (o.x > 8 ? -1 : 1)) }], 1); if (bo) bao('Hết chỗ rồi.'); else { chon = n; V3.ve(b, chon); veMon(); } }
+    case 'chong': { const n = b.do.length; if (ap([{ viec: 'them', ...o, y: o.y + o.s[1] }], 1)) bao('Map hết chỗ rồi.'); else { chon = n; veLai(); veMon(); } break; }
+    case 'them': if (la(b)) { const n = b.do.length, a = o.r * Math.PI / 180, w = o.s ? o.s[0] + (DO[o.d].loai === 'duong' ? 1.5 : DO[o.d].loai === 'vatlieu' ? 0 : .3) : DO[o.d].r * 2 * o.t + .2, k = Math.abs(o.x + Math.cos(a) * w) > CHOI.x || Math.abs(o.z - Math.sin(a) * w) > CHOI.z ? -1 : 1; if (DO[o.d].mot) { bao('Mỗi map chỉ có một cái này.'); break; } if (ap([{ viec: 'them', ...o, x: o.x + Math.cos(a) * w * k, z: o.z - Math.sin(a) * w * k }], 1)) bao(`Map đã đủ ${CHOI.do} món.`); else { chon = n; veLai(); veMon(); } break; }
+      if (ban(b)) { const n = b.do.length, w = (o.s ? (o.r % 180 ? o.s[2] : o.s[0]) : DO[o.d].r * 2 * o.t) + .3, bo = ap([{ viec: 'them', ...o, x: o.x + w * (o.x + w * 1.5 > SUNG.dau - SUNG.rx ? -1 : 1) }], 1); if (bo) bao('Map đã đủ 80 món.'); else { chon = n; veLai(); veMon(); } break; } else { const n = b.do.length, bo = ap([{ viec: 'them', ...o, x: o.x + (DO[o.d].san ? 1.2 : DO[o.d].r * o.t * 1.6 * (o.x > 8 ? -1 : 1)) }], 1); if (bo) bao('Hết chỗ rồi.'); else { chon = n; veLai(); veMon(); } }
   }
 };
 $('the').onclick = e => { const t = e.target.closest('button')?.dataset.t; if (t) { tab = t; veThe(); } };
 $('mTen').oninput = () => { b.ten = $('mTen').value.trim() || 'Map mới'; doi = 1; clearTimeout(hLuu); hLuu = setTimeout(luu, 900); };
-function luiMot() { const c = lui.pop(); if (!c) return false; [b.canh, b.nhe, b.do, b.che, b.tham] = JSON.parse(c); if (!the3().some(([k]) => k === tab)) tab = 'luat'; chon = -1; doi = 1; luu(); V3?.ve(b, chon); veMon(); $('mLui').disabled = !lui.length; if (tab === 'troi' || tab === 'luat' || tab === 'luatchoi') veThe(); return true; }
+function luiMot() { const c = lui.pop(); if (!c) return false; [b.canh, b.nhe, b.do, b.che, b.tham] = JSON.parse(c); if (!the3().some(([k]) => k === tab)) tab = 'luat'; chon = -1; ghep = null; doi = 1; luu(); veLai(); veMon(); $('mLui').disabled = !lui.length; if (tab === 'troi' || tab === 'luat' || tab === 'luatchoi') veThe(); return true; }
 $('mLui').onclick = luiMot;
 const chot = () => { b.bia = V3?.bia() || b.bia || ''; doi = 1; return luu(); };
 $('mXong').onclick = () => { if (chot()) { veNha(); bao('Đã lưu.'); } }; $('mThu').onclick = () => {
   const di = () => { if (chot()) choi(la(b) ? 'choi' : ban(b) ? 'sung' : 'thu', b.id); }; if (!la(b)) return di(); if (!b.do.length) return bao('Map còn trống. Nhờ Harry dựng nền trước nhé.');
   const k = soat(b); if (k.ok) return di(); // đường bị đứt hoặc thiếu đích thì hỏi trước, Harry nối giúp không tốn lượt
-  if (k.dut) { chon = k.dut[1]; V3?.ve(b, chon); veMon(); }
+  if (k.dut) { chon = k.dut[1]; veLai(); veMon(); }
   mo(`<h2>Khoan đã nè</h2><p>${k.thieu.includes('dich') ? 'Map chưa có cúp đích nên chưa thắng được.' : k.thieu.length ? 'Map chưa có chỗ xuất phát.' : k.treo !== undefined ? 'Chỗ xuất phát hoặc cúp đích đang lơ lửng, chưa có bệ đỡ.' : 'Đường đi bị đứt: có bệ xa quá, nhảy không tới được.'}</p><button class="chinh" data-noi>Nhờ Harry sửa giúp</button><button class="phu" data-cu>Cứ chơi thử</button><button class="phu" data-dong>Để mình tự sửa</button>`);
   $('bang').querySelector('[data-noi]').onclick = () => { dong(); ap([{ viec: 'nen', do: noiDuong(b), canh: b.canh, tham: b.tham }]); bao(soat(b).ok ? 'Harry nối xong rồi, bấm Chơi thử nhé.' : 'Chỗ này khó quá, bạn dời bệ lại gần nhau giúp mình.'); }; $('bang').querySelector('[data-cu]').onclick = () => { dong(); di(); };
 };
@@ -317,5 +359,6 @@ $('ai').addEventListener('click', e => {
   else if ('mat' in d) { mo(`<h2>Chọn đối thủ</h2><div class="luoi">${VO_SI.map(([id]) => `<button data-vs="${id}"><canvas data-v="${id}"></canvas>${esc(tenVS(id))}</button>`).join('')}</div>`); veMat($('bang')); $('bang').firstElementChild.onclick = ev => { const v = ev.target.closest('button')?.dataset.vs; if (v) { L[i].doi = v; luuAi(); dong(); veAi(); } }; }
 });
 
-const m = /^#sua-([a-z0-9]{1,40})$/i.exec(location.hash); if (m) sua(m[1]); else { const t = location.hash === '#tao-sung'; veNha(); if (t) taoMoi('sung'); }
+const lk = /^#mon-(TCM1\.[\w-]+)$/.exec(location.hash); if (lk) { veNha(); import('./kho-do.js').then(k => k.nhanMon(lk[1], KD)); }
+else { const m = /^#sua-([a-z0-9]{1,40})$/i.exec(location.hash); if (m) sua(m[1]); else { const t = location.hash === '#tao-sung'; veNha(); if (t) taoMoi('sung'); } }
 window.xuong = { get b() { return b; }, get V3() { return V3; } }; // để kiểm tra

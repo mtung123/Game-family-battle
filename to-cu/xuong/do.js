@@ -4,7 +4,7 @@
 // Món: { d: mã, x, y, z (mét), t: cỡ, r: độ xoay, m: '#màu', s: [rộng, cao, dày] cho khối cơ bản và bục }
 import { kiemMap } from '../js/map.js';
 
-import { DO, CANH, CHE, khoiCua, dung, sachDsSung, sachMonSung, sachDsChoi, sachMonChoi } from './mon.js';
+import { DO, CANH, CHE, khoiCua, giuNhom, dung, sachDsSung, sachMonSung, sachDsChoi, sachMonChoi } from './mon.js';
 import { THE, laThe, sachTham } from './the.js';
 export * from './mon.js';
 export const GIOI_HAN = { do: 80, x: 14, z: 14 };
@@ -25,7 +25,7 @@ export function sachMon(o, kieu) {
     const b = (g.s ? Math.max(r.s[0], r.s[2]) / 2 : g.r * r.t), le = 1 + b;
     if (Math.abs(r.x) < SAN_X + .6 + b && Math.abs(r.z) < le) r.z = tr(r.z > 0 ? le : -le);
   }
-  return r;
+  return giuNhom(o, r);
 }
 // Bục xếp trước, cách nhau một quãng để còn chỗ leo. Lò xo và bẫy gai được đẩy tới chỗ trống gần nhất trên sàn,
 // tránh bục và tránh hai chỗ võ sĩ đứng đầu hiệp. Không còn chỗ thì bỏ. Thứ tự trong danh sách giữ nguyên.

@@ -13,6 +13,8 @@ Trang tĩnh, không cần bước build. Mở bằng một máy chủ web bất 
 - `choi/`: khung chơi chung cho các kiểu game chạy nhảy (map `kieu: "choi"`, kiểu cụ thể ở `luat.the`). `tran.js` là luật và va chạm, không dính hình nên chạy thử được bằng Node; `canh.js` vẽ 3D; `phong.js` chơi chung qua mạng; `choi.js` là màn hình và nút bấm.
 - `xuong/the.js`: danh sách kiểu game chạy trên `choi/`. Thêm kiểu mới là thêm một mục trong `THE` (tên, luật, nút chỉnh, câu Harry hỏi, hàm dựng nền), rồi thêm lá vào `CAY` trong `xuong/hoi.js`. Món mới thì thêm vào `xuong/mon.js` và chép sang `may-chu/src/do-lap.js` để AI biết.
 - `xuong/mon.js` dùng chung cho võ đài, sân súng và `choi/`: sửa một món là cả ba đổi theo.
+- `xuong/mon-ghep.js`, `xuong/kho-do.js`: món tự ghép. Nhiều món gom thành một, cất trong hồ sơ (`mon`), gửi bằng mã `TCM1.` hoặc link `#mon-…`, hoặc đưa vào kho của tổ (`may-chu/src/kho-do.js`). Đặt vào map thì bung thành món thường có chung số nhóm `g`, nên trò chơi không cần biết món ghép.
+- Chất liệu của khối xây (`cl`) vẽ bằng mã trong `xuong/dung.js`. Dây nối là nhãn `k` 1 tới 9, màu ở `NHAN` trong `mon.js`.
 
 Trang công khai: chỉ dùng biệt danh, không ghi tên thật của ai vào mã, chú thích hay dữ liệu.
 
