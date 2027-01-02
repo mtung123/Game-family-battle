@@ -5,7 +5,7 @@ import { tenSach } from './ho-so.js';
 import { TRO } from './kho.js';
 const IM = 9000, NHIP = 2500, DONG = 24;
 export const CAU = ['Chào!', 'Chơi cùng nhé!', 'Theo mình nè', 'Đợi mình xíu', 'Hay quá!', 'Hihi', 'Cảm ơn nha', 'Tạm biệt!', 'Cho mình chơi với!', 'Ai rảnh không?', 'Vào phòng mình nhé', 'Chờ mình với', 'Giỏi ghê!', 'Chúc mừng nha!', 'Chơi lại nhé?', 'Mình thua rồi, hu hu', 'Không sao đâu', 'Xin lỗi nha', 'Mình đi ăn cơm đây', 'Mai chơi tiếp nhé'];
-export const CHI = [['vay', 'Vẫy tay'], ['mung', 'Mừng'], ['nhay', 'Nhảy múa']];
+export const CHI = [['vay', 'Vẫy tay'], ['mung', 'Mừng'], ['nhay', 'Nhảy múa'], ['dap', 'Đập tay']];
 const rid = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => (b % 36).toString(36)).join('');
 export const nhom = { ban: new Map(), tram: 0, ma: '', doi: () => {}, coTin: () => {} };
 const ta = { i: rid(), k: '', a: null, p: [0, 0, 0, 0, 0], s: '', r: '', h: null, o: [0, 0], c: 0, vao: Date.now() };

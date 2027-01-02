@@ -66,3 +66,6 @@ a.lk{display:block;text-align:center;background:var(--vang);color:#3b2500;font-w
 .vl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.vl i{font-style:normal;color:var(--mo);font-size:14px}.vl button{padding:4px 12px;font-size:15px}
 .cn{display:flex;gap:6px;margin:8px 0;flex:none}.cn button{flex:1;padding:4px 6px;font-size:15px;white-space:nowrap}#cNgan{flex:none;max-height:38%;overflow-y:auto;border-top:2px solid var(--nen);padding-top:8px;margin-top:6px;display:grid;gap:6px;grid-template-columns:1fr 1fr}#cNgan.dan{grid-template-columns:repeat(4,1fr)}#cNgan.dan button{padding:4px;background:none}#cNgan.dan svg{width:100%;max-width:84px}#cNgan.chan{grid-template-columns:1fr}
 #cGui{display:flex;gap:8px;flex:none}#cGui input{flex:1}#cGui button{flex:none}
+
+/* game của tổ */
+.tim{display:inline-flex;align-items:center;gap:5px}.tim svg{width:18px;height:18px;fill:#e63956;flex:none}button.tim{justify-content:center}button.tim[aria-pressed=true] svg{fill:#ff8fa3}.tao svg{fill:#3b2500}

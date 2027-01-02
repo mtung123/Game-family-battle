@@ -64,7 +64,9 @@ function buoc(dt) {
 }
 // câu nói và động tác của mình
 export const dien = c => { toi.cu = { c, at: Date.now() }; };
-const theCua = (o, di, khong, t) => { const q = o.cu && Date.now() - o.cu.at < 2600 && o.cu.c >= CAU.length ? CHI[o.cu.c - CAU.length][0] : o.cu && o.cu.c === 0 && Date.now() - o.cu.at < 1600 ? 'vay' : ''; return khong ? { l: 4, aF: [60, 40], aB: [-40, 30], lF: [46, -70], lB: [6, -50] } : di ? THE.di(t) : q ? THE[q](t) : THE.dung(t); };
+// đập tay: hai bạn đứng gần, cùng bấm trong 12 giây thì nghe tiếng Bốp
+const DAP = CAU.length + CHI.findIndex(c => c[0] === 'dap'), dangDap = o => o.cu?.c === DAP && Date.now() - o.cu.at < 12000;
+const theCua = (o, di, khong, t) => { if (dangDap(o) && !khong && !di) return THE.dap(t); const q = o.cu && Date.now() - o.cu.at < 2600 && o.cu.c >= CAU.length ? CHI[o.cu.c - CAU.length][0] : o.cu && o.cu.c === 0 && Date.now() - o.cu.at < 1600 ? 'vay' : ''; return khong ? { l: 4, aF: [60, 40], aB: [-40, 30], lF: [46, -70], lB: [6, -50] } : di ? THE.di(t) : q ? THE[q](t) : THE.dung(t); };
 function ve1(o, x, y, z, yaw, di, khong, t, dt) {
   const P = o.P; if (!P) return; o.dang = pha(o.dang, theCua(o, di, khong, t + (o.lech || 0)), Math.min(1, dt * 13)); P.pose(o.dang, {}); P.root.position.set(x, y, z); P.root.rotation.y = yaw;
   const vui = o.cu && Date.now() - o.cu.at < 2600; P.setMood(vui ? 'win' : 'calm'); const n = (t + (o.lech || 0)) % 3.7 < .12; if (n !== !!P.nh) { P.nh = n; P.blink?.(n); }
@@ -73,7 +75,7 @@ function ve1(o, x, y, z, yaw, di, khong, t, dt) {
 const lop = $('ten'), v3 = new T.Vector3();
 function nhan(o, ten, x, y, z, w, h) {
   if (!o.nhan) { o.nhan = document.createElement('div'); o.nhan.append(document.createElement('q'), document.createElement('b')); o.nhan.firstChild.hidden = true; lop.append(o.nhan); }
-  const [q, b] = o.nhan.children; if (b.textContent !== ten) b.textContent = ten; const noi = o.cu && o.cu.c < CAU.length && Date.now() - o.cu.at < 4000 ? CAU[o.cu.c] : ''; if (q.textContent !== noi) { q.textContent = noi; q.hidden = !noi; }
+  const [q, b] = o.nhan.children; if (b.textContent !== ten) b.textContent = ten; const noi = o.cu && o.cu.c < CAU.length && Date.now() - o.cu.at < 4000 ? CAU[o.cu.c] : Date.now() - (o.bop || 0) < 2500 ? 'Bốp!' : dangDap(o) ? 'Đập tay nào!' : ''; if (q.textContent !== noi) { q.textContent = noi; q.hidden = !noi; }
   v3.set(x, y, z).project(cam); const an = v3.z > 1 || sanh.soi; o.nhan.hidden = an; if (!an) o.nhan.style.transform = `translate(${((v3.x + 1) / 2 * w).toFixed(1)}px,${((1 - v3.y) / 2 * h).toFixed(1)}px) translate(-50%,-100%)`;
 }
 export const bien1 = { ten: '', lech: [0, 0] };
@@ -85,7 +87,7 @@ function banBe(t, dt, w, h) {
     let o = nguoi.get(b.i); if (!o) nguoi.set(b.i, o = { x: b.p[0], y: b.p[1], z: b.p[2], yaw: b.p[3], P: null, key: '', lech: Math.random() * 3 });
     if (o.key !== b.ak && !dung) { dung = true; try { const P = dungNguoi(b.a, .5); bo(o); o.P = P; canh.add(P.root); } catch (e) { console.error(e); } o.key = b.ak; } // mỗi khung hình dựng nhiều nhất một người
     const k = Math.min(1, dt * 8); if (Math.hypot(b.p[0] - o.x, b.p[2] - o.z) > 8) { o.x = b.p[0]; o.z = b.p[2]; o.y = b.p[1]; } const dx = b.p[0] - o.x, dz = b.p[2] - o.z; o.x += dx * k; o.z += dz * k; o.y += (b.p[1] - o.y) * k; o.yaw += goc(b.p[3] - o.yaw) * k;
-    if (b.noi) { o.cu = b.noi; b.noi = null; } const ngoai = !!b.s; if (o.P) o.P.root.visible = !ngoai;
+    if (b.noi) { o.cu = b.noi; b.noi = null; } if (!b.s && dangDap(o) && dangDap(toi) && Math.hypot(o.x - toi.x, o.z - toi.z) < 3) { o.bop = toi.bop = Date.now(); o.cu.at = toi.cu.at = Date.now(); o.cu.c = toi.cu.c = CAU.length + 1; } const ngoai = !!b.s; if (o.P) o.P.root.visible = !ngoai;
     if (ngoai) { if (o.nhan) o.nhan.hidden = true; continue; }
     ve1(o, o.x, o.y, o.z, o.yaw, b.p[4] || Math.hypot(dx, dz) > .15, false, t, dt); nhan(o, b.k, o.x, o.y + (o.P?.cao || 1.6) + .15, o.z, w, h);
   }

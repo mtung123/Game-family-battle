@@ -35,3 +35,4 @@ Máy chủ là một Cloudflare Worker lưu trong D1. `js/may-chu.js` có hằng
 - Tin nhắn không gọi AI. Chỗ bị che không được lưu. Tin tự xoá sau 30 ngày (`HAN`), dọn mỗi khi có người mở khung chat hoặc gửi tin; tin quá hạn không bao giờ được trả về.
 - Sửa bộ lọc ở `loc.js`: từ có dấu để ở `CO_DAU`, từ không dấu dễ trùng với từ hiền thì để theo cụm ở `KHONG_DAU`.
 - `ta.c` trong `js/nhom.js` chỉ nhắc máy bạn hỏi lại máy chủ, không chứa nội dung tin.
+- Game của tổ (`js/game-to.js`, `may-chu/src/kho-to.js`): đưa game lên, thả tim, khen bằng câu có sẵn. Cùng kho này giữ món tự ghép (`loai: 'do'`), có trường `cho` để tặng riêng một bạn. Ai chưa được cho vào nhắn tin thì không đọc được kho.
