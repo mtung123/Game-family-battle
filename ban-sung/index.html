@@ -251,7 +251,7 @@ body.front #cross{display:none}
     <p id="info"></p>
     <div class="foot">
       <div><div class="lbl">Độ khó</div>
-        <div class="row" id="diffs"><button class="chip" data-d="0">Dễ</button><button class="chip" data-d="1">Vừa</button><button class="chip" data-d="2">Khó</button></div></div>
+        <div class="row" id="diffs"><button class="chip" data-d="3">Noob</button><button class="chip" data-d="0">Dễ</button><button class="chip" data-d="1">Vừa</button><button class="chip" data-d="2">Khó</button></div></div>
       <div><div class="lbl">Tập với rô-bốt</div>
         <div class="row" id="modes"><button class="chip" data-n="1">1v1</button><button class="chip" data-n="2">2v2</button><button class="chip" data-n="3">3v3</button><button class="chip" data-n="4">4v4</button><button class="chip" data-n="5">5v5</button></div></div>
       <div><div class="lbl">Tự bắn khi ngắm trúng</div>
@@ -455,6 +455,8 @@ W.sniper.desc='Bắn rất xa, trúng đầu thì đau gấp bội';
 W.minigun.name='Minigun'; Object.assign(W.minigun,{mag:180, rate:30, desc:'Quay nòng một chút rồi xả đạn siêu nhanh, băng 180 viên'});
 const soXu = n => String(n).replace(/\B(?=(\d{3})+$)/g,'.');
 const STARTER = ['rifle','pistol','sword','medkit'];
+// chế độ Noob: cả trận thắng chỉ được 50 xu, từng hiệp không có xu
+const roundPay=w=>DIFF[pref.d].noob?0:w?PAY.roundWin:PAY.roundLose, xuText=n=>n?` · +${n} xu`:'';
 const PAY = {roundWin:25, roundLose:5, matchWin:1500, matchLose:20};
 const bank = {coins:0, owned:STARTER.slice()};
 function applyBank(o){ if(!o) return; if(Number.isInteger(o.coins) && o.coins>=0) bank.coins=Math.min(o.coins,999999); if(Array.isArray(o.owned)) bank.owned=[...new Set([...STARTER,...o.owned.filter(id=>id in PRICE)])]; }
@@ -510,7 +512,11 @@ const DIFF = [
   {hit:0.26, react:0.75, turn:5, jump:0.2, util:0.5, dmg:0.45, hp:1000},
   {hit:0.4, react:0.45, turn:7, jump:0.35, util:0.8, dmg:0.65, hp:1000},
   {hit:0.54, react:0.28, turn:10, jump:0.5, util:1, dmg:0.85, hp:1000},
+  {hit:0.13, react:1.1, turn:3, jump:0.1, util:0.35, dmg:0.6, hp:100, noob:true},
 ];
+const OLD_KIT=['rifle','shotgun','sniper','bazooka','bow','pistol','sling','grenade','smoke','sword','hammer','knife','axe','medkit','shield','potion'];
+const botCan=l=>l.filter(id=>DIFF[pref.d].noob?OLD_KIT.includes(id):!SPECIAL.includes(id));
+const winPay=()=>!NET && DIFF[pref.d].noob?50:PAY.matchWin;
 
 // ================= saved choices =================
 const pref = {g:0, fb:3, v:0, m:0, d:1, a:true, n:1, load:['rifle','pistol','sword','medkit']};
@@ -1121,7 +1127,7 @@ function setupTeams(n){
   bots=[B];
   for(let i=1;i<n;i++) bots.push(makeBot(1));
   for(let i=1;i<n;i++) bots.push(makeBot(0));
-  bots.forEach(b=>{ b.load=SLOTS.map(l=>{ l=l.filter(id=>!SPECIAL.includes(id)); return l[Math.floor(Math.random()*l.length)]; }); b.cur=0; b.gunId=''; b.maxHp=diff().hp||100; });
+  bots.forEach(b=>{ b.load=SLOTS.map(l=>{ l=botCan(l); return l[Math.floor(Math.random()*l.length)]; }); b.cur=0; b.gunId=''; b.maxHp=diff().hp||100; });
 }
 
 // ================= physics =================
@@ -1475,7 +1481,7 @@ function ffPlace(f,[x,z]){
 function ffStart(){                              // chơi với rô-bốt
   const n=pref.fb; buildMap(pref.m); mode=1; P.load=pref.load.slice(); setupTeams(1);
   for(let i=1;i<n;i++) bots.push(makeBot(1));
-  bots.forEach((b,i)=>{ b.team=i+1; b.name='Rô-bốt '+FF_NAME[i]; b.maxHp=DIFF[pref.d].hp||1000; b.cur=0; b.gunId=''; b.load=SLOTS.map(l=>{ l=l.filter(id=>!SPECIAL.includes(id)); return l[Math.floor(Math.random()*l.length)]; }); ffLook(b,i); });
+  bots.forEach((b,i)=>{ b.team=i+1; b.name='Rô-bốt '+FF_NAME[i]; b.maxHp=DIFF[pref.d].hp||1000; b.cur=0; b.gunId=''; b.load=SLOTS.map(l=>{ l=botCan(l); return l[Math.floor(Math.random()*l.length)]; }); ffLook(b,i); });
   sP=0; sB=0; round=1; matchCoins=0; Object.assign(stats,{acts:0,hits:0,head:0,dmg:0}); FF={}; allF().forEach((f,i,a)=>{ f.kills=0; ffPlace(f,ffSpot(i,a.length)); });
   ['menu','endBox','invBox','lobbyUI'].forEach(i=>$(i).classList.add('hide')); $('hud').classList.remove('hide'); document.body.classList.add('play'); document.body.classList.remove('lobby'); $('meName').textContent=myName;
   clearShots(); hudCache=''; state='countdown'; cdT=3; roundT=FF_TIME; lastBeep=4; banner(`Loạn đấu<small>Hạ ${FF_GOAL} lần trước là thắng</small>`,3);
@@ -1485,7 +1491,7 @@ function ffRank(){ const l=NET?(NET.M.s==='over'&&NET.M.rk||NET.M.ro).map(r=>({n
 function ffDied(t,owner){
   t.backT=FF_BACK; if(owner && owner!==t) owner.kills++;
   if(t.isP){ firing=false; setScope(false); if(view) view.visible=false; banner(`Bạn bị ${esc(owner.name)} hạ<small>Hồi sinh sau ${FF_BACK} giây</small>`,2.2); }
-  else if(owner.isP){ banner(`<small>Bạn hạ ${esc(t.name)} · ${P.kills}/${FF_GOAL}</small>`,1.4); if(P.kills<=FF_GOAL) earn(FF_PAY); }
+  else if(owner.isP){ banner(`<small>Bạn hạ ${esc(t.name)} · ${P.kills}/${FF_GOAL}</small>`,1.4); if(P.kills<=FF_GOAL && !DIFF[pref.d].noob) earn(FF_PAY); }
   if(owner && owner.kills>=FF_GOAL){ state='roundEnd'; endT=1.8; firing=false; setScope(false); }
 }
 function ffTick(dt){
@@ -1499,7 +1505,7 @@ function ffHUD(){
 }
 function ffOver(){
   const l=ffRank(), win=l[0].me && (!l[1] || l[0].k>l[1].k), tie=!win && l[0].k===(l.find(x=>x.me)||{}).k; state='over'; firing=false; document.body.classList.remove('play'); $('pauseBox').classList.add('hide'); if(document.pointerLockElement) document.exitPointerLock();
-  earn(win?PAY.matchWin:PAY.matchLose); quest('play'); if(win) quest('match'); statEnd(win); sfx(win?'win':'lose');
+  earn(win?winPay():PAY.matchLose); quest('play'); if(win) quest('match'); statEnd(win); sfx(win?'win':'lose');
   $('endT').textContent=win?'Bạn thắng loạn đấu!':tie?'Hoà nhau ở hạng nhất!':l[0].name+' thắng loạn đấu'; $('endS').textContent=l.map((x,i)=>`${i+1}. ${x.name} ${x.k}`).join(' · ');
   $('endC').textContent=NET?netAgainText(NET.M):`Trận này được ${soXu(matchCoins)} xu, đang có ${soXu(bank.coins)} xu`; endStats();
 }
@@ -1555,7 +1561,8 @@ function paintPrep(){
   const k=prepKind, c=waveCheck(), host=!NET||NET.host, chip=(a,v,t,on)=>`<button class="chip" data-${a}="${v}" aria-pressed="${on}">${t}</button>`;
   $('prepT').textContent=k==='wave'?'Chế độ làn sóng':k==='net'?'Chọn đồ của bạn':pref.g?'Loạn đấu với rô-bốt':'Tập với rô-bốt';
   $('prepS').textContent=k==='wave'?`Cứ qua 10 đợt được 1.000 xu. Đợt 50 và 100 có boss khổng lồ. ${waveBest?`Kỷ lục: qua ${waveBest} đợt.`:''}`:k==='net'?(host?'Bạn tạo phòng nên bạn chọn bản đồ.':'Bản đồ do người tạo phòng chọn.'):pref.g?`Ai cũng đánh ai. Hạ ${FF_GOAL} lần trước là thắng.`:'';
-  $('prepL').innerHTML=(k==='bot'?`<div class="two"><div class="row">${[1,2,3,4,5].map(n=>chip('pn',n,n+'v'+n,!pref.g&&pref.n===n)).join('')}${chip('pn','f','Loạn đấu',!!pref.g)}</div>${pref.g?`<div class="row">${[1,2,3,4,5].map(n=>chip('pf',n,n+' rô-bốt',pref.fb===n)).join('')}</div>`:''}<div class="row">${['Dễ','Vừa','Khó'].map((t,i)=>chip('pd',i,t,pref.d===i)).join('')}</div></div>`:'')
+  if(k==='bot' && pref.d===3) $('prepS').textContent='Noob: rô-bốt chỉ 100 máu và đánh yếu. Thắng được 50 xu.';
+  $('prepL').innerHTML=(k==='bot'?`<div class="two"><div class="row">${[1,2,3,4,5].map(n=>chip('pn',n,n+'v'+n,!pref.g&&pref.n===n)).join('')}${chip('pn','f','Loạn đấu',!!pref.g)}</div>${pref.g?`<div class="row">${[1,2,3,4,5].map(n=>chip('pf',n,n+' rô-bốt',pref.fb===n)).join('')}</div>`:''}<div class="row">${[[3,'Noob'],[0,'Dễ'],[1,'Vừa'],[2,'Khó']].map(([i,t])=>chip('pd',i,t,pref.d===i)).join('')}</div></div>`:'')
     +`<div class="lbl">Đồ mang theo, chạm để đổi</div><div class="gear">${SLOTS.map((l,si)=>`<button class="pick" data-ps="${si}" aria-pressed="${prepSlot===si}">${icon(pref.load[si])}${W[pref.load[si]].name}</button>`).join('')}</div>`
     +(prepSlot<0?'':`<div class="own"><b>${SLOT_NAMES[prepSlot]} đang có</b><div class="picks">${SLOTS[prepSlot].filter(owns).map(id=>`<button class="pick" data-pid="${id}" aria-pressed="${pref.load[prepSlot]===id}">${icon(id)}${W[id].name}</button>`).join('')}</div>${SLOTS[prepSlot].filter(owns).length<2?'<small>Mua thêm trong Cửa hàng để có nhiều lựa chọn.</small>':''}</div>`)
     +(host?`<div class="lbl">Bản đồ</div><div class="maps">${MAPS.slice(0,4).map((m,i)=>`<button class="map" data-pm="${i}" aria-pressed="${pref.m===i}">${mapThumb(i)}<b>${m.name}</b></button>`).join('')}</div>`:'');
@@ -1591,8 +1598,8 @@ function endRound(winner,why){
   if(state!=='fight') return;
   state='roundEnd'; endT=2.6; firing=false; setScope(false);
   const who = mode===1 ? ['Bạn thắng hiệp!','Rô-bốt thắng hiệp'] : ['Đội mình thắng hiệp!','Đội cam thắng hiệp'];
-  if(winner==='p'){ sP++; quest('round'); earn(PAY.roundWin); sfx('win'); banner(`${who[0]}<small>${why} · +${PAY.roundWin} xu</small>`,2.6); }
-  else if(winner==='b'){ sB++; earn(PAY.roundLose); sfx('lose'); banner(`${who[1]}<small>${why} · +${PAY.roundLose} xu</small>`,2.6); }
+  if(winner==='p'){ sP++; quest('round'); earn(roundPay(1)); sfx('win'); banner(`${who[0]}<small>${why}${xuText(roundPay(1))}</small>`,2.6); }
+  else if(winner==='b'){ sB++; earn(roundPay(0)); sfx('lose'); banner(`${who[1]}<small>${why}${xuText(roundPay(0))}</small>`,2.6); }
   else banner(`Hoà hiệp<small>${why}</small>`,2.6);
 }
 function afterRound(){
@@ -1602,7 +1609,7 @@ function afterRound(){
     state='over'; document.body.classList.remove('play');
     if(document.pointerLockElement) document.exitPointerLock();
     $('endT').textContent = sP>sB ? (mode===1?myName+' thắng trận!':'Đội mình thắng trận!') : (mode===1?'Rô-bốt thắng trận':'Đội cam thắng trận');
-    const bonus = sP>sB?PAY.matchWin:PAY.matchLose; earn(bonus); quest('play'); if(sP>sB) quest('match'); statEnd(sP>sB);
+    const bonus = sP>sB?winPay():PAY.matchLose; earn(bonus); quest('play'); if(sP>sB) quest('match'); statEnd(sP>sB);
     $('endS').textContent = `Tỉ số ${sP} : ${sB} · ${mode}v${mode} · ${MAPS[pref.m].name}`;
     $('endC').textContent = `Trận này được ${matchCoins} xu, đang có ${soXu(bank.coins)} xu`;
     $('stAcc').textContent = (stats.acts? Math.min(100,Math.round(stats.hits/stats.acts*100)):0)+'%';
@@ -2073,7 +2080,7 @@ function botLeap(b,x,z,cd){ b.vel.x+=x*10; b.vel.z+=z*10; b.leapT=cd; }
 // trả về true khi đang chạy vào chỗ nấp hoặc đang nấp; hướng đi nằm trong move
 function botPlan(b,t,w,dt,D,move){
   b.coverCd=(b.coverCd||0)-dt; b.leapT=(b.leapT||0)-dt; b.peekT=(b.peekT===undefined?3:b.peekT)-(b.see?dt:0);
-  if(b.boss) return false;
+  if(b.boss || D.noob) return false;
   // thấy tên lửa, lựu đạn bay tới thì nhảy tránh; bị bắn trúng thì đổi hướng
   if(b.leapT<=0 && b.ground) for(const q of projs){ if(q.owner.team===b.team) continue; const dx=b.pos.x-q.p.x, dz=b.pos.z-q.p.z, d=Math.hypot(dx,dz);
     if(d<7 && d>0.5 && q.v.x*dx+q.v.z*dz>0){ if(Math.random()<D.util*0.7){ const s=(q.v.x*dz-q.v.z*dx)>0?1:-1, l=Math.hypot(q.v.x,q.v.z)||1; botLeap(b,-q.v.z/l*s,q.v.x/l*s,2.5); } else b.leapT=1; break; } }
@@ -2093,12 +2100,12 @@ function botPlan(b,t,w,dt,D,move){
 }
 // súng liên thanh: bắn từng loạt ngắn rồi nghỉ tay, như người thật
 function botTrigger(b,w,dt){
-  if(!autoGun(w) || b.boostT>0 || b.freeT>0) return true;
+  if(!autoGun(w) || diff().noob || b.boostT>0 || b.freeT>0) return true;
   b.burst=(b.burst===undefined?0.6:b.burst)-dt; if(b.burst<-0.12-(b.rest||0)){ b.burst=0.5+Math.random()*(b.dist<8?1.4:0.7); b.rest=Math.random()*(b.dist<8?0.15:0.35); }
   return b.burst>0;
 }
 // mới thấy thì bắn còn lệch, ngắm càng lâu càng trúng
-const botFocus=b=>Math.min(1.1,0.6+b.seeT*0.22);
+const botFocus=b=>diff().noob?1:Math.min(1.1,0.6+b.seeT*0.22);
 
 function updateBot(b,dt){
   const D=diff();
