@@ -4,11 +4,11 @@ import{canvas,tex,rnd,std,tube,mul,TAU}from'./people.js';
 import{rbox}from'./k-blk.js';import{pl}from'./k-rx.js';
 import{BUILD,rockGeo,cloud,hills,vg}from'./world.js';
 import{J,bx,done,sign,eye,wx,U}from'./canhdong.js';
-const geo=(p,g,c,x=0,y=0,z=0,r,s)=>{const o=new T.Mesh(g,pl(c));o.position.set(x,y,z);if(r)o.rotation.set(...r);if(s)Array.isArray(s)?o.scale.set(...s):o.scale.setScalar(s);p.add(o);return o};
+export const geo=(p,g,c,x=0,y=0,z=0,r,s)=>{const o=new T.Mesh(g,pl(c));o.position.set(x,y,z);if(r)o.rotation.set(...r);if(s)Array.isArray(s)?o.scale.set(...s):o.scale.setScalar(s);p.add(o);return o};
 const L2=()=>ADV.LVS[2],TY=520/U;
 export const ZDA=-1.15;
-const PIT=[1700,3420],facet=g=>{const q=g.index?g.toNonIndexed():g;q.computeVertexNormals();return q};
-const ico=(r,d=1,f=.16,s=1)=>{const g=new T.IcosahedronGeometry(r,d),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=1+f*Math.sin(x/r*3.1+s)*Math.cos(y/r*2.7-s*2+z/r*2);p.setXYZ(i,x*n,y*n,z*n)}return facet(g)};
+const PIT=[1700,3420];export const facet=g=>{const q=g.index?g.toNonIndexed():g;q.computeVertexNormals();return q};
+export const ico=(r,d=1,f=.16,s=1)=>{const g=new T.IcosahedronGeometry(r,d),p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i),y=p.getY(i),z=p.getZ(i),n=1+f*Math.sin(x/r*3.1+s)*Math.cos(y/r*2.7-s*2+z/r*2);p.setXYZ(i,x*n,y*n,z*n)}return facet(g)};
 // ---------- Cảnh cố định: gộp theo từng đoạn 12 mét để chỗ khuất không phải vẽ ----------
 BUILD.nui=S=>{const R=rnd(23),L=L2();S.light=['#fff0d0',2.9,[4,10,7],'#e2f2ff','#8f8a6a',1.3];S.fog=['#dfeee4',26,100];
   S.sky((g,W)=>{vg(g,W,[0,'#3f9fe6'],[.36,'#93d0f4'],[.5,'#f4fbf4'],[1,'#c9dcd8']);for(let i=0;i<15;i++)cloud(g,(i*171+60)%W,240+(i*61)%170,76+(i*37)%90);hills(g,W,548,34,'#a9cdd0',1.2)});

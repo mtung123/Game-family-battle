@@ -5,6 +5,7 @@ import{buildWorld}from './world.js';
 import{item}from './props3d.js';
 import{setup}from './adv3.js';
 import{horseM,eagleM,M2}from './canhnui.js';
+import{gear,MAU3}from './song3.js';
 const U=95,D2=Math.PI/180,wx=x=>(x-480)/U,wy=y=>(GY-y)/U,V=(x,y,z)=>new T.Vector3(x,y,z),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const gl=document.getElementById('gl'),R=new T.WebGLRenderer({canvas:gl,antialias:true,powerPreference:'high-performance'});
 R.shadowMap.enabled=true;R.shadowMap.type=T.PCFShadowMap;R.shadowMap.autoUpdate=false;R.toneMapping=T.ACESFilmicToneMapping;R.toneMappingExposure=1.12;
@@ -24,7 +25,7 @@ function mount(P){const c=P.c;if(c.chai){const o=item('chai'),q=new T.Group();o.
   else if(c.bk==='khien')put1('khien',0,.02,-.02,0,.95,Math.PI);else if(c.bk==='sao')put1(K?'sao2':'sao',0,.08,-.02,.3,1);
   else{put1('bow',.12,.05,-.03,.5,.95);for(const x of[-.1,-.03,.04])put1('arrow',x-.05,.2,.0,1.9-x*2,.72)}
   g.position.set(0,P.owl?.36:.02,z);g.scale.setScalar(s);(P.owl?P.bod:P.B[2]).add(g);return P}
-const make=(c,q=1)=>{LOD.q=q;try{const P=mount(build(c));P.root.traverse(o=>{if(o.isMesh&&o.castShadow&&!o.isSkinnedMesh){o.geometry.computeBoundingSphere();if(o.geometry.boundingSphere.radius*Math.max(o.scale.x,o.scale.y,o.scale.z)<.045)o.castShadow=false}});return P}finally{LOD.q=1}};
+const make=(c,q=1)=>{LOD.q=q;try{const P=gear(mount(build(c)),c);P.root.traverse(o=>{if(o.isMesh&&o.castShadow&&!o.isSkinnedMesh){o.geometry.computeBoundingSphere();if(o.geometry.boundingSphere.radius*Math.max(o.scale.x,o.scale.y,o.scale.z)<.045)o.castShadow=false}});return P}finally{LOD.q=1}};
 function person(i,side,L,D){const q=G.ffa?.62:1,k=i+'/'+side+'/'+q+'/'+(L?L.slice(1).join():'')+(D?JSON.stringify(D):'');let p=cast.get(k);if(!p){for(const[q,o]of cast)if(cast.size>=(G.ffa?G.f.length:4)&&!o.busy){o.root.removeFromParent();o.dispose();cast.delete(q)}p=make(dress3(i,L,D),q);p.top=p.owl?1.36:p.m.H*(p.c.hair==='afro'?1.13:1.05);p.hold={};scene.add(p.root)}else cast.delete(k);cast.set(k,p);return p}
 // ---------- Hiệu ứng: xin lại từng khung hình, cái nào không được xin thì ẩn ----------
 const pool=new Map();let frame=0;
@@ -212,14 +213,14 @@ function tune(now){const d=now-last;last=now;if(d>4&&d<120)ft.push(d);if(ft.leng
   if(base&&m>base*.9){want=Math.min(top,want/.78);tuned=9;return}if(m>21){if(want>1.05){base=m;want=Math.max(1,want*.78);tuned++}else{sun.shadow.mapSize.set(512,512);sun.shadow.map?.dispose();sun.shadow.map=null;tuned=9}}else base=0}
 // tp: dải trên cùng để dành cho thanh máu. Máy quay canh võ sĩ trong phần còn lại, cảnh vẫn vẽ kín cả trang.
 function projs(){
-  const n={};for(const p of G.proj){const i=n[p.k]=(n[p.k]||0)+1,Z=G.ffa?zm(p.z):0,m=put('p'+p.k+i,p.k,wx(p.x),wy(p.y),Z,(p.s||(p.r||13)/13)*(p.ground&&p.k==='quake'?1.2:1));if(p.k==='quake')m.position.y=0;
+  const n={};for(const p of G.proj){const i=n[p.k]=(n[p.k]||0)+1,Z=G.ffa?zm(p.z):p.z3?-p.z3/U*1.9:0,m=put('p'+p.k+i,p.k,wx(p.x),wy(p.y),Z,(p.s||(p.r||13)/13)*(p.ground&&p.k==='quake'?1.2:1));if(p.k==='quake')m.position.y=0;
     if(p.k==='ebasket')for(const b of ballBolts(p,GY-p.y))for(let j=1;j<b.p.length;j++){const A=[wx(b.p[j-1][0]),b.p[j-1][1]/U,Z],B=[wx(b.p[j][0]),b.p[j][1]/U,Z];stroke(glow,A,B,.028,'#38c6ff');stroke(solid,A,B,.011,'#c8f6ff')}
     if(p.k==='dragon'){m.position.y=wy(p.y-wave(p,0));dragonAt(p).forEach((s,i)=>{if(!i)return;const X=wx(s.x),Y=wy(p.y-s.y),R=s.r/U;dot(dots,X,Y,Z+s.z/U,R,i%2?'#ff3d14':'#ff7a1f');dot(halos,X,Y,Z+s.z/U,R*1.9,'#ff6a1f');if(i%2)for(const q of[-.5,.5])dot(dots,X-Math.sign(p.vx)*.03,Y+R*1.05,Z+s.z/U+q*R,R*.4,'#ffd23f');dot(dots,X-Math.sign(p.vx)*.05,Y+R*(1.5+(tick+i*3)%6*.22),Z+s.z/U,R*.22,'#ffe07a')})}
     const dir=Math.sign(p.vx||1);if(/^n\d/.test(p.k)){m.rotation.y=clamp(C.yaw,-9,9);m.rotation.z=Math.sin(p.rot)*.3}else{m.rotation.order='YXZ';if(p.rain)m.rotation.set(p.rot*2,p.rot*3,p.rot);else{m.rotation.y=dir<0?Math.PI:0;m.rotation.z=-Math.abs(p.rot);if(p.k==='kiss')m.rotation.set(0,dir*-.35,Math.sin(p.life*.35)*.12);if(p.k==='lixi')m.rotation.set(p.rot*.6,p.rot*1.4,p.rot*.5);if(p.k==='lotus')m.rotation.set(-.5,p.rot*3,0);if(p.k==='book')m.rotation.set(p.rot*.5,p.rot*2,p.rot)}}
     if(p.q!=null)for(let i=1;i<6;i++)dot(i%2?dots:halos,wx(p.x-p.vx*i*1.5),Math.max(.03,wy(p.y-p.vy*i*1.5)+Math.sin(tick*.5+i*2)*.06),Z+Math.cos(tick*.4+i*2)*.07,(.085-i*.012)*Math.min(1.7,p.s),PALS[p.q][i%3]);
     if(p.k==='chi')dot(halos,wx(p.x),wy(p.y),Z,.55*p.s,'#4fc8ff')}}
 function dusts(){
-  for(const d of G.dust){d.a++;d.x+=d.vx;d.y+=d.vy;d.vy+=.4;const q=1-d.a/26,z=(d.r-3)*.03*d.a**.7+(G.ffa?zm(d.z):0);if(d.c==='star')dot(stars,wx(d.x),Math.max(.03,wy(d.y)),z,Math.max(.01,.75*q),'#ffffff',d.a*.25+d.r);else dot(dots,wx(d.x),Math.max(.03,wy(d.y)),z,Math.max(.004,.05*q),d.c)}G.dust=G.dust.filter(d=>d.a<26);}
+  for(const d of G.dust){d.a++;d.x+=d.vx;d.y+=d.vy;d.vy+=.4;const q=1-d.a/26,z=(d.r-3)*.03*d.a**.7+(G.ffa?zm(d.z):d.z3?-d.z3/U*1.9:0);if(d.c==='star')dot(stars,wx(d.x),Math.max(.03,wy(d.y)),z,Math.max(.01,.75*q),'#ffffff',d.a*.25+d.r);else dot(dots,wx(d.x),Math.max(.03,wy(d.y)),z,Math.max(.004,.05*q),d.c)}G.dust=G.dust.filter(d=>d.a<26);}
 function finish(){
   for(const M of[solid,glow,dots,halos,stars])M.end();for(const o of pool.values())if(o.f!==frame)o.visible=false;
   R.render(scene,cam);}
@@ -266,9 +267,9 @@ function light(){
 // c là nhân vật, hoặc tên một mẫu vật của ải 2 (ngựa, đại bàng, dây thừng). o: bg màu nền, w h cỡ ảnh, ps tư thế, mood nét mặt, yaw góc xoay, z độ rộng khung
 function mini(q,c,f,o={}){light();const mau=typeof c==='string',w=o.w||200,h=o.h||200,cm=new T.PerspectiveCamera(20,w/h,.05,40),t=Math.tan(10*D2);let P,g;
   if(mau){g=MAU[c]();g.rotation.y=o.yaw??-.5;sn.add(g);g.updateMatrixWorld(true);const b=new T.Box3().setFromObject(g),s=b.getSize(V(0,0,0)),m=b.getCenter(V(0,0,0)),k=Math.max(s.y,s.x/(w/h))*(o.z||1.12);cm.position.set(m.x,m.y+k*.12,m.z+k/2/t+s.z/2);cm.lookAt(m)}
-  else{P=make(c);P.pose(o.ps||{...POSE.idle,l:0},{air:!!c.bird});if(o.mood)P.setMood(o.mood);g=P.root;g.rotation.y=o.yaw??(f==='x'?-.5:.45);g.updateMatrixWorld(true);sn.add(g);const H=P.owl?1.36:P.m.H,k=(f==='h'||f==='m'?H*.56:f==='x'?H*1.12:H*1.3)*(o.z||1),y=f==='h'?H*.83:f==='m'?H*.9:H*.55;cm.position.set(0,y+k*.1,k/2/t+.2);cm.lookAt(0,y,0)}
+  else{const hi=c.ph?.some(k=>['non','sanho','say'].includes(k));P=make(c);P.pose(o.ps||{...POSE.idle,l:0},{air:!!c.bird});if(o.mood)P.setMood(o.mood);g=P.root;g.rotation.y=o.yaw??(f==='x'?-.5:.45);g.updateMatrixWorld(true);sn.add(g);const H=P.owl?1.36:P.m.H,k=(f==='h'||f==='m'?H*.56:f==='x'?H*1.12:H*1.3)*(o.z||1)*(hi?f==='h'?1.3:1.1:1),y=(f==='h'?H*.83:f==='m'?H*.9:H*.55)+(hi?H*.06:0);cm.position.set(0,y+k*.1,k/2/t+.2);cm.lookAt(0,y,0)}
   if(o.bg)sn.background=new T.Color(o.bg);R.setPixelRatio(1);R.setSize(w,h,false);R.render(sn,cm);q.width=w;q.height=h;q.getContext('2d').drawImage(gl,0,0);sn.background=SB;sn.remove(g);if(P)P.dispose();else g.traverse(a=>{if(a.isMesh){a.geometry.dispose();a.material.dispose()}});pw=ph=0;sn.environment=null}
-const MAU={ngua:horseM,day:()=>M2.day(),dai(){const g=eagleM();for(const k in g.E)g.E[k].visible=k==='mo';g.W.forEach((q,i)=>{q.a.rotation.x=(i?1:-1)*.7;q.o.rotation.x=(i?1:-1)*.5});return g}};
+const MAU={...MAU3,ngua:horseM,day:()=>M2.day(),dai(){const g=eagleM();for(const k in g.E)g.E[k].visible=k==='mo';g.W.forEach((q,i)=>{q.a.rotation.x=(i?1:-1)*.7;q.o.rotation.x=(i?1:-1)*.5});return g}};
 function snap(q,c){const big=q.id==='lkc',w=big?Math.max(120,q.clientWidth)*2:260,h=big?Math.max(120,q.clientHeight)*2:320,k=c.id+c.lk;
 light();
   let P=kept.get(k);if(!P){while(kept.size>1){const[a,o]=kept.entries().next().value;o.dispose();kept.delete(a)}P=make(c);kept.set(k,P);P.setMood('calm');P.pose(POSE.idle)}
@@ -279,4 +280,5 @@ window.View={adv:adv3.draw,snap,mini,draw,fans,front(){C.to=null;C.yaw=0;C.pit=0
   // đứng phía đối diện thì trái phải trên màn hình đảo lại, nên nút bấm cũng đảo theo
   back(was){const c=Math.cos(C.to??C.yaw);return was?c<.12:c<-.12},
   start(demo){C.dist=0;C.x=0;C.lift=0;if(demo)C.pit=0;else{C.yaw=0;C.to=null;C.pit=0}document.getElementById('tip').hidden=demo||!!C.used;if(!demo&&!C.used)setTimeout(()=>document.getElementById('tip').hidden=true,7000)}};
+if(window.ADV)ADV.X.zOn=1; // bật đường có chiều sâu ở Vượt ải
 document.getElementById('load').hidden=true;if(screen==='select')selectUI();

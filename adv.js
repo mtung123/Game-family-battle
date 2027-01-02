@@ -118,7 +118,7 @@ function reap(x0,x1,y0,y1,f){let n=0;for(const F of A.fields){if(F.done||F.x>x1|
     if(n){F.cut=1;if(F.c.every(c=>c.s))finishField(F)}}
   if(n){sfx('cut');A.seen.gat=1}return n}
 function finishField(F){F.done=tick||1;A.num++;sfx('done');const ate=F.c.filter(c=>c.s===2).length;pop(ate>=CLUMPS/2?'Được nửa gánh!':'Được 1 gánh thóc!',F.x+FW/2,GY-F.b-150,'#ffe36e');for(let i=0;i<16;i++)bit(F.x+Math.random()*FW,F.b+40,'rom');advHud(1)}
-function bit(x,y,k,d=0){A.bits.push({x,y:y+(A.zm?YR:0),k,vx:(Math.random()-.5)*5+d*2.4,vy:3+Math.random()*4.5,r:Math.random()*6,a:0,s:.7+Math.random()*.6})}
+function bit(x,y,k,d=0){A.bits.push({x,y:y+(A.zm&&!D3?YR:0),z:A.zm?YR:0,k,vx:(Math.random()-.5)*5+d*2.4,vy:3+Math.random()*4.5,r:Math.random()*6,a:0,s:.7+Math.random()*.6})}
 const tipZ=t=>t.replace(/hoặc vuốt (lên|xuống)( để)?( giơ tay)? (che đầu|đỡ|che)/g,'hoặc giữ nút Đỡ').replace(/[Vv]uốt (lên|xuống)( để)?( giơ tay)? (che đầu|đỡ|che)/g,(m)=>(m[0]==='V'?'G':'g')+'iữ nút Đỡ').replace(/bấm Nhảy để tránh(?=,)/g,'bước sang bên hoặc nhảy để tránh').replace(/Bấm Nhảy để tránh(?=,)/g,'Bước sang bên hoặc nhảy để tránh').replace('để tránh, giữ','để tránh, hoặc giữ');
 function tip(t,ms=3600){if(A.zm)t=tipZ(t);if(A.tip===t)return;A.tip=t;A.tipT=ms/16.7|0;const e=$('advtip');e.lastChild.textContent=t;harryFace(e.firstChild);e.classList.add('on')}
 // hi: đòn từ trên cao xuống. Che đầu (f.hi) chặn đòn cao ở mọi phía, đỡ thấp chặn đòn trước mặt; đỡ sai tầm thì vẫn trúng

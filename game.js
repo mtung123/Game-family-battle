@@ -171,8 +171,9 @@ function toss(f,o){const t=f.t;f.vx=0;
     if(t===10)sfx('jump');
     if(t===32){set(o,'fly');o.vx=f.face*10.5;o.vy=7;sfx('big');pop('VẬT!',f.x,GY-250*f.c.h,'#ff6b3d')}}
   return t>52}
-const pop=(t,x,y,c,z=ZR)=>quiet||(y-=YR,record('p',t,x,y,c,z),0)||addPop({t,x,y:y+zoff(z),z,c,a:0});
-function puff(x,y,n,c,z=ZR){if(quiet)return;y-=YR;if(n>3)record('d',x,y,n,c,z);y+=zoff(z);for(let i=0;i<n;i++)G.dust.push({x,y,z,vx:(Math.random()-.5)*9,vy:-Math.random()*7-1,c,a:0,r:Math.random()*6})}
+// Vượt ải có chiều sâu: bản 3D giữ số hàng (z3) để đặt chữ và bụi đúng chỗ, không dời lên xuống như bản 2D
+const rowY=()=>G.adv?.zm?YR:0,pop=(t,x,y,c,z=ZR)=>quiet||(y-=YR-rowY(),record('p',t,x,y,c,z),0)||addPop({t,x,y:y+zoff(z),z,z3:rowY(),c,a:0});
+function puff(x,y,n,c,z=ZR){if(quiet)return;const z3=rowY();y-=YR-z3;if(n>3)record('d',x,y,n,c,z);y+=zoff(z);for(let i=0;i<n;i++)G.dust.push({x,y,z,z3,vx:(Math.random()-.5)*9,vy:-Math.random()*7-1,c,a:0,r:Math.random()*6})}
 function set(f,s,m){f.st=s;f.t=0;f.mv=m||null;f.done=0}
 function koText(){const[a,b]=G.f;if(a.hp<=0||b.hp<=0){const s=G.f.find(f=>f.hp<=0);say(s.c.boss?fname(s)+' chịu thua!':s.c.soft?'Hết sức rồi!':'K.O.!',1500)}else say(G.w?'Hết giờ!':'Hòa!',1500);hud(true)}
 function finish(){if(quiet||G.ffa)return;G.phase='ko';G.pt=0;const[a,b]=G.f;G.slow=calm?0:50;const w=a.hp===b.hp?null:a.hp>b.hp?a:b;G.w=w;
