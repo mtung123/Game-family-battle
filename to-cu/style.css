@@ -57,3 +57,12 @@ a.lk{display:block;text-align:center;background:var(--vang);color:#3b2500;font-w
 @media(max-height:480px){#day button{grid-auto-flow:column;align-items:center;gap:8px;min-height:44px}#trang{padding-bottom:76px}}
 #man{position:absolute;inset:0;background:#0d2a2166}
 .nban small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal}@media(max-height:480px){#day button{justify-content:center}}
+
+/* nhắn tin */
+#day button{position:relative}#day sup{position:absolute;top:2px;left:calc(50% + 6px);background:var(--do);color:#fff;border-radius:10px;min-width:20px;padding:0 5px;font-size:13px;line-height:20px;text-align:center}
+#than.chat{display:flex;flex-direction:column;overflow:hidden;padding-bottom:12px}#than .dd{background:#fff3d1;border-radius:12px;padding:8px 12px;margin:0 0 8px;font-size:14px;line-height:1.3;flex:none}#cQl{flex:none;margin:0 0 8px}
+#cTin{flex:1;overflow-y:auto;overscroll-behavior:contain;margin:0 -8px;padding:4px 8px}.tn{display:flex;flex-direction:column;align-items:flex-start;gap:4px;margin:6px 0}.tn.toi{align-items:flex-end}.tn small{font-weight:700;color:var(--mo);margin:6px 0 0 8px}
+.bt{max-width:84%;text-align:left;font-weight:500;line-height:1.3;padding:8px 14px;border-radius:18px;overflow-wrap:anywhere}.toi .bt{background:#cfe9d6}.bt.dan,.toi .bt.dan{background:none;padding:0}.dan svg{display:block;width:104px}.dan b{display:block;text-align:center;font-size:15px}.n{fill:none;stroke:#2a1b10;stroke-width:4;stroke-linecap:round;stroke-linejoin:round}.n.m{stroke-width:3}
+.vl{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.vl i{font-style:normal;color:var(--mo);font-size:14px}.vl button{padding:4px 12px;font-size:15px}
+.cn{display:flex;gap:6px;margin:8px 0;flex:none}.cn button{flex:1;padding:4px 6px;font-size:15px;white-space:nowrap}#cNgan{flex:none;max-height:38%;overflow-y:auto;border-top:2px solid var(--nen);padding-top:8px;margin-top:6px;display:grid;gap:6px;grid-template-columns:1fr 1fr}#cNgan.dan{grid-template-columns:repeat(4,1fr)}#cNgan.dan button{padding:4px;background:none}#cNgan.dan svg{width:100%;max-width:84px}#cNgan.chan{grid-template-columns:1fr}
+#cGui{display:flex;gap:8px;flex:none}#cGui input{flex:1}#cGui button{flex:none}

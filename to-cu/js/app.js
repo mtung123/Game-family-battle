@@ -6,6 +6,7 @@ import * as MC from './may-chu.js';
 import * as N from './nhom.js';
 import * as S from './sanh.js';
 import { kiemMap } from './map.js';
+import * as NT from './nhan.js';
 
 const $ = i => document.getElementById(i), esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
 const { ta, nhom } = N, tam = $('tam'), than = $('than');
@@ -20,7 +21,7 @@ const linkMoi = r => location.href.split('#')[0] + '#moi-' + nhom.ma + (r ? '-' 
 // ---- bảng bên cạnh ----
 const BANG = {};
 function moBang(k, ...a) {
-  mo = k; const b = BANG[k]; S.boAnh(); tam.hidden = false; tam.classList.toggle('cao', !!b.cao); $('tamTen').textContent = b.ten; $('dong').hidden = !!b.batbuoc; S.soi(!!b.soi); hien(); $('goi').hidden = true; b.ve(...a); than.scrollTop = 0; lech();
+  mo = k; const b = BANG[k]; S.boAnh(); than.classList.remove('chat'); tam.hidden = false; tam.classList.toggle('cao', !!b.cao); $('tamTen').textContent = b.ten; $('dong').hidden = !!b.batbuoc; S.soi(!!b.soi); hien(); $('goi').hidden = true; b.ve(...a); than.scrollTop = 0; lech();
 }
 function dong() { if (!mo) return; if (mo === 'tu') boThu(); mo = ''; S.boAnh(); tam.hidden = true; S.soi(false); hien(); lech(); gan(S.sanh.gan); }
 // đang đứng ở trang chủ hay trong sảnh 3D; trang chủ hiện thì sảnh nghỉ vẽ cho máy mát
@@ -147,8 +148,9 @@ BANG.phong = { ten: 'Phòng chơi chung', cao: 1, doi() { const a = document.act
   <h3>Trong phòng</h3><div class="ban"><div><span>${esc(ta.k)} <em>${la ? '(bạn, chủ phòng)' : '(bạn)'}</em></span></div>${L.map(b => `<div><span>${esc(b.k)} <em>${b.i === c?.i ? 'chủ phòng' : ''}</em></span></div>`).join('')}</div><button class="rong" id="oRoi">Rời phòng</button>`;
   $('oMoi2').onclick = () => chep(linkMoi(ta.r), 'Đã chép link mời vào phòng.'); $('oRoi').onclick = () => { N.roiPhong(); this.ve(); }; if (la) { $('oTro').onclick = () => moBang('choi'); if (t) $('oBat').onclick = () => { N.suaPhong({ go: c.h.go + 1, c: '' }); choiTro(t.id, c.h.m, { chu: 1 }); }; } else if ($('oTheo')) $('oTheo').onclick = () => theo(c, 1);
 } };
-BANG.noi = { ten: 'Nói nhanh', ve() { const L = [...N.CAU, ...N.CHI.map(c => c[1])]; than.innerHTML = `<div class="noi">${L.map((c, i) => `<button data-c="${i}">${c}</button>`).join('')}</div>`; bam('[data-c]', d => { N.noi(+d.c); S.dien(+d.c); if (innerWidth < 761) dong(); }); } };
+BANG.noi = { ten: 'Nói nhanh', ve() { const L = [...N.CAU, ...N.CHI.map(c => c[1])]; than.innerHTML = `<div class="noi">${L.map((c, i) => `<button data-c="${i}">${c}</button>`).join('')}</div>${MC.CO ? '<button class="rong" id="oNt">Nhắn tin trong tổ</button>' : ''}`; if (MC.CO) $('oNt').onclick = () => moBang('nhan'); bam('[data-c]', d => { N.noi(+d.c); S.dien(+d.c); if (innerWidth < 761) dong(); }); } };
 
+const nhanTo = NT.dung({ $, esc, than, BANG, bao, moBang, dangMo: k => mo === k, vaoPhong: r => { N.vaoPhong(r); moBang('phong'); }, khiDem: (tin, viec) => { const n = tin + viec; $('soTin').hidden = !n; $('soTin').textContent = n > 99 ? '99+' : n; } });
 // ---- vào trò ----
 let dang = null;
 function choiTro(id, map, { phong = '', chu = 0, hash = '', xuong = 0, ten = '' } = {}) {

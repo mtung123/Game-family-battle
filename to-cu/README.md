@@ -28,3 +28,10 @@ Máy chủ là một Cloudflare Worker lưu trong D1. `js/may-chu.js` có hằng
 - Bản lưu riêng bên trong từng trò vẫn nằm ở từng máy.
 - AI trong Xưởng (`may-chu/src/ai.js`): khoá nằm ở secret `ANTHROPIC_API_KEY` của Worker, không bao giờ ở trong mã. Người được dùng ghi ở biến `AI_NGUOI`. Đưa bản mới lên qua API thì gửi kèm `keep_bindings: ["secret_text", "plain_text"]` để khỏi mất khoá.
 - Muốn thử AI mà không cần trình duyệt: đặt lịch cron cho Worker một lúc, kết quả nằm ở bảng `thu` trong D1, xong thì bỏ lịch.
+
+## Nhắn tin trong tổ (`js/nhan.js`, `may-chu/src/nhan.js`, `may-chu/src/loc.js`)
+
+- Có mã tổ chưa đủ để nhắn: tài khoản phải được người quản lý cho vào một lần. Người quản lý ghi ở biến `QUAN_LY` của Worker (biệt danh, cách nhau bằng dấu phẩy); để trống thì không ai nhắn được. Người đổi tổ chỉ thấy tin từ lúc vào.
+- Tin nhắn không gọi AI. Chỗ bị che không được lưu. Tin tự xoá sau 30 ngày (`HAN`), dọn mỗi khi có người mở khung chat hoặc gửi tin; tin quá hạn không bao giờ được trả về.
+- Sửa bộ lọc ở `loc.js`: từ có dấu để ở `CO_DAU`, từ không dấu dễ trùng với từ hiền thì để theo cụm ở `KHONG_DAU`.
+- `ta.c` trong `js/nhom.js` chỉ nhắc máy bạn hỏi lại máy chủ, không chứa nội dung tin.

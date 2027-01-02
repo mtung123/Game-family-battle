@@ -4,11 +4,11 @@ import { sach } from '../nv/doi.js';
 import { tenSach } from './ho-so.js';
 import { TRO } from './kho.js';
 const IM = 9000, NHIP = 2500, DONG = 24;
-export const CAU = ['Chào!', 'Chơi cùng nhé!', 'Theo mình nè', 'Đợi mình xíu', 'Hay quá!', 'Hihi', 'Cảm ơn nha', 'Tạm biệt!'];
+export const CAU = ['Chào!', 'Chơi cùng nhé!', 'Theo mình nè', 'Đợi mình xíu', 'Hay quá!', 'Hihi', 'Cảm ơn nha', 'Tạm biệt!', 'Cho mình chơi với!', 'Ai rảnh không?', 'Vào phòng mình nhé', 'Chờ mình với', 'Giỏi ghê!', 'Chúc mừng nha!', 'Chơi lại nhé?', 'Mình thua rồi, hu hu', 'Không sao đâu', 'Xin lỗi nha', 'Mình đi ăn cơm đây', 'Mai chơi tiếp nhé'];
 export const CHI = [['vay', 'Vẫy tay'], ['mung', 'Mừng'], ['nhay', 'Nhảy múa']];
 const rid = () => [...crypto.getRandomValues(new Uint8Array(8))].map(b => (b % 36).toString(36)).join('');
-export const nhom = { ban: new Map(), tram: 0, ma: '', doi: () => {} };
-const ta = { i: rid(), k: '', a: null, p: [0, 0, 0, 0, 0], s: '', r: '', h: null, o: [0, 0], vao: Date.now() };
+export const nhom = { ban: new Map(), tram: 0, ma: '', doi: () => {}, coTin: () => {} };
+const ta = { i: rid(), k: '', a: null, p: [0, 0, 0, 0, 0], s: '', r: '', h: null, o: [0, 0], c: 0, vao: Date.now() };
 export { ta };
 let day = null, n = 0, tDay = 0, tVi = 0, luot = 0, hen = 0;
 
@@ -25,13 +25,14 @@ function nhan(m) {
   if (!b) { if (m.t !== 'f' || nhom.ban.size >= DONG) return; b = { i, n: 0, p: [0, 0, 0, 0, 0], k: '', s: '', r: '', h: null, o: [0, 0] }; }
   b.n = m.n; b.at = Date.now(); const p = pos(m.p); if (p) b.p = p; if (m.t !== 'f') return;
   const k = tenSach(m.k); if (!k) return; const nv = sach(m.a), key = JSON.stringify(nv), r = phong(m.r), h = chuPhong(m.h), s = ['nha', 'map', 'xuong'].includes(m.s) || Object.hasOwn(TRO, String(m.s)) ? m.s : '';
+  if (Number.isSafeInteger(m.c) && m.c !== b.c) { if (b.c !== undefined) nhom.coTin(); b.c = m.c; } // bạn vừa nhắn tin: chỉ là lời nhắc, tin thật lấy từ máy chủ
   const o = Array.isArray(m.o) && m.o.every(Number.isSafeInteger) && m.o[0] >= 0 && m.o[0] < CAU.length + CHI.length ? m.o : b.o;
   const moi = !nhom.ban.has(i), sau = JSON.stringify([k, key, r, h, s]), khac = moi || sau !== b.sau; if (!moi && o[1] !== b.o[1]) b.noi = { c: o[0], at: Date.now() };
   Object.assign(b, { k, a: nv, ak: key, r, h, s, o, sau }); if (moi) { nhom.ban.set(i, b); phat(); } if (khac) nhom.doi();
 }
 const gui = o => day?.gui({ i: ta.i, n: ++n, ...o });
 // gửi cả trạng thái; gọi dồn dập thì gộp lại
-export function phat() { clearTimeout(hen); hen = setTimeout(() => { tDay = Date.now(); gui({ t: 'f', k: ta.k, a: ta.a, p: ta.p, s: ta.s, r: ta.r, h: ta.h, o: ta.o }); }, 60); }
+export function phat() { clearTimeout(hen); hen = setTimeout(() => { tDay = Date.now(); gui({ t: 'f', k: ta.k, a: ta.a, p: ta.p, s: ta.s, r: ta.r, h: ta.h, o: ta.o, c: ta.c }); }, 60); }
 export async function vao(ma) {
   const l = ++luot; ra(); luot = l; nhom.ma = ma; if (!ma) return nhom.doi();
   const d = await vaoTo(ma, nhan, so => { nhom.tram = so; if (so) phat(); nhom.doi(); }); if (l !== luot) return d.dong(); day = d; nhom.doi();
@@ -45,6 +46,7 @@ let cu = ''; setInterval(() => {
 }, 80);
 
 export const noi = c => { ta.o = [c, ta.o[1] + 1]; phat(); };
+export const baoTin = () => { ta.c++; phat(); };
 // ---- phòng ----
 export const trongPhong = r => [...nhom.ban.values()].filter(b => b.r === r);
 // hai người cùng giữ một mã (hiếm): ai mở trước là chủ
