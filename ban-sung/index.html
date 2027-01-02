@@ -188,6 +188,17 @@ body.moved #stickHint{display:none!important}
 #stickHint{width:92px;height:92px}
 @media(max-width:640px){#banner .kit{display:none}#slots{gap:3px}body.touch #slots button{width:44px;height:44px}}
 #dir i{top:max(-130px,-25vh)}
+#icefx,#ragefx{position:absolute;inset:0;display:none}
+#icefx{box-shadow:inset 0 0 70px 22px rgba(103,232,249,.75)}
+#ragefx{box-shadow:inset 0 0 50px 8px rgba(255,176,0,.6)}
+/* cửa hàng: thẻ súng có hình to */
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(108px,1fr));gap:7px}
+.pick{flex-direction:column;justify-content:space-between;gap:1px;padding:5px 4px;font-size:14px;line-height:1.15;text-align:center}
+.pick svg{width:62px;height:52px}.pick.lock svg{opacity:.85}
+.pick small{margin:1px 0 0}
+/* lời giới thiệu và nút mua luôn nằm trong tầm mắt khi cuộn */
+#info{position:sticky;bottom:-8px;z-index:2;background:#fff;border:3px solid var(--ink);border-radius:12px;padding:5px 10px;box-shadow:0 0 0 6px var(--paper)}
+#buy{min-height:40px}
 </style>
 </head>
 <body>
@@ -229,7 +240,7 @@ Chạm 4 ô ở dưới để đổi vũ khí.</p>
   <svg id="hit" viewBox="0 0 36 36"><path d="M6 6l8 8M30 6l-8 8M6 30l8-8M30 30l-8-8" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
   <div id="hurt"></div>
   <div id="healfx"></div>
-  <div id="shieldfx"></div>
+  <div id="shieldfx"></div><div id="icefx"></div><div id="ragefx"></div>
   <div id="dir"><i></i></div>
   <div id="nums"></div>
   <div id="banner"></div>
@@ -338,6 +349,37 @@ const SKILL = {
 };
 const SKILL_CD = 12;
 const PRICE = {rifle:0, shotgun:150, sniper:250, minigun:300, bazooka:400, bow:200, pistol:0, sling:100, grenade:200, smoke:150, sword:0, hammer:150, knife:100, axe:200, medkit:0, shield:200, potion:150};
+// ================= súng mới =================
+Object.assign(W,{
+  ak:     {name:'AK', desc:'Bắn liên thanh, mạnh tay nhưng rung hơn', type:'hit', dmg:17, rate:8, mag:30, reload:1.9, spread:0.03, pellets:1, range:60, zoom:1.4, color:0xf59e0b},
+  m60:    {name:'Súng Máy M60', desc:'Băng 80 viên, bắn mãi mới phải nạp', type:'hit', dmg:11, rate:10, mag:80, reload:3.2, spread:0.034, pellets:1, range:55, zoom:1.2, color:0xfde047},
+  pump:   {name:'Shotgun', desc:'Bắn chùm 8 viên, đứng gần là rất đau', type:'hit', dmg:11, rate:1.1, mag:6, reload:2.2, spread:0.075, pellets:8, range:20, zoom:1, color:0xef4444},
+  dbl:    {name:'Shotgun Hai Nòng', desc:'Hai phát liền nhau cực mạnh rồi phải nạp', type:'hit', dmg:10, rate:2.4, mag:2, reload:2.1, spread:0.1, pellets:10, range:15, zoom:1, color:0xd97706},
+  rpg:    {name:'RPG', desc:'Bắn tên lửa nổ rất to, nạp lâu', type:'proj', dmg:95, rate:0.6, mag:1, reload:2.1, speed:32, grav:0, splash:4.3, color:0xff3b30},
+  nade:   {name:'Súng Phóng Lựu', desc:'Bắn 4 quả lựu bay vòng cung, chạm là nổ', type:'proj', dmg:55, rate:1.3, mag:4, reload:2.6, speed:28, grav:15, splash:3.2, color:0x65a30d},
+  flame:  {name:'Súng Phun Lửa', desc:'Phun lửa liên tục, chỉ mạnh khi ở gần', type:'hit', dmg:7, rate:15, mag:75, reload:2.6, spread:0.05, pellets:1, range:9, zoom:1, color:0xff6b1a},
+  ice:    {name:'Súng Băng', desc:'Bắn trúng làm đối thủ chạy chậm lại', type:'hit', dmg:9, rate:8, mag:36, reload:1.8, spread:0.02, pellets:1, range:38, zoom:1.2, slow:0.7, color:0x67e8f9},
+  laser:  {name:'Súng Laze', desc:'Tia sáng thẳng tắp, bắn đâu trúng đó', type:'hit', dmg:26, rate:3.6, mag:16, reload:1.9, spread:0.001, pellets:1, range:90, zoom:2, color:0xe879f9},
+  uzi:    {name:'Uzi', desc:'Nhỏ gọn, bắn cực nhanh ở tầm gần', type:'hit', dmg:7, rate:12, mag:32, reload:1.3, spread:0.045, pellets:1, range:30, zoom:1, color:0xa3e635},
+  deagle: {name:'Đại Bàng Sa Mạc', desc:'Súng lục to, mỗi phát rất đau', type:'hit', dmg:46, rate:1.6, mag:7, reload:1.6, spread:0.01, pellets:1, range:70, zoom:1.6, color:0xfcd34d},
+  revolver:{name:'Súng Ru Lô', desc:'Sáu viên chắc tay, bắn đều', type:'hit', dmg:35, rate:2.1, mag:6, reload:1.7, spread:0.008, pellets:1, range:70, zoom:1.6, color:0xcbd5e1},
+});
+SLOTS[0].push('ak','m60','pump','dbl','rpg','nade','flame','ice','laser'); SLOTS[1].push('uzi','deagle','revolver');
+Object.assign(SKILL,{
+  ak:{name:'Đạn Cuồng Nộ', desc:'đầy đạn, mỗi viên mạnh gấp rưỡi trong 4 giây'},
+  m60:{name:'Pháo Đài', desc:'khiên che phía trước và bắn không tốn đạn trong 4 giây'},
+  pump:{name:'Hơi Thở Rồng', desc:'phun luồng lửa đốt mọi người phía trước'},
+  dbl:{name:'Cú Giật', desc:'nổ hai nòng, hất văng đối thủ và bật mình bay lùi lên cao'},
+  rpg:{name:'Mưa Tên Lửa', desc:'gọi 5 quả tên lửa rơi xuống chỗ đang ngắm'},
+  nade:{name:'Mưa Lựu Đạn', desc:'bắn một lúc 5 quả lựu toả ra'},
+  flame:{name:'Vòng Lửa', desc:'bùng lửa quanh người, đốt mọi người ở gần'},
+  ice:{name:'Bão Băng', desc:'làm mọi đối thủ ở gần đông cứng, chạy rất chậm 3 giây'},
+  laser:{name:'Tia Huỷ Diệt', desc:'bắn tia khổng lồ xuyên qua mọi người'},
+  uzi:{name:'Xả Đạn', desc:'bắn nhanh gấp 3, không tốn đạn trong 2,5 giây'},
+  deagle:{name:'Phát Đạn Vàng', desc:'đầy đạn, phát tiếp theo mạnh gấp đôi'},
+  revolver:{name:'Sáu Phát Liên Hoàn', desc:'đầy đạn rồi bắn nhanh gấp 3'},
+});
+Object.assign(PRICE,{revolver:200, pump:200, uzi:250, dbl:250, deagle:300, ak:350, flame:400, nade:450, m60:450, ice:450, laser:500, rpg:600});
 const STARTER = ['rifle','pistol','sword','medkit'];
 const PAY = {roundWin:25, roundLose:5, matchWin:100, matchLose:20};
 const bank = {coins:0, owned:STARTER.slice()};
@@ -365,6 +407,20 @@ const ICON = {
   shield:`<path d="M20 5l13 5v10q0 10-13 15Q7 30 7 20V10z" fill="#38bdf8" ${S}/><path d="M20 10v20" stroke="#fff" stroke-width="3"/>`,
   potion:`<circle cx="20" cy="25" r="10" fill="#a855f7" ${S}/><rect x="16" y="8" width="8" height="8" fill="#e9d5ff" ${S}/><rect x="15" y="5" width="10" height="4" rx="1" fill="#a16207" ${S}/>`,
 };
+Object.assign(ICON,{
+  ak:`<path d="M2 17h8l2 3H4l-2 4z" fill="#a16207" ${S}/><rect x="10" y="14" width="17" height="7" fill="#57534e" ${S}/><rect x="26" y="16" width="12" height="3" fill="#57534e" ${S}/><path d="M18 21q0 8 5 11l4-3q-4-3-4-8z" fill="#f59e0b" ${S}/><path d="M12 21h4l-1 7h-4z" fill="#a16207" ${S}/>`,
+  m60:`<rect x="2" y="15" width="9" height="7" fill="#4d7c0f" ${S}/><rect x="10" y="13" width="17" height="9" fill="#65a30d" ${S}/><rect x="26" y="15" width="13" height="4" fill="#334155" ${S}/><rect x="13" y="22" width="11" height="9" fill="#fde047" ${S}/><path d="M33 19l-3 12M34 19l4 12" stroke="#1d1a26" stroke-width="2.5"/>`,
+  pump:`<path d="M2 20l10-4v6l-9 6z" fill="#a16207" ${S}/><rect x="11" y="15" width="27" height="4" fill="#475569" ${S}/><rect x="11" y="19" width="10" height="5" fill="#475569" ${S}/><rect x="22" y="19" width="11" height="6" rx="2" fill="#ef4444" ${S}/>`,
+  dbl:`<path d="M2 21l12-6v8L4 30z" fill="#92400e" ${S}/><rect x="13" y="13" width="25" height="4.500" fill="#94a3b8" ${S}/><rect x="13" y="18" width="25" height="4.500" fill="#94a3b8" ${S}/><path d="M15 23q3 6 7 0" fill="none" stroke="#1d1a26" stroke-width="2.500"/>`,
+  rpg:`<rect x="3" y="16" width="25" height="7" rx="2" fill="#4d7c0f" ${S}/><path d="M28 13l10 6.500L28 26z" fill="#ff3b30" ${S}/><path d="M3 13v13l-2-2V15z" fill="#57534e" ${S}/><rect x="11" y="22" width="4" height="9" fill="#a16207" ${S}/><rect x="19" y="22" width="4" height="8" fill="#a16207" ${S}/><rect x="14" y="11" width="6" height="5" fill="#fde047" ${S}/>`,
+  nade:`<rect x="2" y="17" width="9" height="6" fill="#57534e" ${S}/><circle cx="18" cy="21" r="8.500" fill="#65a30d" ${S}/><circle cx="18" cy="17" r="2" fill="#1d1a26"/><circle cx="14.500" cy="23" r="2" fill="#1d1a26"/><circle cx="21.500" cy="23" r="2" fill="#1d1a26"/><rect x="26" y="14" width="12" height="8" fill="#334155" ${S}/>`,
+  flame:`<rect x="3" y="15" width="18" height="6" fill="#dc2626" ${S}/><rect x="5" y="21" width="12" height="11" rx="4" fill="#facc15" ${S}/><rect x="20" y="16" width="7" height="4" fill="#334155" ${S}/><path d="M27 18q5-9 11-7-3 4 1 7-4 3-1 8-7 0-11-8z" fill="#ff6b1a" ${S}/>`,
+  ice:`<rect x="3" y="15" width="21" height="8" rx="3" fill="#e0f2fe" ${S}/><rect x="9" y="22" width="5" height="9" fill="#0284c7" ${S}/><path d="M24 19l14-5-4 5 4 5z" fill="#67e8f9" ${S}/><path d="M17 5v9M13 7l8 5M21 7l-8 5" stroke="#0284c7" stroke-width="2.200" stroke-linecap="round"/>`,
+  laser:`<rect x="3" y="14" width="20" height="9" rx="4" fill="#7c3aed" ${S}/><rect x="8" y="22" width="5" height="9" fill="#4c1d95" ${S}/><circle cx="25" cy="18.500" r="4" fill="#e879f9" ${S}/><path d="M29 18.500h10" stroke="#e879f9" stroke-width="4"/><path d="M29 18.500h10" stroke="#fff" stroke-width="1.500"/>`,
+  uzi:`<rect x="7" y="12" width="23" height="8" rx="1" fill="#475569" ${S}/><rect x="29" y="14" width="7" height="4" fill="#1d1a26"/><rect x="15" y="19" width="6" height="16" fill="#a3e635" ${S}/><path d="M8 20v9H3" fill="none" stroke="#1d1a26" stroke-width="3"/>`,
+  deagle:`<rect x="5" y="12" width="31" height="9" rx="1" fill="#fcd34d" ${S}/><path d="M8 21h9l-2 13H6z" fill="#1d1a26" ${S}/><path d="M17 21q1 6 6 0" fill="none" stroke="#1d1a26" stroke-width="2.500"/><path d="M26 12v9" stroke="#1d1a26" stroke-width="2"/>`,
+  revolver:`<rect x="18" y="12" width="19" height="5" fill="#cbd5e1" ${S}/><rect x="10" y="11" width="12" height="11" rx="3" fill="#94a3b8" ${S}/><path d="M12 15h8M12 18h8" stroke="#1d1a26" stroke-width="1.500"/><path d="M11 20l6 3-5 12-7-3z" fill="#a16207" ${S}/>`,
+});
 const icon = id => `<svg viewBox="0 0 40 40">${ICON[id]}</svg>`;
 const DIFF = [
   {hit:0.13, react:1.1, turn:3, jump:0.1, util:0.35, dmg:0.6},
@@ -413,6 +469,20 @@ function sfx(k,v=1){
     case 'bow': tone(500,1400,0.12,'triangle',0.12*v); break;
     case 'pistol': tone(650,140,0.12,'triangle',0.2*v); noise(0.06,0.1*v,1200); break;
     case 'sling': tone(300,900,0.1,'sine',0.14*v); break;
+    case 'ak': tone(520,130,0.09,'square',0.07*v); noise(0.07,0.16*v,1500); break;
+    case 'm60': tone(360,110,0.08,'square',0.07*v); noise(0.07,0.15*v,1100); break;
+    case 'uzi': tone(950,350,0.04,'square',0.045*v); noise(0.04,0.1*v,2800); break;
+    case 'pump': noise(0.3,0.38*v,600); tone(240,70,0.22,'sine',0.18*v); setTimeout(()=>noise(0.08,0.12*v,2200),260); break;
+    case 'dbl': noise(0.34,0.42*v,480); tone(200,55,0.26,'sine',0.22*v); break;
+    case 'deagle': noise(0.16,0.26*v,1000); tone(420,80,0.18,'sawtooth',0.1*v); break;
+    case 'revolver': noise(0.12,0.22*v,1300); tone(560,110,0.14,'triangle',0.18*v); break;
+    case 'rpg': noise(0.5,0.32*v,500); tone(160,420,0.4,'sawtooth',0.06*v); break;
+    case 'nade': tone(260,90,0.16,'sine',0.25*v); noise(0.1,0.12*v,700); break;
+    case 'flame': noise(0.13,0.1*v,500+Math.random()*300); break;
+    case 'flameBig': noise(0.6,0.4*v,420); tone(140,60,0.5,'sawtooth',0.06*v); break;
+    case 'ice': tone(1800,2400,0.07,'sine',0.05*v); noise(0.05,0.05*v,5000); break;
+    case 'laser': tone(1900,500,0.13,'sawtooth',0.06*v); break;
+    case 'laserBig': tone(2200,180,0.6,'sawtooth',0.1*v); noise(0.4,0.15*v,2500); break;
     case 'throw': noise(0.15,0.15*v,900); tone(400,200,0.12,'sine',0.08*v); break;
     case 'swing': noise(0.14,0.2*v,1800); break;
     case 'boom': noise(0.5,0.45*v,250); tone(160,40,0.45,'sine',0.3*v); break;
@@ -643,6 +713,18 @@ function makeModel(id){
     case 'bow': { const arc=new THREE.Mesh(new THREE.TorusGeometry(0.32,0.022,6,16,Math.PI),mat(0xa16207)); arc.rotation.z=-Math.PI/2; arc.position.z=-0.15; g.add(arc); bx(g,0.01,0.64,0.01,0,0,-0.15,0x1d1a26); cyl(g,0.012,0.55,0,0,-0.2,0xffffff); sph(g,0.035,0,0,-0.48,0xa3e635); tip.position.set(0,0,-0.5); break; }
     case 'pistol': bx(g,0.1,0.12,0.34,0,0,0,0x4ade80); bx(g,0.08,0.18,0.08,0,-0.12,0.1,0x4ade80); sph(g,0.07,0,0.11,0,0xff006e); cyl(g,0.03,0.12,0,0.02,-0.22,0x1d1a26); tip.position.set(0,0.02,-0.3); break;
     case 'sling': { bx(g,0.05,0.2,0.05,0,-0.1,0,0xa16207); const a1=bx(g,0.04,0.2,0.04,-0.06,0.07,0,0xa16207); a1.rotation.z=0.5; const a2=bx(g,0.04,0.2,0.04,0.06,0.07,0,0xa16207); a2.rotation.z=-0.5; bx(g,0.2,0.02,0.02,0,0.15,0.02,0xff006e); sph(g,0.04,0,0.14,0.06,0xfb923c); tip.position.set(0,0.15,-0.1); break; }
+    case 'ak': bx(g,0.09,0.13,0.42,0,0,0,0x57534e); cyl(g,0.028,0.42,0,0.02,-0.4,0x44403c); bx(g,0.1,0.09,0.2,0,0,-0.26,0xa16207); { const m=bx(g,0.06,0.26,0.11,0,-0.17,-0.06,0xf59e0b); m.rotation.x=0.35; } bx(g,0.06,0.17,0.08,0,-0.14,0.15,0xa16207); bx(g,0.07,0.12,0.26,0,-0.03,0.32,0xa16207); bx(g,0.02,0.07,0.02,0,0.08,-0.55,0x1d1a26); tip.position.set(0,0.02,-0.62); break;
+    case 'm60': bx(g,0.14,0.16,0.5,0,0,0,0x65a30d); cyl(g,0.04,0.5,0,0.02,-0.48,0x334155); bx(g,0.16,0.18,0.2,0.02,-0.16,-0.02,0xfde047); bx(g,0.08,0.13,0.22,0,-0.02,0.34,0x4d7c0f); bx(g,0.05,0.06,0.2,0,0.12,0,0x1d1a26); for(const s of [-1,1]){ const l=bx(g,0.02,0.26,0.02,s*0.07,-0.12,-0.6,0x1d1a26); l.rotation.z=s*0.4; } tip.position.set(0,0.02,-0.75); break;
+    case 'pump': bx(g,0.1,0.13,0.3,0,0,0.04,0x475569); cyl(g,0.035,0.6,0,0.04,-0.38,0x475569); cyl(g,0.032,0.5,0,-0.03,-0.33,0x64748b); bx(g,0.11,0.1,0.2,0,-0.03,-0.34,0xef4444); { const m=bx(g,0.07,0.13,0.3,0,-0.06,0.3,0xa16207); m.rotation.x=0.2; } tip.position.set(0,0.04,-0.7); break;
+    case 'dbl': for(const s of [-1,1]) cyl(g,0.04,0.55,s*0.043,0.03,-0.32,0x94a3b8); bx(g,0.13,0.13,0.18,0,0,0.02,0xd97706); { const m=bx(g,0.08,0.14,0.34,0,-0.07,0.25,0x92400e); m.rotation.x=0.28; } bx(g,0.1,0.06,0.22,0,-0.04,-0.2,0x92400e); tip.position.set(0,0.03,-0.62); break;
+    case 'rpg': { cyl(g,0.075,0.95,0,0.02,0,0x4d7c0f); cyl(g,0.11,0.14,0,0.02,0.5,0x57534e); const hd=new THREE.Mesh(new THREE.ConeGeometry(0.13,0.3,12),mat(0xff3b30)); hd.rotation.x=-Math.PI/2; hd.position.set(0,0.02,-0.68); g.add(hd); cyl(g,0.12,0.12,0,0.02,-0.5,0xff3b30); bx(g,0.05,0.18,0.07,0,-0.13,-0.05,0xa16207); bx(g,0.05,0.16,0.07,0,-0.12,0.16,0xa16207); bx(g,0.06,0.09,0.12,0,0.14,0.02,0xfde047); tip.position.set(0,0.02,-0.85); break; }
+    case 'nade': { const d=cyl(g,0.13,0.2,0,-0.01,-0.02,0x65a30d,8); for(let i=0;i<6;i++){ const a=i/6*Math.PI*2; cyl(g,0.03,0.21,Math.cos(a)*0.08,-0.01+Math.sin(a)*0.08,-0.02,0x1d1a26,8); } cyl(g,0.065,0.36,0,0.03,-0.3,0x334155); bx(g,0.06,0.17,0.08,0,-0.17,0.14,0x1d1a26); bx(g,0.07,0.1,0.24,0,0,0.24,0x57534e); tip.position.set(0,0.03,-0.5); break; }
+    case 'flame': { bx(g,0.1,0.12,0.44,0,0.02,0,0xdc2626); const t=cyl(g,0.09,0.32,0,-0.14,0.02,0xfacc15); t.rotation.x=Math.PI/2; cyl(g,0.03,0.34,0,0.03,-0.36,0x334155); cyl(g,0.06,0.08,0,0.03,-0.54,0x1d1a26); sph(g,0.035,0,-0.04,-0.55,0xff6b1a); tip.position.set(0,0.03,-0.6); break; }
+    case 'ice': { bx(g,0.13,0.15,0.42,0,0,0.02,0xe0f2fe); bx(g,0.14,0.05,0.3,0,0.02,0.02,0x0284c7); const c=new THREE.Mesh(new THREE.ConeGeometry(0.09,0.34,6),mat(0x67e8f9)); c.rotation.x=-Math.PI/2; c.position.set(0,0,-0.35); g.add(c); for(const s of [-1,1]){ const k=new THREE.Mesh(new THREE.ConeGeometry(0.04,0.2,5),mat(0xa5f3fc)); k.rotation.x=-Math.PI/2; k.rotation.z=s*0.35; k.position.set(s*0.08,0.03,-0.24); g.add(k); } bx(g,0.07,0.18,0.08,0,-0.15,0.12,0x0284c7); tip.position.set(0,0,-0.54); break; }
+    case 'laser': bx(g,0.12,0.14,0.46,0,0,0.04,0x7c3aed); for(const z of [-0.24,-0.33,-0.42]){ const q=new THREE.Mesh(new THREE.TorusGeometry(0.06,0.018,6,12),new THREE.MeshBasicMaterial({color:0xe879f9})); q.position.set(0,0.01,z); g.add(q); } cyl(g,0.022,0.3,0,0.01,-0.34,0xffffff); bx(g,0.13,0.03,0.34,0,0.03,0.04,0xe879f9); bx(g,0.07,0.17,0.08,0,-0.15,0.14,0x4c1d95); tip.position.set(0,0.01,-0.5); break;
+    case 'uzi': bx(g,0.1,0.13,0.36,0,0,0,0x475569); cyl(g,0.025,0.12,0,0.02,-0.23,0x1d1a26); bx(g,0.07,0.16,0.09,0,-0.13,0.03,0x475569); bx(g,0.05,0.2,0.07,0,-0.28,0.03,0xa3e635); bx(g,0.03,0.03,0.2,0,-0.02,0.26,0x1d1a26); bx(g,0.05,0.12,0.03,0,-0.06,0.36,0x1d1a26); tip.position.set(0,0.02,-0.3); break;
+    case 'deagle': bx(g,0.1,0.13,0.42,0,0.02,-0.04,0xfcd34d); bx(g,0.085,0.2,0.1,0,-0.13,0.1,0x1d1a26); bx(g,0.04,0.03,0.1,0,-0.07,-0.02,0x1d1a26); bx(g,0.03,0.03,0.04,0,0.1,-0.22,0x1d1a26); tip.position.set(0,0.03,-0.28); break;
+    case 'revolver': cyl(g,0.032,0.32,0,0.04,-0.22,0xcbd5e1); cyl(g,0.075,0.14,0,0.01,0,0x94a3b8,6); bx(g,0.05,0.13,0.14,0,0.02,0.1,0xcbd5e1); { const m=bx(g,0.07,0.2,0.09,0,-0.13,0.15,0xa16207); m.rotation.x=-0.3; } bx(g,0.02,0.05,0.02,0,0.09,-0.34,0xff3b30); tip.position.set(0,0.04,-0.4); break;
     case 'grenade': sph(g,0.11,0,0,-0.05,0xc084fc); bx(g,0.06,0.06,0.06,0,0.12,-0.05,0xffffff); tip.position.set(0,0,-0.1); break;
     case 'smoke': { const c=cyl(g,0.07,0.2,0,0,-0.05,0xcbd5e1); c.rotation.x=0; bx(g,0.06,0.05,0.06,0,0.12,-0.05,0x64748b); tip.position.set(0,0,-0.1); break; }
     case 'sword': bx(g,0.05,0.75,0.02,0,0.42,0,0x7dd3fc); bx(g,0.22,0.04,0.06,0,0.04,0,0x1d1a26); bx(g,0.05,0.16,0.05,0,-0.06,0,0xa16207); g.userData.melee=true; tip.position.set(0,0.7,0); break;
@@ -658,11 +740,11 @@ function makeModel(id){
 
 // ================= fighters =================
 const R=0.4, H=1.8, EYE=1.6;
-function fighter(){ return {pos:new THREE.Vector3(), vel:new THREE.Vector3(), yaw:0, pitch:0, hp:100, ground:false, load:[], cur:0, st:[], cd:0, spin:0, shieldT:0, shieldCd:0, speedT:0, useT:0, blocked:false, swingT:0, prev:0, kick:0, bob:0, dashT:0, dashCd:0, maxHp:100, skillCd:[0,0,0,0], boostT:0, freeT:0, power:0, omniT:0, superT:0, swordT:0, team:0, isP:false, alive:true}; }
+function fighter(){ return {pos:new THREE.Vector3(), vel:new THREE.Vector3(), yaw:0, pitch:0, hp:100, ground:false, load:[], cur:0, st:[], cd:0, spin:0, shieldT:0, shieldCd:0, speedT:0, useT:0, blocked:false, swingT:0, prev:0, kick:0, bob:0, dashT:0, dashCd:0, maxHp:100, skillCd:[0,0,0,0], boostT:0, freeT:0, power:0, omniT:0, superT:0, swordT:0, rageT:0, slowT:0, team:0, isP:false, alive:true}; }
 const P=fighter(); P.maxHp=150; P.isP=true; P.team=0;
 function resetKit(f){
   f.st=f.load.map(id=>{ const w=W[id]; return {ammo:w.mag||0, reloadT:0, charges:w.charges||0}; });
-  f.cur=0; f.prev=0; f.cd=0.3; f.skillCd=[0,0,0,0]; f.boostT=0; f.freeT=0; f.power=0; f.omniT=0; f.superT=0; f.swordT=0; f.spin=0; f.shieldT=0; f.shieldCd=0; f.speedT=0; f.useT=0; f.swingT=0;
+  f.cur=0; f.prev=0; f.cd=0.3; f.skillCd=[0,0,0,0]; f.boostT=0; f.freeT=0; f.power=0; f.omniT=0; f.superT=0; f.swordT=0; f.rageT=0; f.slowT=0; f.spin=0; f.shieldT=0; f.shieldCd=0; f.speedT=0; f.useT=0; f.swingT=0;
 }
 const curW = f => W[f.load[f.cur]];
 
@@ -801,7 +883,7 @@ function clearLine(a,b,smokeToo){
 const tracers=[];
 for(let i=0;i<30;i++){ const g=new THREE.BufferGeometry(); g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3)); const l=new THREE.Line(g,new THREE.LineBasicMaterial({color:0xffffff,transparent:true,opacity:0})); l.frustumCulled=false; scene.add(l); tracers.push({l,t:0}); }
 let trI=0;
-function tracer(a,b,color){ const t=tracers[trI++%tracers.length], p=t.l.geometry.attributes.position.array; p[0]=a.x;p[1]=a.y;p[2]=a.z;p[3]=b.x;p[4]=b.y;p[5]=b.z; t.l.geometry.attributes.position.needsUpdate=true; t.l.material.color.setHex(color); t.l.material.opacity=1; t.t=0.09; }
+function tracer(a,b,color){ if(gunTracer(a,b,color)) return; const t=tracers[trI++%tracers.length], p=t.l.geometry.attributes.position.array; p[0]=a.x;p[1]=a.y;p[2]=a.z;p[3]=b.x;p[4]=b.y;p[5]=b.z; t.l.geometry.attributes.position.needsUpdate=true; t.l.material.color.setHex(color); t.l.material.opacity=1; t.t=0.09; }
 const bits=[], bitGeo=new THREE.BoxGeometry(0.09,0.09,0.09);
 for(let i=0;i<70;i++){ const m=new THREE.Mesh(bitGeo,new THREE.MeshBasicMaterial({color:0xffffff})); m.visible=false; scene.add(m); bits.push({m,v:new THREE.Vector3(),t:0}); }
 let bitI=0;
@@ -821,6 +903,7 @@ function boomFx(p,r,color){ const b=booms[boomI++%booms.length]; b.m.visible=tru
 
 function spawnProj(owner,w,id,from,dir,extraUp){
   const m=new THREE.Mesh(new THREE.SphereGeometry(w.type==='throw'?0.16:id==='bow'?0.07:id==='bazooka'?0.18:0.1,10,8),mat(w.color));
+  if(id==='rpg'){ m.scale.set(1.3,1.3,1.3); const bd=new THREE.Mesh(new THREE.CylinderGeometry(0.07,0.07,0.5,8),mat(0x4d7c0f)); bd.rotation.x=Math.PI/2; bd.position.z=-0.28; m.add(bd); for(const a of [0,Math.PI/2]){ const fn=new THREE.Mesh(new THREE.BoxGeometry(0.34,0.02,0.14),mat(0x1d1a26)); fn.rotation.z=a; fn.position.z=-0.48; m.add(fn); } m.lookAt(tmpV3.copy(from).add(dir)); }
   if(id==='bow'){ const sh=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.6,6),mat(0xffffff)); sh.rotation.x=Math.PI/2; sh.position.z=0.3; m.add(sh); }
   m.position.copy(from); scene.add(m);
   const v=dir.clone().multiplyScalar(w.speed); if(extraUp) v.y+=extraUp;
@@ -859,7 +942,7 @@ function updateProjs(dt){
     if(!done && w.type==='throw' && q.t>=w.fuse){ if(w.smoke) makeSmoke(q.p); else explode(q); done=true; }
     if(!done && (q.t>5 || q.p.y<-5)) done=true;
     if(done){ scene.remove(q.m); q.m.geometry.dispose(); projs.splice(i,1); }
-    else { q.m.position.copy(q.p); if(q.id==='bow') q.m.lookAt(tmpV.copy(q.p).sub(q.v)); }
+    else { q.m.position.copy(q.p); if(q.id==='bow') q.m.lookAt(tmpV.copy(q.p).sub(q.v)); else if(q.id==='rpg') q.m.lookAt(tmpV.copy(q.p).add(q.v)); }
   }
 }
 function explode(q,already){
@@ -1087,6 +1170,66 @@ function useCurrent(f){
   }
 }
 
+// ================= hiệu ứng và chiêu của súng mới =================
+const puffs=[], puffGeo=new THREE.SphereGeometry(1,8,6); let puffI=0;
+for(let i=0;i<90;i++){ const m=new THREE.Mesh(puffGeo,new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,depthWrite:false})); m.visible=false; scene.add(m); puffs.push({m,v:new THREE.Vector3(),t:0,d:1,a:0.1,b:0.5,o:0.9}); }
+function puff(x,y,z,vx,vy,vz,color,d,a,b,o=0.85){ const p=puffs[puffI++%puffs.length]; p.m.visible=true; p.m.position.set(x,y,z); p.v.set(vx,vy,vz); p.m.material.color.setHex(color); p.t=p.d=d; p.a=a; p.b=b; p.o=o; p.m.scale.setScalar(a); p.m.material.opacity=o; }
+const beams=[]; let beamI=0;
+for(let i=0;i<8;i++){ const g=new THREE.Group(); for(const [r,c,o] of [[1,0xe879f9,0.5],[0.45,0xffffff,0.95]]){ const m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,1,8,1,true),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,depthWrite:false,side:THREE.DoubleSide})); m.rotation.x=Math.PI/2; m.userData.o=o; g.add(m); } g.visible=false; scene.add(g); beams.push({g,t:0,d:1,w:0.04}); }
+function beam(a,b,w,d){ const q=beams[beamI++%beams.length]; q.g.visible=true; q.g.position.copy(a).add(b).multiplyScalar(0.5); q.g.lookAt(b); q.len=Math.max(0.1,a.distanceTo(b)); q.w=w; q.t=q.d=d; q.g.scale.set(w,w,q.len); q.g.children.forEach(m=>m.material.opacity=m.userData.o); }
+const rnd1=()=>Math.random()-0.5, FIRE=[0xfff3b0,0xffbe0b,0xff6b1a,0xe11d48];
+function updateNewFx(dt){
+  for(const p of puffs) if(p.t>0){ p.t-=dt; const k=1-p.t/p.d; p.m.position.addScaledVector(p.v,dt); p.m.scale.setScalar(p.a+(p.b-p.a)*k); p.m.material.opacity=Math.max(0,p.o*(1-k)); if(p.t<=0) p.m.visible=false; }
+  for(const q of beams) if(q.t>0){ q.t-=dt; const k=Math.max(0,q.t/q.d); q.g.scale.set(q.w*k+0.001,q.w*k+0.001,q.len); q.g.children.forEach(m=>m.material.opacity=m.userData.o*k); if(q.t<=0) q.g.visible=false; }
+  for(const q of projs) if(q.id==='rpg'){ const s=q.w.speed; puff(q.p.x-q.v.x/s*0.5,q.p.y-q.v.y/s*0.5,q.p.z-q.v.z/s*0.5,rnd1(),rnd1()+0.4,rnd1(),Math.random()<0.4?0xffbe0b:0xd6d3d1,0.45,0.1,0.34,0.7); }
+  for(const f of allF()) if(f.slowT>0 && !f.isP && f.alive && Math.random()<dt*14) puff(f.pos.x+rnd1(),f.pos.y+Math.random()*1.7,f.pos.z+rnd1(),0,-0.5,0,0xa5f3fc,0.5,0.09,0.02);
+  $('icefx').style.display=P.slowT>0?'block':'none'; $('ragefx').style.display=(P.rageT>0||P.power>0)?'block':'none';
+}
+// đường đạn của vài khẩu có hình riêng, nhận ra qua màu đạn; trả về true nếu đã vẽ xong
+function gunTracer(a,b,color){
+  if(color===W.flame.color){ const d=Math.min(9,a.distanceTo(b)), L=a.distanceTo(b)||1, x=(b.x-a.x)/L, y=(b.y-a.y)/L, z=(b.z-a.z)/L; for(let i=0;i<2;i++){ const s=14+Math.random()*5; puff(a.x,a.y,a.z,x*s+rnd1()*1.6,y*s+rnd1()*1.6+0.6,z*s+rnd1()*1.6,FIRE[Math.random()*4|0],Math.max(0.12,d/s),0.07,0.6); } return true; }
+  if(color===W.laser.color){ beam(a,b,0.035,0.16); return true; }
+  if(color===W.ice.color){ puff(b.x,b.y,b.z,0,0.3,0,0xe0f2fe,0.35,0.08,0.4,0.7); }
+  return false;
+}
+function fireCone(p,dx,dz,n){ for(let i=0;i<n;i++){ const s=9+Math.random()*9, r=rnd1()*0.9, c=Math.cos(r), q=Math.sin(r); puff(p.x+dx*0.6,p.y+1.25,p.z+dz*0.6,(dx*c-dz*q)*s,rnd1()*4+1,(dx*q+dz*c)*s,FIRE[i%4],0.35+Math.random()*0.25,0.15,0.95); } }
+function fireRing(p,n){ for(let i=0;i<n;i++){ const a=i/n*Math.PI*2; puff(p.x+Math.cos(a),p.y+0.4,p.z+Math.sin(a),Math.cos(a)*9,1.5+Math.random()*3,Math.sin(a)*9,FIRE[i%4],0.55,0.3,1.1); } }
+function iceStorm(p){ boomFx(evP.copy(p).setY(p.y+0.6),8,0x67e8f9); for(let i=0;i<30;i++){ const a=i/30*Math.PI*2; puff(p.x+Math.cos(a)*2,p.y+0.3+Math.random()*2,p.z+Math.sin(a)*2,Math.cos(a)*10,rnd1()*2,Math.sin(a)*10,i%2?0xe0f2fe:0x67e8f9,0.7,0.28,0.05); } }
+const evP=new THREE.Vector3(), skEnd=new THREE.Vector3();
+const RPG_RAIN={type:'proj', dmg:45, speed:30, grav:0, splash:3, color:0xff3b30};
+// làm chậm: người ở máy khác thì báo cho máy đó tự chậm
+function slowHit(t,sec){ if(t.net){ if(NET) netEmit('z',t.id,sec,NET.M.rd,NET.k); } else t.slowT=Math.max(t.slowT,sec); }
+function coneHit(f,far,dmg,push,lift){ for(const t of enemiesOf(f)){ const dx=t.pos.x-f.pos.x, dz=t.pos.z-f.pos.z, d=Math.hypot(dx,dz); if(d<far && Math.abs(t.pos.y-f.pos.y)<3 && (skFace.x*dx+skFace.z*dz)/(d||1)>0.6){ t.vel.addScaledVector(skFace,push); t.vel.y=lift; t.ground=false; const got=dealDamage(t,dmg,false,f,f.pos); if(f.isP&&got>0) stats.hits++; } } }
+function gunSkillFx(id,p,dx,dz){           // phần nhìn thấy, máy khác cũng gọi
+  if(id==='pump') fireCone(p,dx,dz,34);
+  else if(id==='dbl'){ fireCone(p,dx,dz,14); for(let i=0;i<10;i++) puff(p.x+dx,p.y+1.1,p.z+dz,dx*5+rnd1()*5,rnd1()*4,dz*5+rnd1()*5,0xd6d3d1,0.6,0.2,0.9,0.6); }
+  else if(id==='flame') fireRing(p,36);
+  else if(id==='ice') iceStorm(p);
+  else for(let i=0;i<16;i++){ const a=i/16*Math.PI*2; puff(p.x+Math.cos(a)*0.6,p.y+0.2,p.z+Math.sin(a)*0.6,0,3+Math.random()*2,0,W[id].color,0.6,0.12,0.02); }
+}
+function gunSkill(f,id,w,s){
+  const isP=f.isP, v=isP?1:0.6, fx=skFace.x, fz=skFace.z;
+  const full=()=>{ s.ammo=w.mag; s.reloadT=0; };
+  switch(id){
+    case 'ak': full(); f.rageT=4; break;
+    case 'm60': full(); f.freeT=4; f.shieldT=Math.max(f.shieldT,4); sfx('block',v); break;
+    case 'uzi': full(); f.boostT=2.5; f.freeT=2.5; break;
+    case 'deagle': full(); f.cd=0; f.power=1; break;
+    case 'revolver': full(); f.boostT=1.6; break;
+    case 'pump': coneHit(f,9,50,6,3); sfx('flameBig',v); break;
+    case 'dbl': coneHit(f,8,50,15,6); sfx('shotgun',v); f.vel.x-=fx*13; f.vel.z-=fz*13; f.vel.y=10; f.ground=false; break;
+    case 'flame': areaHit(f,6,48,5,w.color); sfx('flameBig',v); break;
+    case 'ice': for(const t of enemiesOf(f)) if(t.pos.distanceTo(f.pos)<9){ slowHit(t,3); dealDamage(t,20,false,f,f.pos); } sfx('ice',v); break;
+    case 'nade': skillAim(f); { const d=skDir.clone(), q=skFrom.clone(); for(const a of [-0.3,-0.15,0,0.15,0.3]){ const c=Math.cos(a), n=Math.sin(a); spawnProj(f,w,id,q,new THREE.Vector3(d.x*c-d.z*n,d.y+0.12,d.x*n+d.z*c).normalize(),0); } } sfx('bazooka',v); break;
+    case 'rpg': { skillAim(f); ray.set(skFrom,skDir); ray.far=45; const h=ray.intersectObjects([...solidMeshes,floor],false)[0]; if(h) skEnd.copy(h.point); else skEnd.copy(skFrom).addScaledVector(skDir,30);
+      const cx=Math.max(-AW+1,Math.min(AW-1,skEnd.x)), cz=Math.max(-AD+1,Math.min(AD-1,skEnd.z));
+      for(let i=0;i<5;i++){ const a=i/5*Math.PI*2, r=i?1.9:0; spawnProj(f,RPG_RAIN,'rpg',new THREE.Vector3(cx+Math.cos(a)*r,13+i*2.2,cz+Math.sin(a)*r),new THREE.Vector3(0,-1,0),0); } sfx('bazooka',v); break; }
+    case 'laser': { skillAim(f); const from=skFrom.clone(), dir=skDir.clone(); ray.set(from,dir); ray.far=90; const h=ray.intersectObjects([...solidMeshes,floor],false)[0]; const end=h?h.point.clone():from.clone().addScaledVector(dir,90);
+      const bs=isP&&view?view.userData.tip.getWorldPosition(new THREE.Vector3()):from; beam(bs,end,isP?0.14:0.28,0.8); sfx('laserBig',v); if(NET&&isP) netEmit('b',r2(from.x),r2(from.y-0.25),r2(from.z),r2(end.x),r2(end.y),r2(end.z));
+      for(const t of enemiesOf(f)){ evP.copy(t.pos); evP.y+=1; if(segDist(from,end,evP)<1){ const got=dealDamage(t,70,false,f,f.pos); if(isP&&got>0) stats.hits++; } } break; }
+  }
+  gunSkillFx(id,f.pos,fx,fz);
+}
 // ================= skills =================
 const KNIFE_PROJ={type:'proj', dmg:45, speed:40, grav:5, splash:0, color:0xe5e7eb};
 const BIG_CLAY={type:'proj', dmg:45, speed:30, grav:12, splash:3, color:0xfb923c};
@@ -1133,6 +1276,7 @@ function useSkill(f){
     case 'medkit': if(f.hp>=f.maxHp) return false; f.hp=Math.min(f.maxHp,f.hp+30); if(isP) healFx(); sfx('heal', isP?1:0.6); break;
     case 'shield': f.omniT=5; f.shieldT=Math.max(f.shieldT,5); break;
     case 'potion': f.superT=5; break;
+    default: gunSkill(f,id,w,s);
   }
   f.skillCd[i] = w.type==='melee'?9:SKILL_CD;
   sfx('go', isP?1:0.4); if(NET && isP) netEmit('k',id);
@@ -1170,8 +1314,8 @@ function playerHitscan(w){
   if(NET) netShot(pts);
   if(dmgBy.size){
     stats.hits++; if(anyHead) stats.head++;
-    const mul = P.power>0?2:1; P.power=0;
-    for(const [t,d] of dmgBy) dealDamage(t,d*mul,anyHead,P,P.pos);
+    const mul = (P.power>0?2:1)*(P.rageT>0?1.5:1); P.power=0;
+    for(const [t,d] of dmgBy) { if(w.slow) slowHit(t,w.slow); dealDamage(t,d*mul,anyHead,P,P.pos); }
   }
 }
 function playerProj(w,id){
@@ -1200,7 +1344,7 @@ function meleeHit(f,w){
 }
 
 // ================= bot AI =================
-const PREF_DIST={rifle:13, shotgun:5, sniper:26, minigun:11, bazooka:12, bow:18, pistol:14, sling:12};
+const PREF_DIST={rifle:13, shotgun:5, sniper:26, minigun:11, bazooka:12, bow:18, pistol:14, sling:12, ak:14, m60:13, pump:5, dbl:4, rpg:14, nade:12, flame:4, ice:12, laser:22, uzi:8, deagle:15, revolver:15};
 const botEye=new THREE.Vector3(), tChest=new THREE.Vector3(), tHead=new THREE.Vector3(), toT=new THREE.Vector3(), aimV=new THREE.Vector3();
 function pickTarget(b){
   let best=null, bs=1e9; botEye.copy(b.pos); botEye.y+=1.5;
@@ -1220,7 +1364,7 @@ function botHitscan(b,w){
     if(Math.random()<p){ const hd=Math.random()<(w.dmg>=60?0.06:0.14); dmg+=w.dmg*(hd?1.6:1)*(b.dist>w.range?0.5:1); if(hd) head=true; tracer(muzzle,tmpV2.copy(tChest).add(tmpV.set(Math.random()-0.5,Math.random()*0.6-0.3,Math.random()-0.5).multiplyScalar(0.5)),w.color); }
     else if(i<3) tracer(muzzle,tmpV2.copy(tChest).add(tmpV.set(Math.random()-0.5,Math.random()-0.3,Math.random()-0.5).multiplyScalar(2.6)),w.color);
   }
-  if(b.power>0 && dmg>0) dmg*=2; b.power=0;
+  if(b.power>0 && dmg>0) dmg*=2; b.power=0; if(b.rageT>0) dmg*=1.5; if(w.slow && dmg>0) slowHit(t,w.slow);
   if(dmg>0) dealDamage(t,dmg,head,b,b.pos);
 }
 function botAimDir(b,speed,grav,err){
@@ -1263,7 +1407,7 @@ function botThink(b){
   const sec=W[b.load[1]];
   if(b.cur===0 && b.st[0].reloadT>0 && (sec.type==='hit'||sec.type==='proj') && b.st[1].ammo>0 && b.see){ switchSlot(b,1); return; }
   if(b.cur===1 && (sec.type==='throw' || b.st[1].ammo<=0 || (b.st[0].reloadT<=0 && Math.random()<0.5))){ switchSlot(b,0); return; }
-  if(b.see && b.seeT>D.react && Math.random()<0.25*D.util){ const sid=b.load[b.cur], sw=W[sid]; const ok = sw.type==='melee' ? b.dist<4.5 : sid==='shotgun' ? b.dist<8 : sid==='medkit' ? b.hp<60 : true; if(ok) useSkill(b); }
+  if(b.see && b.seeT>D.react && Math.random()<0.25*D.util){ const sid=b.load[b.cur], sw=W[sid]; const ok = sw.type==='melee' ? b.dist<4.5 : ['shotgun','pump','dbl','flame'].includes(sid) ? b.dist<(sid==='flame'?6:8) : sid==='ice' ? b.dist<9 : sid==='medkit' ? b.hp<60 : true; if(ok) useSkill(b); }
 }
 function updateBot(b,dt){
   const D=DIFF[pref.d];
@@ -1283,7 +1427,7 @@ function updateBot(b,dt){
 
   b.thinkT-=dt; if(b.thinkT<=0){ b.thinkT=0.5+Math.random()*0.5; botThink(b); if(!b.target) return; }
   const id=b.load[b.cur], w=W[id];
-  const speed=5.2*(b.superT>0?1.5:b.speedT>0?1.3:1)*(w.spin&&b.spin>0?0.7:1)*(w.fast||1)*(b.useT>0?0.6:1);
+  const speed=5.2*(b.superT>0?1.5:b.speedT>0?1.3:1)*(w.spin&&b.spin>0?0.7:1)*(w.fast||1)*(b.useT>0?0.6:1)*(b.slowT>0?0.4:1);
   const move=new THREE.Vector3();
   b.strafeT-=dt; if(b.strafeT<=0){ b.strafe=Math.random()<0.5?-1:1; b.strafeT=0.6+Math.random()*1.1; }
   if(b.detourT>0){ b.detourT-=dt; move.copy(b.detour); }
@@ -1330,7 +1474,7 @@ function updateBot(b,dt){
   b.shieldMesh.visible=b.shieldT>0;
 }
 function tickKit(f,dt){
-  f.cd-=dt; for(let i=0;i<4;i++) f.skillCd[i]=Math.max(0,f.skillCd[i]-dt); f.boostT=Math.max(0,f.boostT-dt); f.freeT=Math.max(0,f.freeT-dt); f.omniT=Math.max(0,f.omniT-dt); f.superT=Math.max(0,f.superT-dt);
+  f.cd-=dt; for(let i=0;i<4;i++) f.skillCd[i]=Math.max(0,f.skillCd[i]-dt); f.boostT=Math.max(0,f.boostT-dt); f.freeT=Math.max(0,f.freeT-dt); f.omniT=Math.max(0,f.omniT-dt); f.superT=Math.max(0,f.superT-dt); f.rageT=Math.max(0,f.rageT-dt); f.slowT=Math.max(0,f.slowT-dt);
   f.shieldT=Math.max(0,f.shieldT-dt); f.shieldCd=Math.max(0,f.shieldCd-dt); f.speedT=Math.max(0,f.speedT-dt); f.swingT=Math.max(0,f.swingT-dt);
   if(f.swordT>0){ f.swordT-=dt; if(f.swordT<=0) swordHit(f); }
   f.st.forEach((s,i)=>{ if(s.reloadT>0){ s.reloadT-=dt; if(s.reloadT<=0) s.ammo=W[f.load[i]].mag; } });
@@ -1496,7 +1640,7 @@ function updatePlayer(dt,canMove){
   const m=Math.hypot(f,s); if(m>1){ f/=m; s/=m; }
   const sy=Math.sin(P.yaw), cy=Math.cos(P.yaw);
   wish.set(-sy*f+cy*s,0,-cy*f-sy*s);
-  const speed=6.5*(scoped?0.5:1)*(P.superT>0?1.7:P.speedT>0?1.35:1)*(w.spin&&P.spin>0?0.6:1)*(w.fast||1)*(P.useT>0?0.6:1);
+  const speed=6.5*(scoped?0.5:1)*(P.superT>0?1.7:P.speedT>0?1.35:1)*(w.spin&&P.spin>0?0.6:1)*(w.fast||1)*(P.useT>0?0.6:1)*(P.slowT>0?0.4:1);
   const acc=P.ground?14:4;
   P.dashCd=Math.max(0,P.dashCd-dt);
   if(P.dashT>0){ P.dashT-=dt; P.vel.x=dashDir.x*20; P.vel.z=dashDir.z*20; }
@@ -1548,7 +1692,7 @@ function updateFx(dt){
   if(dirT>0){ dirT-=dt; if(dirT<=0) $('dir').classList.remove('on'); }
   for(const b of bots) if(b.flash>0){ b.flash-=dt; b.mat.emissive.setHex(b.flash>0?0xff2222:0x000000); }
   if(bannerT>0){ bannerT-=dt; if(bannerT<=0) $('banner').innerHTML=''; }
-  updateSmokes(dt);
+  updateSmokes(dt); updateNewFx(dt);
 }
 let hudCache='';
 function updateHUD(){
@@ -1606,7 +1750,7 @@ function loop(t){
 // Người tạo phòng (chủ phòng) giữ tỉ số, đồng hồ và danh sách người chơi, rồi chuyển trạng thái của mọi máy cho nhau.
 // Mỗi máy tự chạy nhân vật của mình và tự trừ máu mình; máy bắn trúng chỉ báo "trúng ai, bao nhiêu".
 // Đường truyền nằm ở room.js. Gói có thể rơi, nên trạng thái luôn gửi trọn và sự kiện được gửi lặp kèm số thứ tự.
-const NV=1, WEB='https://mtung123.github.io/Game-family-battle/ban-sung/';
+const NV=2, WEB='https://mtung123.github.io/Game-family-battle/ban-sung/';
 const ONWEB=!!window.SanDauRoom && /(^|\.)github\.io$|^localhost$|^127\./.test(location.hostname);
 const DELAY_OFF=6000;              // im lặng quá lâu thì coi như đã ra khỏi hiệp
 let NET=null, netTry=0, netN=1, wake=null;
@@ -1705,7 +1849,7 @@ function packMe(){
   return [Date.now()-NET.t0,NET.M.rd,r2(P.pos.x),r2(P.pos.y),r2(P.pos.z),r2(P.yaw+Math.PI),r2(P.pitch),Math.ceil(P.hp),P.cur,fl,NET.M.k,...LOADX(P)];
 }
 function netEmit(kind,...a){ if(NET && NET.k) NET.ev.push([++NET.evN,kind,...a,Date.now()]); }   // phần tử cuối là giờ tạo, bỏ đi khi gửi
-const keep=(ev,now)=>ev.filter(e=>now-e[e.length-1]<(e[1]==='d'||e[1]==='x'?1500:450));
+const keep=(ev,now)=>ev.filter(e=>now-e[e.length-1]<(e[1]==='d'||e[1]==='x'||e[1]==='z'?1500:450));
 const wire=ev=>ev.map(e=>e.slice(0,-1));
 function netTick(){
   const now=Date.now(), dt=Math.min(2,(now-NET.last)/1000); NET.last=now; NET.tickN++;
@@ -1875,7 +2019,7 @@ function takeState(id,s){
 function netPuppets(dt){
   const now=Date.now();
   for(const f of bots){ if(!f.net) continue;
-    f.swingT=Math.max(0,f.swingT-dt); f.shieldT=f.sh?0.5:0; f.spin=Math.max(0,f.spin-dt); f.vel.set(0,0,0);
+    f.slowT=Math.max(0,f.slowT-dt); f.swingT=Math.max(0,f.swingT-dt); f.shieldT=f.sh?0.5:0; f.spin=Math.max(0,f.spin-dt); f.vel.set(0,0,0);
     if(!f.on) f.alive=false;
     const b=f.buf; if(!b.length) continue;
     const rt=now-f.off-Math.max(90,Math.min(350,f.gap*1.8)); let i=b.length-1; while(i>0 && b[i].t>rt) i--;
@@ -1908,13 +2052,16 @@ function playEvent(f,kind,a){
     for(let i=0;i+2<a.length && i<9;i+=3) if(fin(a[i],a[i+1],a[i+2])) tracer(muzzle,evV.set(a[i],a[i+1],a[i+2]),c);
     f.spin=1; sfx(f.load[f.cur],distVol(f));
   } else if(kind==='p'){                            // đạn bay, bom
-    if(!fin(...a.slice(1))) return; const w=a[0]==='knife'?KNIFE_PROJ:a[7]===1?BIG_CLAY:W[a[0]]; if(!w||!(w.type==='proj'||w.type==='throw')) return;
+    if(!fin(...a.slice(1))) return; const w=a[0]==='knife'?KNIFE_PROJ:a[7]===1?BIG_CLAY:a[7]===2?RPG_RAIN:W[a[0]]; if(!w||!(w.type==='proj'||w.type==='throw')) return;
     spawnProj(f,w,a[0],evV.set(a[1],a[2],a[3]),evD.set(a[4],a[5],a[6]).normalize(),num(a[8],0,8)); sfx(w.type==='throw'?'throw':a[0],distVol(f));
+  } else if(kind==='b'){ if(fin(...a.slice(0,6))&&a.length===6){ beam(evV.set(a[0],a[1],a[2]),evD.set(a[3],a[4],a[5]),0.28,0.55); sfx('laserBig',distVol(f)); }
+  } else if(kind==='z'){ if(a[0]===NET.me && a[2]===NET.M.rd && a[3]===NET.k && state==='fight') P.slowT=Math.max(P.slowT,num(a[1],0,3));
   } else if(kind==='s'){ f.swingT=0.25; sfx('swing',0.6*distVol(f)); }
   else if(kind==='k'){                              // chiêu
     evV.copy(f.pos); evV.y+=0.5; sfx('go',0.3);
     if(a[0]==='hammer'){ boomFx(evV,5,W.hammer.color); sfx('boom',distVol(f)); } else if(a[0]==='axe'){ boomFx(evV,3.6,W.axe.color); f.swingT=0.25; }
     else if(a[0]==='shotgun'){ evV.y+=0.7; evV.x+=Math.sin(f.yaw)*2; evV.z+=Math.cos(f.yaw)*2; boomFx(evV,2.5,W.shotgun.color); }
+    else if(['ak','m60','uzi','deagle','revolver','pump','dbl','flame','ice'].includes(a[0])){ gunSkillFx(a[0],f.pos,Math.sin(f.yaw),Math.cos(f.yaw)); if(a[0]==='flame') boomFx(evV,6,W.flame.color); const q={pump:'flameBig',flame:'flameBig',dbl:'shotgun',ice:'ice'}[a[0]]; if(q) sfx(q,distVol(f)); }
     else if(a[0]==='smoke'){ makeSmoke(f.pos); smokes[smokes.length-1].r=4.5; }
   }
 }
@@ -1934,7 +2081,7 @@ function netDied(owner,head){
   const a=teamAlive(0); banner(`Bạn bị ${esc(owner.name)} hạ<small>${a>0?`Đồng đội đang đánh tiếp, còn ${a} bạn`:''}</small>`,2.2);
 }
 function netShot(pts){ const n=Date.now(); if(n-NET.shotAt<85) return; NET.shotAt=n; netEmit('h',...pts.map(r2)); }
-const netProj=(w,id,from,dir,up)=>netEmit('p',id,r2(from.x),r2(from.y),r2(from.z),...[dir.x,dir.y,dir.z].map(v=>Math.round(v*1000)/1000),w===BIG_CLAY?1:0,up||0);
+const netProj=(w,id,from,dir,up)=>netEmit('p',id,r2(from.x),r2(from.y),r2(from.z),...[dir.x,dir.y,dir.z].map(v=>Math.round(v*1000)/1000),w===BIG_CLAY?1:w===RPG_RAIN?2:0,up||0);
 function netPause(on){ NET.box=on; firing=false; $('pauseBox').classList.toggle('hide',!on); }
 function netHash(){ const m=/^#phong-(\d{4})$/.exec(location.hash); if(m && ONWEB && !NET){ try{ history.replaceState(null,'',location.pathname+location.search); }catch(_){} openOnline(0,'Bạn được mời vào phòng '+m[1]+'. Ghi tên rồi bấm Vào phòng.',m[1]); } }
 addEventListener('hashchange',netHash);
